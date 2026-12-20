@@ -98,6 +98,10 @@ class _Base:
         for delta in self.stream(prompt):
             if on_delta:
                 on_delta(delta)
+        return self.to_trace(prompt)
+
+    def to_trace(self, prompt: str) -> Trace:
+        """Build the trace from the chunks of the last ``stream()`` call."""
         raw = self._parse(self._chunks)
         return build_trace(
             raw,

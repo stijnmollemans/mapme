@@ -120,6 +120,15 @@ def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
 
 
+def to_csv_zip(trace: Trace, *, include_raw: bool = False) -> bytes:
+    """CSV tables as one .zip, with a UTF-8 BOM per file so Excel shows accents correctly."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name, content in to_csv(trace, include_raw=include_raw).items():
+            zf.writestr(name, "\ufeff" + content)
+    return buf.getvalue()
+
+
 def export(trace: Trace, fmt: Format, path: str | Path, *, include_raw: bool = False) -> Path:
     """Write an export to ``path``. CSV is written as a .zip with meta/nodes/edges tables."""
     path = Path(path)
@@ -128,9 +137,7 @@ def export(trace: Trace, fmt: Format, path: str | Path, *, include_raw: bool = F
     elif fmt == "graphml":
         path.write_text(to_graphml(trace, include_raw=include_raw), encoding="utf-8")
     elif fmt == "csv":
-        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
-            for name, content in to_csv(trace, include_raw=include_raw).items():
-                zf.writestr(name, "\ufeff" + content)  # BOM so Excel opens UTF-8 correctly
+        path.write_bytes(to_csv_zip(trace, include_raw=include_raw))
     else:
         raise ValueError(f"unknown format: {fmt}")
     return path
