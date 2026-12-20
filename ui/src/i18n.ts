@@ -55,6 +55,13 @@ const nl = {
   rawText: "Ruwe tekst",
   exportRaw: "Ruwe tekst meenemen in export",
   exportRawWarning: "De export bevat dan onbewerkte modeluitvoer.",
+  compare: "Vergelijken",
+  compareLeft: "Trace A",
+  compareRight: "Trace B",
+  compareCounts: "Aantal stappen per type",
+  compareDifferentPrompt: "Let op: deze traces hebben een andere vraag. Een vergelijking zegt dan weinig.",
+  compareSame: "Je vergelijkt een trace met zichzelf. Kies een andere trace.",
+  compareNeedTwo: "Lees eerst minstens twee traces in om te vergelijken.",
 } as const;
 
 export type Key = keyof typeof nl;
@@ -112,6 +119,13 @@ const en: Record<Key, string> = {
   rawText: "Raw text",
   exportRaw: "Include raw text in export",
   exportRawWarning: "The export will then contain unedited model output.",
+  compare: "Compare",
+  compareLeft: "Trace A",
+  compareRight: "Trace B",
+  compareCounts: "Steps per type",
+  compareDifferentPrompt: "Note: these traces answer different questions, so a comparison says little.",
+  compareSame: "You are comparing a trace with itself. Pick another trace.",
+  compareNeedTwo: "Read at least two traces first to compare them.",
 };
 
 export const NODE_LABELS: Record<Lang, Record<NodeType, string>> = {

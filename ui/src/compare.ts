@@ -1,0 +1,59 @@
+import type { NodeType, TraceView } from "./types";
+
+export const NODE_TYPES: NodeType[] = [
+  "rephrase", "assumption", "derivation", "check", "correction", "tangent", "conclusion",
+];
+
+export interface TraceStats {
+  steps: number;
+  byType: Record<NodeType, number>;
+  annotated: number;
+  hasConclusion: boolean;
+}
+
+export function traceStats(t: TraceView): TraceStats {
+  const byType = Object.fromEntries(NODE_TYPES.map((k) => [k, 0])) as Record<NodeType, number>;
+  for (const n of t.nodes) byType[n.type] += 1;
+  return {
+    steps: t.nodes.length,
+    byType,
+    annotated: t.nodes.filter((n) => n.annotations.length > 0).length,
+    hasConclusion: byType.conclusion > 0,
+  };
+}
+
+export interface Comparison {
+  samePrompt: boolean;
+  left: TraceStats;
+  right: TraceStats;
+  /** Node types that occur in at least one trace, with counts left and right. */
+  rows: { type: NodeType; left: number; right: number }[];
+}
+
+const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
+
+export function compareTraces(a: TraceView, b: TraceView): Comparison {
+  const left = traceStats(a);
+  const right = traceStats(b);
+  return {
+    samePrompt: norm(a.prompt) === norm(b.prompt),
+    left,
+    right,
+    rows: NODE_TYPES.filter((k) => left.byType[k] + right.byType[k] > 0)
+      .map((type) => ({ type, left: left.byType[type], right: right.byType[type] })),
+  };
+}
+
+/** Short label to pick a trace from the session history. */
+export function traceLabel(t: TraceView, index: number): string {
+  const model = t.meta.model && t.meta.model !== "unknown" ? t.meta.model : t.meta.adapter;
+  const prompt = t.prompt ? ` · ${t.prompt.length > 40 ? `${t.prompt.slice(0, 40)}…` : t.prompt}` : "";
+  return `#${index + 1} ${model}${prompt} (${t.nodes.length})`;
+}
+
+/** Keep the most recent traces, newest last; an updated trace replaces its older version. */
+export function remember(history: TraceView[], t: TraceView, limit = 10): TraceView[] {
+  const i = history.findIndex((h) => h.id === t.id);
+  if (i >= 0) return history.map((h, j) => (j === i ? t : h));
+  return [...history, t].slice(-limit);
+}
