@@ -1,13 +1,13 @@
 # Acceptatietestverslag MapMe v1
 
-**Status:** CONCEPT. Het geautomatiseerde deel is groen; drie onderdelen wachten op een test door de product owner (zie §4).
+**Status:** CONCEPT. Het geautomatiseerde deel is groen, inclusief 5 scenariotests (§7). Drie onderdelen wachten op een test door de product owner (zie §4).
 **Datum:** 2026-12-20 · **Toetst:** `spec.md` §9 en de succescriteria van `intent.md` · **Plan:** stap 13
 
 ## 1. Samenvatting
 
 | Criterium | Status | Bewijs |
 |---|---|---|
-| §9.1 F1–F8 en F10 met DeepSeek-R1, Qwen3, gpt-oss via Ollama en één OpenAI-compatibel model | 🟡 Deels | Alle formaten getest met opgenomen golden traces (§2). Een live run met echte modellen staat open (§4.1). F5 en F6 zijn niet volledig (§3). |
+| §9.1 F1–F8 en F10 met DeepSeek-R1, Qwen3, gpt-oss via Ollama en één OpenAI-compatibel model | 🟡 Deels | Alle formaten getest met opgenomen golden traces (§2) en 5 scenario's (§7). Een live run met echte modellen staat open (§4.1). |
 | §9.2 Succescriteria 1–4 aangetoond | 🟡 Deels | SC1, SC3 en SC4 zijn automatisch aangetoond. SC2 is een gebruikerstest (§4.2). |
 | §9.3 JSON-export → import geeft een identieke graaf | ✅ | `test_json_export_reimports_as_identical_graph`. Tijdens deze test gevonden en hersteld (§5). |
 | §9.4 Web- en desktopapp starten zonder internet (Windows + één ander OS) | 🟡 Deels | Linux: verpakte server start zonder netwerk (§2.3). Windows: test door de PO (§4.3). |
@@ -42,9 +42,9 @@ De PyInstaller-sidecar van de desktopapp is gestart in een netwerknamespace zond
 |---|---|---|
 | F1, F2 | ✅ | Ollama- en OpenAI-adapters, gestreamd (SSE). Getest met opgenomen streams. |
 | F3 | ✅ | Plakken van tekst, Ollama/OpenAI-JSON en nu ook MapMe-JSON. |
-| F4 | ✅ met beperking | Heuristisch. Bekend gemis: "Maar wacht" en "een alternatieve lezing" worden in het Nederlands nog niet herkend als correctie of alternatief. De gebruiker kan het type corrigeren (F7). |
-| F5 | 🟡 | *Volgt uit*, *corrigeert*, *alternatief voor* en *verwijst naar* worden automatisch gelegd. *Verwerpt* bestaat in het datamodel, maar wordt nog niet automatisch herkend. |
-| F6 | 🟡 | Zoomen, klikken, samenvatting, type en relaties werken, en het spindiagram licht buren op. **Inklappen per fase is niet gebouwd.** De positie en het tokenaantal staan in het datamodel en de export. |
+| F4 | ✅ | Heuristisch, in NL, EN en ZH. De NL-markers ("Maar wacht", "een alternatieve lezing", "kortom") zijn toegevoegd in PR 18. De gebruiker kan het type corrigeren (F7). |
+| F5 | ✅ | Alle vijf de relaties worden automatisch gelegd. *Verwerpt* is toegevoegd in PR 19. |
+| F6 | ✅ | Zoomen, klikken, samenvatting, type en relaties werken. Het spindiagram licht buren op. Inklappen per fase is toegevoegd in PR 20: een correctie of zijspoor begint een nieuwe fase. |
 | F7, F8, F10 | ✅ | |
 | F9 | ✅ | Vergelijkingsweergave (stap 12). |
 | N1 | ✅ | Alleen 127.0.0.1, geen telemetrie, een externe server alleen na toestemming en dan zichtbaar gemarkeerd. |
@@ -74,4 +74,20 @@ Download de Windows-installer uit de Actions-run (§2). Zet wifi uit, installeer
 - **Een MapMe-JSON-export kon niet terug worden ingelezen** in de app (alleen via code). Werkwijze volgens CLAUDE.md: eerst de falende test gecommit, daarna de fix. `/api/import` herkent nu `mapme.trace/1` en laadt de trace met annotaties en correcties.
 
 ## 6. Advies
-Versie 1 is klaar voor de PO-tests van §4. Na een geslaagde §4 kan de status naar `APPROVED`. Kandidaten voor een volgende iteratie: inklappen per fase (F6), automatisch *verwerpt* (F5), betere NL-markers, en signeren van de installers.
+Versie 1 is klaar voor de PO-tests van §4. Na een geslaagde §4 kan de status naar `APPROVED`. De punten uit §3 zijn intussen opgelost (PR 18–20). Het signeren van de installers blijft voorlopig overgeslagen (PO-beslissing).
+
+## 7. Scenariotests (2026-12-20, op vraag van de PO)
+Vijf uiteenlopende, complexe tests in `tests/test_scenarios.py`, plus een UI-test op schaal in `ui/e2e/long-trace.spec.ts`. Alleen het netwerk is nagebootst; de rest draait door de echte server.
+
+| # | Scenario | Wat getoetst wordt | Resultaat |
+|---|---|---|---|
+| 1 | **Nederlands btw-vraagstuk** (intracommunautaire levering, art. 39bis), gestreamd via Ollama (Qwen3) | Verliesloze stream, alle staptypen, alle vijf de relaties, annotatie, 5 exports, JSON-herimport | ✅ na fix A |
+| 2 | **gpt-oss Harmony** met toolcall en een geheime systeeminstructie in de redenering | Ruwe tekst lekt in geen enkele export zonder opt-in (N3); met opt-in wel; raw-endpoint vraagt bevestiging | ✅ |
+| 3 | **Chinese redenering (Qwen3) via een externe OpenAI-compatibele server** | Zonder toestemming weigert de server (er wordt niets verstuurd). Met toestemming staat de vlag "extern" in exports en wordt de API-sleutel nooit opgeslagen | ✅ na fix B |
+| 4 | **Vijandige en afgebroken invoer**: script-tags, CSV-formules, Mermaid- en codeblok-tekens, 4.000 woorden zonder punt, `<think>` zonder sluittag, ongeldige JSON | CSV-formules geneutraliseerd, niets breekt uit codeblokken, geldige GraphML/PDF, nette 422 bij ongeldige export | ✅ |
+| 5 | **Schaal**: 24.000 woorden en 3.000 stappen via Ollama | Run en graaf in 5,8 s (norm 10 s), alle exports, herimport identiek. In de UI: 300 stappen in 0,9 s, 3.000 stappen in 4,4 s | ✅ na fix C |
+
+**Gevonden en hersteld** (telkens eerst de falende test, daarna de fix):
+- **A.** Samenvattingen stopten bij afkortingen: "vrijstelling art." in plaats van "art. 39bis".
+- **B.** Chinese controle- en verwerpmarkers (验证, 这不行) splitsten een alinea niet in stappen.
+- **C.** Een lange trace kreeg honderden faseknoppen (1.289 bij 3.000 stappen). Nu staan er maximaal 12, en de rest verschijnt op verzoek.
