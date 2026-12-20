@@ -1,5 +1,5 @@
 # Spec: MapMe versie 1
-Status: DRAFT · Gebaseerd op: intent.md (APPROVED, merge c72bb70) · Datum: 2026-12-20 · Product owner: Stijn
+Status: APPROVED (PR #2 gemerged door de product owner, 2026-12-20) · Gebaseerd op: intent.md (APPROVED, merge c72bb70) · Datum: 2026-12-20 · Product owner: Stijn
 
 ## 1. Doel van versie 1
 Een open-source tool die de **redeneertekst** van open-weight modellen omzet in een **doorklikbare graaf**,
@@ -14,7 +14,7 @@ Modelinterne analyse (attributiegrafen) is Fase 2 en valt buiten deze spec, maar
 | F3 | MapMe kan ook een **bestaande trace importeren** (geplakte tekst, JSON, of een export van Ollama/OpenAI-compatibele API) zonder het model opnieuw te draaien. |
 | F4 | De redeneertekst wordt **gesegmenteerd** in stappen (zie §5) en elke stap krijgt een type: *vraag herformuleren, aanname, berekening/afleiding, controle, twijfel/correctie, zijspoor, conclusie*. |
 | F5 | Tussen stappen worden **relaties** gelegd: *volgt uit*, *corrigeert*, *verwerpt*, *alternatief voor*, *verwijst naar*. Zo ontstaan vertakkingen en terugkeerpunten. |
-| F6 | De graaf is **interactief**: zoomen, inklappen per fase, klik op een knoop toont brontekst, positie in de trace, tokenaantal, type en relaties. |
+| F6 | De graaf is **interactief**: zoomen, inklappen per fase, klik op een knoop toont de samenvatting (brontekst na opt-in, zie N3), positie in de trace, tokenaantal, type en relaties. |
 | F7 | De gebruiker kan knopen **annoteren** (vrije tekst, label "fout", "cruciaal", "twijfelachtig") en het type corrigeren. |
 | F8 | **Export**: JSON (verliesloos, herlaadbaar), CSV (knopen- en randentabel), GraphML, Markdown-rapport, PDF-rapport. |
 | F9 | **Vergelijken**: twee traces (andere modellen of instellingen, zelfde vraag) naast elkaar tonen. *(Should have.)* |
@@ -25,7 +25,7 @@ Modelinterne analyse (attributiegrafen) is Fase 2 en valt buiten deze spec, maar
 |---|---|
 | N1 | **Privacy (GDPR)**: alles draait lokaal; geen telemetrie, geen uploads. Een externe inference-server is een expliciete gebruikerskeuze en wordt in de UI zichtbaar gemaakt. |
 | N2 | **Transparantie (EU AI Act)**: disclaimer (F10) en vermelding van model, versie en parameters in elke export. |
-| N3 | **Inhoudswaarschuwing**: ruwe redeneertekst kan schadelijke inhoud of systeeminstructies bevatten (OpenAI raadt aan die niet ongefilterd aan eindgebruikers te tonen). MapMe toont ze als analyse-instrument, met een waarschuwing en een optionele samenvattingsweergave. |
+| N3 | **Ruwe redeneertekst standaard verborgen** (aanbeveling OpenAI voor gpt-oss, door de PO toegepast op alle modellen): knopen tonen standaard een **samenvatting** van de stap. De ruwe tekst verschijnt pas na een bewuste keuze van de gebruiker ("Toon ruwe tekst"), met een waarschuwing dat ze schadelijke inhoud of systeeminstructies kan bevatten. Exports bevatten standaard alleen samenvattingen; ruwe tekst exporteren is een expliciete optie. |
 | N4 | **Performance**: een trace van 5.000 tokens is binnen 10 s na het antwoord als graaf zichtbaar op een gewone laptop (heuristische segmentatie). |
 | N5 | **Toegankelijkheid**: graaf heeft een lijst-/boomweergave als alternatief, volledig bedienbaar met toetsenbord (WCAG 2.1 AA). |
 | N6 | **Taal**: UI in Nederlands en Engels (i18n vanaf de start). |
@@ -72,7 +72,7 @@ Elke knoop bewaart de exacte tekenposities in de originele trace, zodat niets ve
             "created": "2026-12-20T13:00:00Z", "disclaimer": "…" },
   "prompt": "…", "thinking": "…", "answer": "…",
   "nodes": [ { "id": "n1", "type": "assumption", "span": [0, 142], "tokens": 31,
-               "label": "…", "annotations": [] } ],
+               "summary": "…", "annotations": [] } ],
   "edges": [ { "source": "n1", "target": "n2", "type": "follows_from" } ]
 }
 ```
@@ -96,7 +96,7 @@ metadata, disclaimer, samenvatting, stappenlijst en graafafbeelding.
 | Formaten wijzigen per modelversie | Adapters + golden-trace-tests per model |
 | Heuristische segmentatie is onnauwkeurig | Correctie door gebruiker; model-geassisteerde modus; eval-set met handmatig gelabelde traces |
 | Grote modellen (Ergo) draaien niet lokaal | OpenAI-compatibele adapter naar eigen server; zichtbaar gemarkeerd (N1) |
-| Schadelijke inhoud in ruwe CoT | Waarschuwing en samenvattingsweergave (N3) |
+| Schadelijke inhoud in ruwe CoT | Standaard samenvattingen; ruwe tekst alleen na opt-in met waarschuwing (N3) |
 
 ## 9. Acceptatiecriteria versie 1
 1. F1–F8 en F10 werken met DeepSeek-R1, Qwen3 en gpt-oss via Ollama, en met minstens één model via de OpenAI-compatibele adapter.
@@ -109,4 +109,5 @@ metadata, disclaimer, samenvatting, stappenlijst en graafafbeelding.
 - Kwaliteit: aantal regressies per release, gemeten met de golden-trace-tests.
 
 ## 11. Beslissingen van de product owner
-(in te vullen bij goedkeuring van deze spec)
+- 2026-12-20: spec goedgekeurd (merge van PR #2).
+- 2026-12-20: N3 aangescherpt: aanbeveling om ruwe CoT niet ongefilterd te tonen wordt gevolgd voor alle modellen.
