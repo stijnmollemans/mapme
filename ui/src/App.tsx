@@ -1,11 +1,15 @@
 import { useCallback, useRef, useState } from "react";
-import { exportUrl } from "./api";
+import { type ExportFormat, exportUrl } from "./api";
 import { DetailPanel } from "./components/DetailPanel";
 import { GraphView } from "./components/GraphView";
 import { ListView } from "./components/ListView";
 import { ImportForm, RunForm } from "./components/Sources";
 import { type Lang, translator } from "./i18n";
 import type { TraceView } from "./types";
+
+const EXPORTS: [ExportFormat, string][] = [
+  ["json", "JSON"], ["csv", "CSV"], ["graphml", "GraphML"], ["markdown", "Markdown"], ["pdf", "PDF"],
+];
 
 export default function App({ initialLang = "nl" as Lang }) {
   const [lang, setLang] = useState<Lang>(initialLang);
@@ -70,8 +74,8 @@ export default function App({ initialLang = "nl" as Lang }) {
             </div>
             <span className="export">
               {t("export")}:{" "}
-              {(["json", "csv", "graphml"] as const).map((f) => (
-                <a key={f} href={exportUrl(trace.id, f, exportRaw)} download>{f.toUpperCase()}</a>
+              {EXPORTS.map(([f, name]) => (
+                <a key={f} href={exportUrl(trace.id, f, exportRaw)} download>{name}</a>
               ))}
               {trace.has_raw && (
                 <label className="inline">

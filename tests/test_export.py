@@ -83,4 +83,4 @@ def test_export_writes_files(trace, tmp_path):
         assert sorted(zf.namelist()) == ["edges.csv", "meta.csv", "nodes.csv"]
         assert zf.read("nodes.csv").decode("utf-8").startswith("\ufeffid,")
     with pytest.raises(ValueError):
-        export(trace, "pdf", tmp_path / "t.pdf")  # type: ignore[arg-type]
+        export(trace, "docx", tmp_path / "t.docx")  # type: ignore[arg-type]

@@ -85,7 +85,7 @@ metadata, disclaimer, samenvatting, stappenlijst en graafafbeelding.
 | Kern | Python 3.12, FastAPI, Pydantic, `uv` voor packaging |
 | Graaf-UI | React + TypeScript + Vite, Cytoscape.js (grote grafen, layouts, open-source MIT) |
 | Desktop | Tauri 2 met Python-sidecar |
-| PDF | WeasyPrint (Markdown → HTML → PDF) |
+| PDF | fpdf2 (pure Python; WeasyPrint vervangen omdat die op Windows GTK/Pango vraagt, zie §11) |
 | Tests | pytest (kern), Vitest + Playwright (UI), golden traces per model als fixtures |
 | CI | GitHub Actions: lint (ruff, eslint), tests, build; evals bij wijziging van `CLAUDE.md`/skills/hooks |
 
@@ -111,3 +111,4 @@ metadata, disclaimer, samenvatting, stappenlijst en graafafbeelding.
 ## 11. Beslissingen van de product owner
 - 2026-12-20: spec goedgekeurd (merge van PR #2).
 - 2026-12-20: N3 aangescherpt: aanbeveling om ruwe CoT niet ongefilterd te tonen wordt gevolgd voor alle modellen.
+- 2026-12-20 (stap 10, technische keuze ter bevestiging): PDF via fpdf2 i.p.v. WeasyPrint, zodat rapporten ook op Windows/ARM zonder extra systeembibliotheken werken. Lettertypen komen van het besturingssysteem.

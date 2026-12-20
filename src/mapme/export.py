@@ -2,7 +2,7 @@
 
 Every export carries the trace metadata (model, adapter, parameters, creation time, remote flag)
 and the disclaimer (N2). Raw reasoning text is only included with ``include_raw=True`` (N3).
-Markdown and PDF reports follow in plan step 10.
+Markdown and PDF reports live in ``mapme.report``.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from xml.etree import ElementTree as ET
 
 from mapme.trace import Trace
 
-Format = Literal["json", "csv", "graphml"]
+Format = Literal["json", "csv", "graphml", "markdown", "pdf"]
 GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
@@ -138,6 +138,14 @@ def export(trace: Trace, fmt: Format, path: str | Path, *, include_raw: bool = F
         path.write_text(to_graphml(trace, include_raw=include_raw), encoding="utf-8")
     elif fmt == "csv":
         path.write_bytes(to_csv_zip(trace, include_raw=include_raw))
+    elif fmt == "markdown":
+        from mapme.report import to_markdown
+
+        path.write_text(to_markdown(trace, include_raw=include_raw), encoding="utf-8")
+    elif fmt == "pdf":
+        from mapme.report import to_pdf
+
+        path.write_bytes(to_pdf(trace, include_raw=include_raw))
     else:
         raise ValueError(f"unknown format: {fmt}")
     return path

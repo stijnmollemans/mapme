@@ -1,0 +1,298 @@
+"""Markdown and PDF reports (spec F8, N2, N3; plan step 10).
+
+Reports contain metadata, the disclaimer, prompt, answer, every step with its summary,
+relations and annotations, and a diagram of the reasoning flow. Raw reasoning is only
+added with ``include_raw=True``.
+
+Model output is untrusted: in Markdown it is escaped so it cannot inject links, images
+(which would load remote content when rendered) or HTML.
+
+The PDF uses fpdf2 (pure Python, works on Windows/ARM without system libraries) instead of
+WeasyPrint, which needs GTK/Pango on Windows. Fonts come from the operating system.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from fpdf import FPDF
+
+from mapme.trace import Trace
+
+TYPE_NL = {
+    "rephrase": "Herformulering",
+    "assumption": "Aanname",
+    "derivation": "Afleiding",
+    "check": "Controle",
+    "correction": "Correctie",
+    "tangent": "Zijspoor",
+    "conclusion": "Conclusie",
+}
+EDGE_NL = {
+    "follows_from": "volgt uit",
+    "corrects": "corrigeert",
+    "rejects": "verwerpt",
+    "alternative_to": "alternatief voor",
+    "refers_to": "controleert",
+}
+# Diagram connectors run from the earlier to the later step, so they need the passive form.
+EDGE_FLOW_NL = {
+    "follows_from": "leidt tot",
+    "corrects": "gecorrigeerd door",
+    "rejects": "verworpen door",
+    "alternative_to": "alternatief",
+    "refers_to": "gecontroleerd door",
+}
+LABEL_NL = {"error": "fout", "crucial": "cruciaal", "doubtful": "twijfelachtig"}
+TYPE_RGB = {
+    "rephrase": (219, 234, 254),
+    "assumption": (254, 243, 199),
+    "derivation": (229, 231, 235),
+    "check": (209, 250, 229),
+    "correction": (254, 226, 226),
+    "tangent": (237, 233, 254),
+    "conclusion": (187, 247, 208),
+}
+
+_MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|<>~])")
+
+
+def md_escape(text: str) -> str:
+    """Escape Markdown/HTML so model output renders as plain text."""
+    return _MD_SPECIAL.sub(r"\\\1", " ".join(text.split()))
+
+
+def _mermaid_label(text: str, limit: int = 60) -> str:
+    text = " ".join(text.split())
+    text = text if len(text) <= limit else text[: limit - 1] + "…"
+    return re.sub(r'["<>`{}\[\]|#;]', " ", text)
+
+
+def _labels(node) -> str:
+    labels = sorted({LABEL_NL[a.label] for a in node.annotations if a.label})
+    return f" [{', '.join(labels)}]" if labels else ""
+
+
+def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
+    m = trace.meta
+    index = {n.id: i + 1 for i, n in enumerate(trace.nodes)}
+    out = [
+        "# MapMe-rapport",
+        "",
+        f"> {md_escape(m.disclaimer)}",
+        "",
+        "| Veld | Waarde |",
+        "|---|---|",
+        f"| Model | {md_escape(m.model)} |",
+        f"| Bron | {md_escape(m.adapter)}{' (externe server)' if m.remote else ''} |",
+        f"| Parameters | {md_escape(str(m.params))} |",
+        f"| Aangemaakt | {m.created.isoformat()} |",
+        f"| Stappen | {len(trace.nodes)} |",
+        f"| Ruwe tekst opgenomen | {'ja' if include_raw else 'nee'} |",
+        "",
+        "## Vraag",
+        "",
+        md_escape(trace.prompt) or "_(geen)_",
+        "",
+        "## Antwoord",
+        "",
+        md_escape(trace.answer) or "_(geen)_",
+        "",
+        "## Stroom van de redenering",
+        "",
+        "```mermaid",
+        "flowchart TD",
+    ]
+    for n in trace.nodes:
+        label = _mermaid_label(f"{index[n.id]}. {TYPE_NL[n.type.value]}: {n.summary}")
+        out.append(f'  {n.id}["{label}"]')
+    for e in trace.edges:  # reading order: earlier step -> later step
+        out.append(f"  {e.target} -->|{EDGE_FLOW_NL[e.type.value]}| {e.source}")
+    out += ["```", "", "## Stappen", ""]
+    for n in trace.nodes:
+        out.append(f"### {index[n.id]}. {TYPE_NL[n.type.value]}{_labels(n)}")
+        out += ["", md_escape(n.summary), ""]
+        source = "lokaal model" if n.summary_source == "model" else "heuristiek"
+        out.append(f"- Samenvatting door: {source}")
+        rel = [
+            f"{EDGE_NL[e.type.value]} stap {index[e.target]}"
+            for e in trace.edges
+            if e.source == n.id
+        ]
+        if rel:
+            out.append(f"- Relaties: {', '.join(rel)}")
+        for a in n.annotations:
+            tag = f"**{LABEL_NL[a.label]}** " if a.label else ""
+            out.append(f"- Annotatie: {tag}{md_escape(a.text)}")
+        if include_raw:
+            raw = trace.raw_text(n.id).replace("```", "'''")
+            out += ["", "Ruwe tekst:", "", "```text", raw, "```"]
+        out.append("")
+    return "\n".join(out).rstrip() + "\n"
+
+
+# --- PDF ---------------------------------------------------------------------------------
+
+FONT_CANDIDATES = [
+    # Windows
+    "C:/Windows/Fonts/segoeui.ttf",
+    "C:/Windows/Fonts/arial.ttf",
+    # macOS
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    "/Library/Fonts/Arial Unicode.ttf",
+    # Linux
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+]
+CJK_CANDIDATES = [
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/simsun.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+]
+
+
+def _first(paths: list[str]) -> str | None:
+    return next((p for p in paths if Path(p).is_file()), None)
+
+
+class _Report(FPDF):
+    def __init__(self) -> None:
+        super().__init__(format="A4")
+        self.set_auto_page_break(True, margin=15)
+        self.set_margins(15, 15, 15)
+        font = _first(FONT_CANDIDATES)
+        if font:
+            self.add_font("body", "", font)
+            self._family = "body"
+            cjk = _first(CJK_CANDIDATES)
+            if cjk:
+                self.add_font("cjk", "", cjk)
+                self.set_fallback_fonts(["cjk"])
+            self._unicode = True
+        else:  # no TrueType font found: core font, Latin-1 only
+            self._family = "helvetica"
+            self._unicode = False
+
+    def multi_cell(self, *args, **kwargs):  # type: ignore[override]
+        kwargs.setdefault("new_x", "LMARGIN")  # always continue on a fresh line
+        kwargs.setdefault("new_y", "NEXT")
+        return super().multi_cell(*args, **kwargs)
+
+    def text_(self, s: str) -> str:
+        return s if self._unicode else s.encode("latin-1", "replace").decode("latin-1")
+
+    def footer(self) -> None:
+        self.set_y(-12)
+        self.set_font(self._family, size=8)
+        self.cell(0, 5, self.text_(f"MapMe · pagina {self.page_no()}"), align="C")
+
+    def heading(self, text: str, size: int = 14) -> None:
+        self.ln(2)
+        self.set_font(self._family, size=size)
+        self.multi_cell(0, size * 0.5, self.text_(text))
+        self.ln(1)
+
+    def para(self, text: str, size: int = 10) -> None:
+        self.set_font(self._family, size=size)
+        self.multi_cell(0, 5, self.text_(text or "(geen)"))
+        self.ln(1)
+
+
+def to_pdf(trace: Trace, *, include_raw: bool = False) -> bytes:
+    m = trace.meta
+    index = {n.id: i + 1 for i, n in enumerate(trace.nodes)}
+    pdf = _Report()
+    pdf.add_page()
+    pdf.heading("MapMe-rapport", 18)
+    pdf.set_fill_color(239, 246, 255)
+    pdf.set_font(pdf._family, size=9)
+    pdf.multi_cell(0, 5, pdf.text_(m.disclaimer), border=1, fill=True)
+    pdf.ln(2)
+    rows = [
+        ("Model", m.model),
+        ("Bron", m.adapter + (" (externe server)" if m.remote else "")),
+        ("Parameters", str(m.params)),
+        ("Aangemaakt", m.created.isoformat()),
+        ("Stappen", str(len(trace.nodes))),
+        ("Ruwe tekst opgenomen", "ja" if include_raw else "nee"),
+    ]
+    for key, value in rows:
+        pdf.set_font(pdf._family, size=9)
+        pdf.cell(45, 5, pdf.text_(key))
+        pdf.multi_cell(0, 5, pdf.text_(value))
+    pdf.heading("Vraag")
+    pdf.para(trace.prompt)
+    pdf.heading("Antwoord")
+    pdf.para(trace.answer)
+
+    pdf.heading("Stroom van de redenering")
+    _flow(pdf, trace, index)
+
+    pdf.heading("Stappen")
+    for n in trace.nodes:
+        pdf.heading(f"{index[n.id]}. {TYPE_NL[n.type.value]}{_labels(n)}", 11)
+        pdf.para(n.summary)
+        rel = [
+            f"{EDGE_NL[e.type.value]} stap {index[e.target]}"
+            for e in trace.edges
+            if e.source == n.id
+        ]
+        details = [
+            "Samenvatting door: "
+            + ("lokaal model" if n.summary_source == "model" else "heuristiek")
+        ]
+        if rel:
+            details.append("Relaties: " + ", ".join(rel))
+        details += [
+            "Annotatie: " + (f"[{LABEL_NL[a.label]}] " if a.label else "") + a.text
+            for a in n.annotations
+        ]
+        pdf.para("\n".join(details), 9)
+        if include_raw:
+            pdf.set_fill_color(243, 244, 246)
+            pdf.set_font(pdf._family, size=8)
+            pdf.multi_cell(0, 4, pdf.text_(trace.raw_text(n.id)), fill=True)
+            pdf.ln(2)
+    return bytes(pdf.output())
+
+
+def _flow(pdf: _Report, trace: Trace, index: dict[str, int]) -> None:
+    """Steps as boxes in reading order, joined by connectors labelled with the relation.
+
+    A relation to a step further back is written to the right of the box.
+    """
+    width, line_h, gap = 120, 5, 8
+    x = (pdf.w - width) / 2
+    incoming = {e.source: e for e in trace.edges}
+    for i, n in enumerate(trace.nodes):
+        if pdf.get_y() + 3 * line_h + gap > pdf.h - 20:
+            pdf.add_page()
+        edge = incoming.get(n.id)
+        if i > 0:
+            top = pdf.get_y()
+            pdf.set_draw_color(107, 114, 128)
+            pdf.line(x + width / 2, top, x + width / 2, top + gap)
+            if edge is not None and index[edge.target] == i:
+                pdf.set_font(pdf._family, size=7)
+                pdf.set_xy(x + width / 2 + 2, top + 1)
+                pdf.cell(50, 4, pdf.text_(EDGE_FLOW_NL[edge.type.value]))
+            pdf.set_y(top + gap)
+        box_top = pdf.get_y()
+        if edge is not None and index[edge.target] != i:
+            pdf.set_font(pdf._family, size=7)
+            pdf.set_xy(x + width + 2, box_top + 1)
+            pdf.cell(40, 4, pdf.text_(f"{EDGE_NL[edge.type.value]} stap {index[edge.target]}"))
+        is_correction = n.type.value == "correction"
+        pdf.set_draw_color(*((220, 38, 38) if is_correction else (107, 114, 128)))
+        pdf.set_fill_color(*TYPE_RGB[n.type.value])
+        pdf.set_font(pdf._family, size=8)
+        label = f"{index[n.id]}. {TYPE_NL[n.type.value]}{_labels(n)}: {n.summary}"
+        label = label if len(label) <= 110 else label[:109] + "…"
+        pdf.set_xy(x, box_top)
+        pdf.multi_cell(width, line_h, pdf.text_(label), border=1, fill=True, align="C")
+    pdf.set_draw_color(0, 0, 0)
+    pdf.ln(4)
