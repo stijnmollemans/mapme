@@ -27,6 +27,21 @@ test("import a DeepSeek-R1 trace and explore it", async ({ page }) => {
   // Raw reasoning must not appear anywhere in the page (spec N3).
   await expect(page.getByText("let me double-check", { exact: false })).toHaveCount(0);
 
+  // Annotate the step and check it survives in the list label.
+  const details = page.getByRole("complementary");
+  await details.getByLabel("Note").fill("check of the carry");
+  await details.getByLabel("Label").selectOption("doubtful");
+  await details.getByRole("button", { name: "Add note" }).click();
+  await expect(options.nth(1)).toContainText("[doubtful]");
+
+  // Raw text only after the warning has been confirmed.
+  await details.getByRole("button", { name: "Show raw text" }).click();
+  await expect(details.getByRole("alertdialog")).toBeVisible();
+  await details.getByRole("button", { name: /I understand/ }).click();
+  await expect(details.getByText("let me double-check", { exact: false })).toBeVisible();
+  await page.screenshot({ path: "e2e-results/raw-optin.png", fullPage: true });
+  await details.getByRole("button", { name: "Hide raw text" }).click();
+
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "GRAPHML" }).click();
   expect((await download).suggestedFilename()).toMatch(/\.graphml$/);

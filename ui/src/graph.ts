@@ -1,6 +1,6 @@
 import type { ElementDefinition } from "cytoscape";
 import type { Lang } from "./i18n";
-import { NODE_LABELS } from "./i18n";
+import { LABEL_NAMES, NODE_LABELS } from "./i18n";
 import type { NodeType, TraceView } from "./types";
 
 // Fill colours with dark text (contrast ≥ 4.5:1). The type is also written in the label,
@@ -19,7 +19,7 @@ export function toElements(trace: TraceView, lang: Lang): ElementDefinition[] {
   const nodes = trace.nodes.map((n, i) => ({
     data: {
       id: n.id,
-      label: `${i + 1}. ${NODE_LABELS[lang][n.type]}\n${n.summary}`,
+      label: `${i + 1}. ${NODE_LABELS[lang][n.type]}${flags(n.annotations, lang)}\n${n.summary}`,
       type: n.type,
       color: NODE_COLORS[n.type],
     },
@@ -35,4 +35,10 @@ export function relationsOf(trace: TraceView, nodeId: string) {
   return trace.edges
     .filter((e) => e.source === nodeId || e.target === nodeId)
     .map((e) => ({ ...e, outgoing: e.source === nodeId }));
+}
+
+/** Annotation labels as text, e.g. " [fout]", so they show in graph and list. */
+export function flags(annotations: TraceView["nodes"][number]["annotations"], lang: Lang): string {
+  const labels = [...new Set(annotations.map((a) => a.label).filter((l) => l !== null))];
+  return labels.map((l) => ` [${LABEL_NAMES[lang][l]}]`).join("");
 }

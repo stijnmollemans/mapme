@@ -16,7 +16,7 @@ Elke stap is één PR, met tests, en verwijst naar de requirements uit `spec.md`
 - [x] 6. **Adapters**: Ollama (`think`, streaming) en OpenAI-compatibel; externe server zichtbaar gemarkeerd. *(F1, F2, N1)*
 - [x] 7. **Server**: FastAPI + Server-Sent Events, CLI `mapme serve`. *(§4)*
 - [x] 8. **UI**: React + TypeScript + Vite + Cytoscape.js; graaf, detailpaneel, lijstweergave, NL/EN. *(F6, N5, N6)*
-- [ ] 9. **Annotaties, disclaimer, opt-in voor ruwe tekst** met waarschuwing. *(F7, F10, N3)*
+- [x] 9. **Annotaties, disclaimer, opt-in voor ruwe tekst** met waarschuwing. *(F7, F10, N3)*
 - [ ] 10. **Rapporten**: Markdown en PDF (WeasyPrint). *(F8)*
 - [ ] 11. **Desktop**: Tauri 2 met Python-sidecar; builds voor Windows (x64 + ARM64) en één ander OS. *(§4, acceptatie 4)*
 - [ ] 12. **Vergelijkingsweergave** van twee traces. *(F9, should have)*

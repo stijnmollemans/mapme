@@ -66,3 +66,52 @@ it("shows errors from the server", async () => {
   await user.click(screen.getByRole("button", { name: "Read" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("no Harmony");
 });
+
+it("annotates a step, corrects its type and shows raw text only after confirming", async () => {
+  const annotated = {
+    ...TRACE,
+    nodes: TRACE.nodes.map((n, i) =>
+      i === 0 ? { ...n, type: "assumption" as const, annotations: [{ text: "key", label: "crucial" as const }] } : n),
+  };
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url === "/api/import") return new Response(JSON.stringify(TRACE));
+    if (url.endsWith("/raw?confirm=true")) return new Response(JSON.stringify({ text: "RAW STEP TEXT" }));
+    if (init?.method === "PATCH") return new Response(JSON.stringify(annotated));
+    throw new Error(`unexpected ${url}`);
+  });
+  const user = userEvent.setup();
+  render(<App initialLang="en" />);
+  await user.type(screen.getByLabelText(/Paste model output/), "<think>x</think>42");
+  await user.click(screen.getByRole("button", { name: "Read" }));
+  await screen.findByTestId("graph");
+
+  const details = screen.getByRole("complementary");
+  await user.type(within(details).getByLabelText("Note"), "key");
+  await user.selectOptions(within(details).getByLabelText("Label"), "crucial");
+  await user.click(within(details).getByRole("button", { name: "Add note" }));
+  const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!;
+  expect(JSON.parse(String(patch[1]!.body))).toEqual({ annotations: [{ text: "key", label: "crucial" }] });
+  expect(await within(details).findByText("crucial", { selector: ".tag" })).toBeInTheDocument();
+
+  await user.selectOptions(within(details).getByLabelText("Correct type"), "assumption");
+  const typePatch = fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH").at(-1)!;
+  expect(JSON.parse(String(typePatch[1]!.body))).toEqual({ type: "assumption" });
+
+  // Raw text: hidden, then a warning, then shown only after confirming.
+  expect(screen.queryByText("RAW STEP TEXT")).not.toBeInTheDocument();
+  await user.click(within(details).getByRole("button", { name: "Show raw text" }));
+  expect(within(details).getByRole("alertdialog")).toHaveTextContent("harmful content");
+  expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/raw"))).toBe(false);
+  await user.click(within(details).getByRole("button", { name: /I understand/ }));
+  expect(await within(details).findByText("RAW STEP TEXT")).toBeInTheDocument();
+  await user.click(within(details).getByRole("button", { name: "Hide raw text" }));
+  expect(screen.queryByText("RAW STEP TEXT")).not.toBeInTheDocument();
+
+  // Export with raw text is an explicit, warned choice.
+  expect(screen.getByRole("link", { name: "JSON" })).toHaveAttribute("href", "/api/traces/abc/export?format=json");
+  await user.click(screen.getByLabelText("Include raw text in export"));
+  expect(screen.getByRole("link", { name: "JSON" })).toHaveAttribute(
+    "href", "/api/traces/abc/export?format=json&include_raw=true");
+  expect(screen.getByText(/unedited model output/)).toBeInTheDocument();
+});

@@ -38,6 +38,23 @@ const nl = {
   error: "Fout",
   language: "Taal",
   steps: "stappen",
+  annotations: "Annotaties",
+  addNote: "Notitie toevoegen",
+  noteText: "Notitie",
+  label: "Label",
+  noLabel: "geen label",
+  save: "Opslaan",
+  remove: "Verwijderen",
+  correctType: "Type corrigeren",
+  showRaw: "Ruwe tekst tonen",
+  rawWarningTitle: "Let op: ruwe redeneertekst",
+  rawWarning: "De ruwe tekst is onbewerkte modeluitvoer. Ze kan schadelijke inhoud, fouten of systeeminstructies bevatten. Toon ze alleen als je ze nodig hebt voor analyse.",
+  rawConfirm: "Ik begrijp het, toon de ruwe tekst",
+  cancel: "Annuleren",
+  hideRaw: "Ruwe tekst verbergen",
+  rawText: "Ruwe tekst",
+  exportRaw: "Ruwe tekst meenemen in export",
+  exportRawWarning: "De export bevat dan onbewerkte modeluitvoer.",
 } as const;
 
 export type Key = keyof typeof nl;
@@ -78,6 +95,23 @@ const en: Record<Key, string> = {
   error: "Error",
   language: "Language",
   steps: "steps",
+  annotations: "Annotations",
+  addNote: "Add note",
+  noteText: "Note",
+  label: "Label",
+  noLabel: "no label",
+  save: "Save",
+  remove: "Remove",
+  correctType: "Correct type",
+  showRaw: "Show raw text",
+  rawWarningTitle: "Caution: raw reasoning text",
+  rawWarning: "Raw text is unedited model output. It may contain harmful content, errors or system instructions. Only show it when you need it for analysis.",
+  rawConfirm: "I understand, show the raw text",
+  cancel: "Cancel",
+  hideRaw: "Hide raw text",
+  rawText: "Raw text",
+  exportRaw: "Include raw text in export",
+  exportRawWarning: "The export will then contain unedited model output.",
 };
 
 export const NODE_LABELS: Record<Lang, Record<NodeType, string>> = {
@@ -92,6 +126,11 @@ export const EDGE_LABELS: Record<Lang, Record<EdgeType, string>> = {
         alternative_to: "alternatief voor", refers_to: "controleert" },
   en: { follows_from: "follows from", corrects: "corrects", rejects: "rejects",
         alternative_to: "alternative to", refers_to: "checks" },
+};
+
+export const LABEL_NAMES: Record<Lang, Record<"error" | "crucial" | "doubtful", string>> = {
+  nl: { error: "fout", crucial: "cruciaal", doubtful: "twijfelachtig" },
+  en: { error: "error", crucial: "crucial", doubtful: "doubtful" },
 };
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { nl, en };

@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from "react";
-import { NODE_COLORS } from "../graph";
+import { flags, NODE_COLORS } from "../graph";
 import { NODE_LABELS, type Lang } from "../i18n";
 import type { TraceView } from "../types";
 
@@ -43,7 +43,7 @@ export function ListView({ trace, lang, selected, onSelect, label }: Props) {
           style={{ borderLeftColor: NODE_COLORS[n.type] }}
           onClick={() => onSelect(n.id)}
         >
-          <strong>{NODE_LABELS[lang][n.type]}</strong> {n.summary}
+          <strong>{NODE_LABELS[lang][n.type]}{flags(n.annotations, lang)}</strong> {n.summary}
         </li>
       ))}
     </ol>
