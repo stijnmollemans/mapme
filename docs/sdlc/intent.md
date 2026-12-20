@@ -37,12 +37,9 @@ eventueel modelinterne signalen). De gebruiker kan de kaart verkennen, annoteren
 4. Werkt volledig offline met minstens twee open-weight modelfamilies.
 
 ## Open vragen voor de product owner
-1. **Wat betekent "gedachtengang"?** Dit bepaalt de hele architectuur:
-   - (A) *Redeneertekst*: de zichtbare denkstappen van redeneermodellen (bv. `<think>`-blokken van DeepSeek-R1,
-     Qwen3, gpt-oss), opgesplitst en gestructureerd tot een graaf. Haalbaar op een laptop.
-   - (B) *Modelinterne werking*: attributiegrafen, attentie, logit lens. Anthropic heeft hiervoor de open-source
-     bibliotheek `circuit-tracer` vrijgegeven (werkt met o.a. Gemma en Llama). Zwaarder, vraagt vaak een GPU.
-   - (C) Beide, gefaseerd. **Voorstel: C, met A als eerste versie en B als tweede fase.**
+1. ~~Wat betekent "gedachtengang"?~~ **Beslist door de product owner (2026-12-20): optie C.**
+   Versie 1 maakt een doorklikbare graaf van de *redeneertekst* (bv. `<think>`-blokken van DeepSeek-R1, Qwen3,
+   gpt-oss). Fase 2 voegt *modelinterne werking* toe via attributiegrafen (bv. Anthropic's `circuit-tracer`).
 2. **Vorm**: webapp in de browser (lokaal gehost) of desktopapp?
 3. **Exportformaten**: naast JSON en CSV ook GraphML (voor netwerkanalyse), Markdown of PDF-rapport?
 4. **Doelgroep eerst**: bouwen we voor jouw eigen analysewerk, voor klanten, of als open-source tool?
