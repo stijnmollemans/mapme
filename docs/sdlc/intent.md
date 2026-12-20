@@ -1,5 +1,5 @@
 # Intent: MapMe, de gedachtengang van een AI-model doorklikbaar maken
-Status: DRAFT (beslissingen PO verwerkt, wacht op formele goedkeuring) · Opsteller: Stijn (met Claude) · Product owner: Stijn · Datum: 2026-12-20
+Status: APPROVED (PR #1 gemerged door de product owner, 2026-12-20) · Opsteller: Stijn (met Claude) · Product owner: Stijn · Datum: 2026-12-20
 
 ## Probleem
 Wie een antwoord van een AI-model krijgt, ziet zelden hoe het model daar kwam. Bij redenerende modellen staat
