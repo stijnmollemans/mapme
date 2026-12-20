@@ -1,6 +1,8 @@
 import cytoscape, { type Core } from "cytoscape";
-import { useEffect, useRef } from "react";
-import { CENTER_ID, toSpiderElements } from "../graph";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  CENTER_ID, collapsePhases, phaseId, phaseName, phasesOf, toSpiderElements,
+} from "../graph";
 import { type Lang, translator } from "../i18n";
 import type { TraceView } from "../types";
 
@@ -16,12 +18,35 @@ interface Props {
 export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
+  const t = translator(lang);
+  const phases = useMemo(() => phasesOf(trace), [trace]);
+  const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
+  useEffect(() => setCollapsed(new Set()), [trace.id]);
+
+  const toggle = (index: number) =>
+    setCollapsed((c) => {
+      const next = new Set(c);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  const phaseLabel = (index: number) => {
+    const p = phases[index - 1];
+    return `${t("phase")} ${p.index} · ${phaseName(p, lang, t("phaseStart"))}`;
+  };
 
   useEffect(() => {
     if (!container.current) return;
+    const tr = translator(lang);
+    const elements = collapsePhases(
+      toSpiderElements(trace, lang, tr("prompt")),
+      phases,
+      collapsed,
+      (p) => `${tr("phase")} ${p.index} · ${phaseName(p, lang, tr("phaseStart"))}\n${p.nodeIds.length} ${tr("steps")}`,
+    );
     const instance = cytoscape({
       container: container.current,
-      elements: toSpiderElements(trace, lang, translator(lang)("prompt")),
+      elements,
       layout: { name: "preset", fit: true, padding: 40 },
       wheelSensitivity: 0.3,
       minZoom: 0.2,
@@ -61,6 +86,11 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
             "text-max-width": "160px",
           },
         },
+        {
+          selector: "node[type = 'phase']",
+          style: { shape: "round-hexagon", width: 200, height: 120, "border-style": "double",
+                   "border-width": 6, "font-weight": "bold" },
+        },
         { selector: "node[type = 'conclusion']", style: { width: 210, height: 145, "border-width": 5 } },
         { selector: "node[type = 'correction']", style: { "border-style": "dashed" } },
         { selector: "node:selected", style: { "border-width": 7, "border-color": "#1d4ed8" } },
@@ -96,22 +126,46 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
       ],
     });
     instance.on("tap", "node", (evt) => {
-      if (evt.target.id() !== CENTER_ID) onSelect(evt.target.id());
+      const id: string = evt.target.id();
+      const phase = phases.find((p) => phaseId(p.index) === id);
+      if (phase) toggle(phase.index);
+      else if (id !== CENTER_ID) onSelect(id);
     });
     cy.current = instance;
     return () => instance.destroy();
-  }, [trace, lang, onSelect]);
+  }, [trace, lang, onSelect, phases, collapsed]);
 
   useEffect(() => {
     const instance = cy.current;
     if (!instance) return;
     instance.elements().unselect().removeClass("faded");
     if (!selected) return;
-    const node = instance.getElementById(selected).select();
+    const node = instance.getElementById(selected);
+    if (node.empty()) return; // inside a collapsed phase
+    node.select();
     // Highlight the selected step, its neighbours and the centre; fade the rest.
     const keep = node.closedNeighborhood().union(instance.getElementById(CENTER_ID));
     instance.elements().not(keep).addClass("faded");
-  }, [selected, trace]);
+  }, [selected, trace, collapsed]);
 
-  return <div ref={container} className="graph" role="img" aria-label={label} />;
+  return (
+    <div className="graph-wrap">
+      {phases.length > 1 && (
+        <div className="phase-bar" role="group" aria-label={t("phases")} title={t("phaseHint")}>
+          <span>{t("phases")}:</span>
+          {phases.map((p) => (
+            <button key={p.index} type="button" aria-pressed={collapsed.has(p.index)}
+              onClick={() => toggle(p.index)}>
+              {phaseLabel(p.index)} ({p.nodeIds.length})
+            </button>
+          ))}
+          <button type="button" onClick={() => setCollapsed(new Set(phases.map((p) => p.index)))}>
+            {t("collapseAll")}
+          </button>
+          <button type="button" onClick={() => setCollapsed(new Set())}>{t("expandAll")}</button>
+        </div>
+      )}
+      <div ref={container} className="graph" role="img" aria-label={label} />
+    </div>
+  );
 }
