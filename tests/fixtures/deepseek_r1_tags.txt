@@ -1,0 +1,6 @@
+<think>
+The user wants the sum of 17 and 25. 17 + 25 = 42.
+Wait, let me double-check: 17 + 20 = 37, plus 5 is 42. Yes.
+</think>
+
+The answer is **42**.

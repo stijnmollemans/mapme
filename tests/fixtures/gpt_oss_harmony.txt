@@ -1,0 +1,1 @@
+<|start|>assistant<|channel|>analysis<|message|>User asks 12*12. Compute: 144. Check: 12*10=120, +24=144.<|end|><|start|>assistant<|channel|>final<|message|>12 × 12 = 144.<|return|>
