@@ -19,7 +19,7 @@ Elke stap is één PR, met tests, en verwijst naar de requirements uit `spec.md`
 - [x] 9. **Annotaties, disclaimer, opt-in voor ruwe tekst** met waarschuwing. *(F7, F10, N3)*
 - [x] 10. **Rapporten**: Markdown en PDF (fpdf2). *(F8)*
 - [x] 11. **Desktop**: Tauri 2 met Python-sidecar; builds voor Windows (x64 + ARM64) en één ander OS. *(§4, acceptatie 4)*
-- [ ] 12. **Vergelijkingsweergave** van twee traces. *(F9, should have)*
+- [x] 12. **Vergelijkingsweergave** van twee traces. *(F9, should have)*
 - [ ] 13. **Acceptatietest**: testverslag tegen §9 van de spec en de succescriteria van de intent.
 
 ## Tests per stap
