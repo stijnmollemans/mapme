@@ -1,0 +1,125 @@
+"""Trace data model, schema ``mapme.trace/1`` (spec §6)."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SCHEMA_ID = "mapme.trace/1"
+
+DISCLAIMER = (
+    "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne "
+    "proces. / The reasoning text is model output, not a proven account of the model's "
+    "internal process."
+)
+
+
+class NodeType(StrEnum):
+    REPHRASE = "rephrase"
+    ASSUMPTION = "assumption"
+    DERIVATION = "derivation"
+    CHECK = "check"
+    CORRECTION = "correction"
+    TANGENT = "tangent"
+    CONCLUSION = "conclusion"
+
+
+class EdgeType(StrEnum):
+    FOLLOWS_FROM = "follows_from"
+    CORRECTS = "corrects"
+    REJECTS = "rejects"
+    ALTERNATIVE_TO = "alternative_to"
+    REFERS_TO = "refers_to"
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Annotation(_Strict):
+    text: str = ""
+    label: Literal["error", "crucial", "doubtful"] | None = None
+
+
+class Node(_Strict):
+    id: str
+    type: NodeType
+    span: tuple[int, int] = Field(description="Character offsets [start, end) in Trace.thinking")
+    summary: str
+    tokens: int | None = None
+    annotations: list[Annotation] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _span_ordered(self) -> Node:
+        start, end = self.span
+        if start < 0 or end < start:
+            raise ValueError(f"invalid span {self.span} for node {self.id}")
+        return self
+
+
+class Edge(_Strict):
+    source: str
+    target: str
+    type: EdgeType
+
+
+class TraceMeta(_Strict):
+    model: str
+    adapter: str
+    params: dict[str, Any] = Field(default_factory=dict)
+    created: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    disclaimer: str = DISCLAIMER
+    remote: bool = Field(False, description="True if inference ran on a non-local server (N1)")
+
+
+class Trace(_Strict):
+    schema_: Literal["mapme.trace/1"] = Field(SCHEMA_ID, alias="schema")
+    meta: TraceMeta
+    prompt: str
+    thinking: str
+    answer: str
+    nodes: list[Node] = Field(default_factory=list)
+    edges: list[Edge] = Field(default_factory=list)
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    @model_validator(mode="after")
+    def _check_graph(self) -> Trace:
+        ids = [n.id for n in self.nodes]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate node ids")
+        known = set(ids)
+        for e in self.edges:
+            if e.source not in known or e.target not in known:
+                raise ValueError(f"edge {e.source}->{e.target} references unknown node")
+        limit = len(self.thinking)
+        for n in self.nodes:
+            if n.span[1] > limit:
+                raise ValueError(f"span of node {n.id} exceeds thinking length {limit}")
+        return self
+
+    def raw_text(self, node_id: str) -> str:
+        """Return the raw reasoning text of a node. Callers must gate this behind opt-in (N3)."""
+        node = next(n for n in self.nodes if n.id == node_id)
+        return self.thinking[node.span[0] : node.span[1]]
+
+    def to_json(self, *, include_raw: bool = False) -> str:
+        """Serialise to JSON. Raw reasoning is left out unless explicitly requested (N3)."""
+        data = self.model_dump(mode="json", by_alias=True)
+        if not include_raw:
+            data["thinking"] = ""
+            data["nodes"] = [{**n, "span": [0, 0]} for n in data["nodes"]]
+            data["meta"]["params"] = {**data["meta"]["params"], "raw_reasoning_excluded": True}
+        return json.dumps(data, ensure_ascii=False, indent=2)
+
+    @classmethod
+    def from_json(cls, text: str) -> Trace:
+        return cls.model_validate_json(text)
+
+
+def json_schema() -> dict[str, Any]:
+    return Trace.model_json_schema(by_alias=True)

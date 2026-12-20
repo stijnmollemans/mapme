@@ -7,6 +7,7 @@
   Override for a deliberate test change: set MAPME_ALLOW_TEST_EDITS=1.
 Exit code 2 blocks the tool call and shows stderr to Claude.
 """
+
 import json
 import os
 import subprocess
@@ -38,14 +39,19 @@ def main() -> int:
         return 0
     if rel.parts[:1] != ("tests",) or os.environ.get("MAPME_ALLOW_TEST_EDITS") == "1":
         return 0
-    tracked = subprocess.run(
-        ["git", "ls-files", "--error-unmatch", str(rel)],
-        cwd=root, capture_output=True,
-    ).returncode == 0
+    tracked = (
+        subprocess.run(
+            ["git", "ls-files", "--error-unmatch", str(rel)],
+            cwd=root,
+            capture_output=True,
+        ).returncode
+        == 0
+    )
     if tracked:
         print(
             f"Blocked: {rel.as_posix()} is a committed test. Fix the code, not the test. "
-            "If the test itself is wrong, ask the human to approve and set MAPME_ALLOW_TEST_EDITS=1.",
+            "If the test itself is wrong, ask the human to approve "
+            "and set MAPME_ALLOW_TEST_EDITS=1.",
             file=sys.stderr,
         )
         return 2
