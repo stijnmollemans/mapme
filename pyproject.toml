@@ -5,10 +5,15 @@ description = "Visualise and export the reasoning of open-weight AI models"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.7"]
+dependencies = [
+    "fastapi>=0.168.3",
+    "pydantic>=2.7",
+    "uvicorn>=0.30",
+]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "networkx>=3.7",
     "pytest>=8",
     "ruff>=0.6",
@@ -30,3 +35,6 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[project.scripts]
+mapme = "mapme.cli:main"
