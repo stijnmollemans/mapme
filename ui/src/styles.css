@@ -24,7 +24,8 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 [role="tab"][aria-selected="true"] { font-weight: bold; text-decoration: underline; }
 .badge { margin-left: .5rem; background: #b45309; color: #fff; padding: 0 .4rem; border-radius: 4px; }
 .workspace { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; min-height: 520px; }
-.graph { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; min-height: 520px; }
+.graph { border: 1px solid #d1d5db; border-radius: 8px; min-height: 620px;
+         background: radial-gradient(circle at center, #eef2ff 0, #f8fafc 45%, #fff 75%); }
 .steps { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; margin: 0;
          padding: .5rem .5rem .5rem 2.5rem; max-height: 640px; overflow: auto; }
 .steps li { padding: .4rem; border-left: 6px solid; margin-bottom: .25rem; cursor: pointer; }
