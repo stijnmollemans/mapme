@@ -1,0 +1,154 @@
+import { useState, type FormEvent } from "react";
+import { importTrace, runModel, type RunParams } from "../api";
+import { type Lang, translator } from "../i18n";
+import type { TraceView } from "../types";
+
+interface Props {
+  lang: Lang;
+  onTrace: (t: TraceView) => void;
+  onError: (msg: string) => void;
+}
+
+export function ImportForm({ lang, onTrace, onError }: Props) {
+  const t = translator(lang);
+  const [text, setText] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      onTrace(await importTrace(text, prompt));
+      setText(""); // don't keep the pasted raw reasoning on screen (spec N3)
+    } catch (err) {
+      onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="panel">
+      <h2>{t("import")}</h2>
+      <label>
+        {t("prompt")}
+        <input value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+      </label>
+      <label>
+        {t("importHint")}
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} required />
+      </label>
+      <button type="submit" disabled={busy || !text.trim()}>{t("importButton")}</button>
+    </form>
+  );
+}
+
+export function RunForm({ lang, onTrace, onError }: Props) {
+  const t = translator(lang);
+  const [adapter, setAdapter] = useState<RunParams["adapter"]>("ollama");
+  const [baseUrl, setBaseUrl] = useState("");
+  const [model, setModel] = useState("qwen3:8b");
+  const [think, setThink] = useState<string>("true");
+  const [prompt, setPrompt] = useState("");
+  const [allowRemote, setAllowRemote] = useState(false);
+  const [apiKey, setApiKey] = useState("");
+  const [received, setReceived] = useState<number | null>(null);
+  const [answer, setAnswer] = useState("");
+
+  const isRemote = (() => {
+    try {
+      return baseUrl !== "" && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(baseUrl).hostname);
+    } catch {
+      return false;
+    }
+  })();
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setReceived(0);
+    setAnswer("");
+    const params: RunParams = {
+      adapter, model, prompt,
+      base_url: baseUrl || undefined,
+      think: think === "true" ? true : think === "false" ? false : (think as RunParams["think"]),
+      allow_remote: allowRemote,
+      api_key: apiKey || undefined,
+    };
+    try {
+      await runModel(params, (ev) => {
+        // Reasoning is counted, not shown (spec N3); the answer streams in.
+        if (ev.event === "thinking") setReceived((n) => (n ?? 0) + ev.data.text.length);
+        else if (ev.event === "answer") setAnswer((a) => a + ev.data.text);
+        else if (ev.event === "trace") onTrace(ev.data);
+        else if (ev.event === "error") onError(ev.data.message);
+      });
+    } catch (err) {
+      onError((err as Error).message);
+    } finally {
+      setReceived(null);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="panel">
+      <h2>{t("run")}</h2>
+      <label>
+        {t("adapter")}
+        <select value={adapter} onChange={(e) => setAdapter(e.target.value as RunParams["adapter"])}>
+          <option value="ollama">Ollama</option>
+          <option value="openai">OpenAI-compatible (vLLM, llama.cpp, LM Studio)</option>
+        </select>
+      </label>
+      <label>
+        {t("server")}
+        <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={
+          adapter === "ollama" ? "http://localhost:11434" : "http://localhost:8000/v1"} />
+      </label>
+      {isRemote && (
+        <div className="warning" role="alert">
+          <p>{t("remoteWarning")}</p>
+          <label className="inline">
+            <input type="checkbox" checked={allowRemote}
+              onChange={(e) => setAllowRemote(e.target.checked)} />
+            {t("remoteConsent")}
+          </label>
+        </div>
+      )}
+      {adapter === "openai" && (
+        <label>
+          {t("apiKey")}
+          <input type="password" autoComplete="off" value={apiKey}
+            onChange={(e) => setApiKey(e.target.value)} />
+        </label>
+      )}
+      <label>
+        {t("model")}
+        <input value={model} onChange={(e) => setModel(e.target.value)} required />
+      </label>
+      {adapter === "ollama" && (
+        <label>
+          {t("thinking")}
+          <select value={think} onChange={(e) => setThink(e.target.value)}>
+            <option value="true">on</option>
+            <option value="false">off</option>
+            <option value="low">low</option>
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+          </select>
+        </label>
+      )}
+      <label>
+        {t("prompt")}
+        <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} required />
+      </label>
+      <button type="submit" disabled={received !== null || (isRemote && !allowRemote)}>
+        {t("runButton")}
+      </button>
+      {received !== null && (
+        <p role="status">{t("streaming")} {received} {t("chars")}</p>
+      )}
+      {received !== null && answer && <p className="answer-live">{answer}</p>}
+    </form>
+  );
+}

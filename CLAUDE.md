@@ -14,7 +14,7 @@ Werkwijze: Anthropic AI-Native SDLC. Lees eerst `docs/sdlc/README.md`.
 ## Klaar betekent
 Draai `/verify` en meld het resultaat letterlijk. Meld nooit "klaar" zonder groene run.
 - Kern (Python): `uv sync`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -q`
-- UI (vanaf stap 8): wordt hier toegevoegd.
+- UI (in `ui/`): `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e` (system-Chrome, na build)
 
 ## Ruwe redeneertekst (spec N3)
 Nooit standaard tonen of exporteren. Alleen achter een expliciete opt-in (`include_raw=True`, UI-knop met waarschuwing).

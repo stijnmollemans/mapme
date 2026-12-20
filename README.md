@@ -35,3 +35,12 @@ docs/sdlc/             SDLC-artefacten per fase + sjablonen
 .claude/skills/        Skills (o.a. /verify)
 src/  tests/           Code en tests (vanaf Fase 3)
 ```
+
+## Ontwikkelen
+
+```bash
+uv sync                       # Python-kern
+cd ui && npm ci && npm run build && cd ..   # UI bouwen naar src/mapme/ui
+uv run mapme serve            # open http://127.0.0.1:8765
+```
+Tijdens UI-ontwikkeling: `uv run mapme serve` in één terminal en `npm run dev` in `ui/` (proxy naar de API).

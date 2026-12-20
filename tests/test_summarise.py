@@ -87,3 +87,7 @@ def test_rejects_non_http_urls():
 def test_segment_uses_given_summariser():
     nodes, _ = segment("A.\n\nB.", summariser=OllamaSummariser("m", transport=FakeOllama("Short.")))
     assert [(n.summary, n.summary_source) for n in nodes] == [("Short.", "model")] * 2
+
+
+def test_heuristic_strips_stacked_markers():
+    assert heuristic("Wait, let me double-check: 17 + 20 = 37.") == ("17 + 20 = 37.", "heuristic")
