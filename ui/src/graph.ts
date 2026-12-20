@@ -64,7 +64,7 @@ export interface Point { x: number; y: number }
  * in reading order. Up to `perRing` steps sit on one circle; longer traces wind outward
  * as a spiral so that labels never overlap.
  */
-export function spiderPositions(count: number, perRing = 8, gap = 240): Point[] {
+export function spiderPositions(count: number, perRing = 12, gap = 240): Point[] {
   const out: Point[] = [];
   const perTurn = Math.min(Math.max(count, 3), perRing);
   // Radius large enough that neighbouring steps on the circle are `gap` apart.
