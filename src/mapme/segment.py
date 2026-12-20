@@ -15,9 +15,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from mapme.parsers import RawTrace
+from mapme.summarise import HeuristicSummariser, Summariser
 from mapme.trace import Edge, EdgeType, Node, NodeType, Trace, TraceMeta
-
-SUMMARY_MAX = 120
 
 _MARKERS: dict[NodeType, tuple[str, ...]] = {
     NodeType.CORRECTION: (
@@ -127,7 +126,6 @@ _SPLIT_STARTERS = (
     r"所以",
 )
 _SPLIT_BEFORE = re.compile(r"(?<=[.!?。！？])\s*(?=(?:" + _alt(_SPLIT_STARTERS) + "))", re.I)
-_SENTENCE_END = re.compile(r"(?<=[.!?。！？])\s")
 
 
 @dataclass(frozen=True)
@@ -174,23 +172,21 @@ def classify(text: str, *, index: int, total: int) -> NodeType:
     return NodeType.DERIVATION
 
 
-def summarise(text: str, limit: int = SUMMARY_MAX) -> str:
-    """Heuristic summary: first sentence, shortened. Never the full raw step (spec N3)."""
-    first = _SENTENCE_END.split(" ".join(text.split()), maxsplit=1)[0]
-    return first if len(first) <= limit else first[: limit - 1].rstrip() + "…"
-
-
-def segment(thinking: str) -> tuple[list[Node], list[Edge]]:
+def segment(thinking: str, summariser: Summariser | None = None) -> tuple[list[Node], list[Edge]]:
+    summarise = summariser or HeuristicSummariser()
     segs = split(thinking)
-    nodes = [
-        Node(
-            id=f"n{i + 1}",
-            type=classify(s.text, index=i, total=len(segs)),
-            span=(s.start, s.end),
-            summary=summarise(s.text),
+    nodes = []
+    for i, s in enumerate(segs):
+        summary, source = summarise(s.text)
+        nodes.append(
+            Node(
+                id=f"n{i + 1}",
+                type=classify(s.text, index=i, total=len(segs)),
+                span=(s.start, s.end),
+                summary=summary,
+                summary_source=source,
+            )
         )
-        for i, s in enumerate(segs)
-    ]
     return nodes, list(_link(nodes))
 
 
@@ -202,8 +198,9 @@ def build_trace(
     model: str | None = None,
     params: dict | None = None,
     remote: bool = False,
+    summariser: Summariser | None = None,
 ) -> Trace:
-    nodes, edges = segment(raw.thinking)
+    nodes, edges = segment(raw.thinking, summariser)
     meta = TraceMeta(
         model=model or raw.model or "unknown",
         adapter=adapter,

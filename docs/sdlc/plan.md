@@ -10,7 +10,7 @@ Elke stap is één PR, met tests, en verwijst naar de requirements uit `spec.md`
       `reasoning(_content)`; golden traces per model als fixtures. *(F2, F3)*
 - [x] 3. **Heuristische segmentatie**: stappen, types en relaties met tekenposities; eerste eval-set van
       handmatig gelabelde traces. *(F4, F5, N4)*
-- [ ] 4. **Samenvattingen per knoop**: heuristische samenvatting (eerste zin, ingekort) als standaard;
+- [x] 4. **Samenvattingen per knoop**: heuristische samenvatting (eerste zin, ingekort) als standaard;
       optioneel lokaal model. Ruwe tekst wordt nergens standaard getoond of geëxporteerd. *(N3)*
 - [ ] 5. **Exporters**: JSON (round-trip), CSV, GraphML; ruwe tekst alleen met expliciete optie. *(F8, N2, N3)*
 - [ ] 6. **Adapters**: Ollama (`think`, streaming) en OpenAI-compatibel; externe server zichtbaar gemarkeerd. *(F1, F2, N1)*
