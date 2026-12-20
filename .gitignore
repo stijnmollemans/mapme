@@ -13,3 +13,9 @@ models/
 *.safetensors
 exports/
 .claude/settings.local.json
+ui/node_modules/
+ui/e2e-results/
+ui/test-results/
+ui/playwright-report/
+src/mapme/ui/
+ui/*.tsbuildinfo

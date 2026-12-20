@@ -49,7 +49,9 @@ def shorten(text: str, limit: int = SUMMARY_MAX) -> str:
 class HeuristicSummariser:
     def __call__(self, text: str) -> tuple[str, SummarySource]:
         clean = _MARKDOWN.sub("", " ".join(text.split()))
-        stripped = _LEADING_MARKER.sub("", clean, count=1) or clean
+        stripped = clean
+        while (shorter := _LEADING_MARKER.sub("", stripped, count=1)) not in ("", stripped):
+            stripped = shorter  # "Wait, let me check: …" loses both markers
         first = _SENTENCE_END.split(stripped, maxsplit=1)[0].strip() or stripped
         return shorten(first[:1].upper() + first[1:]), "heuristic"
 
