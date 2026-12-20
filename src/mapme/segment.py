@@ -119,6 +119,21 @@ _ANYWHERE = {
     NodeType.CHECK: re.compile(r"\b(?:double-check|verify|controleren)\b", re.I),
     NodeType.ASSUMPTION: re.compile(r"\b(?:assume|assuming|suppose|veronderstel)\b", re.I),
 }
+# A step that discards an earlier step or option ("that doesn't work") rejects it (F5).
+_REJECT_MARKERS = (
+    r"(?:no,? )?that (?:doesn'?t|does not|won'?t|will not|can'?t|cannot) (?:work|be)",
+    r"that'?s not (?:it|possible|right either)",
+    r"(?:let'?s |we can |i can )?rule (?:that|this|it) out",
+    r"(?:scrap|discard|drop) that",
+    r"(?:nee,? )?dat (?:werkt|kan) niet",
+    r"dat (?:valt af|vervalt|gaat niet op)",
+    r"die (?:optie|mogelijkheid|lezing) valt af",
+    r"dat sluit ik uit",
+    r"这不行",
+    r"排除",
+)
+_REJECTS = re.compile(r"^\s*(?:" + _alt(_REJECT_MARKERS) + ")", re.I)
+
 # Sentence starts that open a new step inside a paragraph.
 _SPLIT_STARTERS = (
     r"wait",
@@ -138,6 +153,9 @@ _SPLIT_STARTERS = (
     r"anderzijds",
     r"laat me",
     r"dus",
+    r"that (?:doesn'?t|does not|won'?t|can'?t|cannot) (?:work|be)",
+    r"dat (?:werkt|kan) niet",
+    r"dat valt af",
     r"maar wacht",
     r"nee,? wacht",
     r"een (?:alternatieve|andere) (?:lezing|interpretatie|aanpak)",
@@ -177,6 +195,8 @@ def split(thinking: str) -> list[Segment]:
 
 
 def classify(text: str, *, index: int, total: int) -> NodeType:
+    if rejects(text):
+        return NodeType.CORRECTION
     for node_type in (
         NodeType.CORRECTION,
         NodeType.CHECK,
@@ -212,7 +232,7 @@ def segment(thinking: str, summariser: Summariser | None = None) -> tuple[list[N
                 summary_source=source,
             )
         )
-    return nodes, list(_link(nodes))
+    return nodes, list(_link(nodes, [s.text for s in segs]))
 
 
 def build_trace(
@@ -237,12 +257,19 @@ def build_trace(
     )
 
 
-def _link(nodes: list[Node]) -> Iterable[Edge]:
+def rejects(text: str) -> bool:
+    """True when a step discards the previous step or option (F5 "verwerpt")."""
+    return bool(_REJECTS.search(text))
+
+
+def _link(nodes: list[Node], texts: list[str]) -> Iterable[Edge]:
     mainline: Node | None = None  # last step that is not a tangent
-    for prev, node in zip(nodes, nodes[1:], strict=False):
+    for i, (prev, node) in enumerate(zip(nodes, nodes[1:], strict=False), start=1):
         if prev.type is not NodeType.TANGENT:
             mainline = prev
-        if node.type is NodeType.CORRECTION:
+        if rejects(texts[i]):
+            yield Edge(source=node.id, target=prev.id, type=EdgeType.REJECTS)
+        elif node.type is NodeType.CORRECTION:
             yield Edge(source=node.id, target=prev.id, type=EdgeType.CORRECTS)
         elif node.type is NodeType.TANGENT:
             yield Edge(source=node.id, target=(mainline or prev).id, type=EdgeType.ALTERNATIVE_TO)
