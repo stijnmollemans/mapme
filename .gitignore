@@ -18,3 +18,4 @@ ui/e2e-results/
 ui/test-results/
 ui/playwright-report/
 src/mapme/ui/
+ui/*.tsbuildinfo
