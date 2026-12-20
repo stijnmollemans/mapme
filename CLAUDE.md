@@ -12,8 +12,12 @@ Werkwijze: Anthropic AI-Native SDLC. Lees eerst `docs/sdlc/README.md`.
 3. Bugfix: eerst een falende test committen, daarna de fix. De test mag daarbij niet wijzigen.
 
 ## Klaar betekent
-Draai `/verify` (build, tests, lint) en meld het resultaat letterlijk. Meld nooit "klaar" zonder groene run.
-De commando's worden ingevuld zodra de stack in `spec.md` vastligt.
+Draai `/verify` en meld het resultaat letterlijk. Meld nooit "klaar" zonder groene run.
+- Kern (Python): `uv sync`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -q`
+- UI (vanaf stap 8): wordt hier toegevoegd.
+
+## Ruwe redeneertekst (spec N3)
+Nooit standaard tonen of exporteren. Alleen achter een expliciete opt-in (`include_raw=True`, UI-knop met waarschuwing).
 
 ## Conventies
 - Documentatie en gebruikersteksten in het Nederlands; code, identifiers en commits in het Engels.
