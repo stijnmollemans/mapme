@@ -5,7 +5,7 @@ interpreteren en exporteren voor verdere analyse. De focus ligt op **open-weight
 
 ## Status
 
-Fase 1 (Plan) van de AI-native SDLC: `docs/sdlc/intent.md` bevat de beslissingen van de product owner en wacht op formele goedkeuring
+Fase 1 (Plan) van de AI-native SDLC: `docs/sdlc/intent.md` is goedgekeurd; Fase 2 (Design): `docs/sdlc/spec.md` staat in DRAFT
 van de product owner. Er is nog geen code; de technische keuzes volgen in Fase 2 (Design).
 
 ## Werkwijze
