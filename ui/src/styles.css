@@ -60,3 +60,7 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 .compare-steps li { cursor: default; }
 .answer-text { white-space: pre-wrap; }
 @media (max-width: 900px) { .compare-pickers, .compare-cols { grid-template-columns: 1fr; } }
+.graph-wrap { display: flex; flex-direction: column; gap: .5rem; }
+.phase-bar { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .9rem; }
+.phase-bar button { border: 1px solid #94a3b8; border-radius: 999px; background: #fff; padding: .25rem .7rem; }
+.phase-bar button[aria-pressed="true"] { background: #334155; color: #fff; border-color: #334155; }
