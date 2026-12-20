@@ -12,7 +12,7 @@ Elke stap is één PR, met tests, en verwijst naar de requirements uit `spec.md`
       handmatig gelabelde traces. *(F4, F5, N4)*
 - [x] 4. **Samenvattingen per knoop**: heuristische samenvatting (eerste zin, ingekort) als standaard;
       optioneel lokaal model. Ruwe tekst wordt nergens standaard getoond of geëxporteerd. *(N3)*
-- [ ] 5. **Exporters**: JSON (round-trip), CSV, GraphML; ruwe tekst alleen met expliciete optie. *(F8, N2, N3)*
+- [x] 5. **Exporters**: JSON (round-trip), CSV, GraphML; ruwe tekst alleen met expliciete optie. *(F8, N2, N3)*
 - [ ] 6. **Adapters**: Ollama (`think`, streaming) en OpenAI-compatibel; externe server zichtbaar gemarkeerd. *(F1, F2, N1)*
 - [ ] 7. **Server**: FastAPI + Server-Sent Events, CLI `mapme serve`. *(§4)*
 - [ ] 8. **UI**: React + TypeScript + Vite + Cytoscape.js; graaf, detailpaneel, lijstweergave, NL/EN. *(F6, N5, N6)*

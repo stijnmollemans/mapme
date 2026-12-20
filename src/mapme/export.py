@@ -1,0 +1,159 @@
+"""Exporters for JSON, CSV and GraphML (spec F8, N2, N3; plan step 5).
+
+Every export carries the trace metadata (model, adapter, parameters, creation time, remote flag)
+and the disclaimer (N2). Raw reasoning text is only included with ``include_raw=True`` (N3).
+Markdown and PDF reports follow in plan step 10.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import zipfile
+from pathlib import Path
+from typing import Literal
+from xml.etree import ElementTree as ET
+
+from mapme.trace import Trace
+
+Format = Literal["json", "csv", "graphml"]
+GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def to_json(trace: Trace, *, include_raw: bool = False) -> str:
+    return trace.to_json(include_raw=include_raw)
+
+
+def meta_rows(trace: Trace, *, include_raw: bool) -> list[tuple[str, str]]:
+    m = trace.meta
+    return [
+        ("schema", trace.schema_),
+        ("model", m.model),
+        ("adapter", m.adapter),
+        ("params", json.dumps(m.params, ensure_ascii=False, sort_keys=True)),
+        ("created", m.created.isoformat()),
+        ("remote", str(m.remote).lower()),
+        ("raw_reasoning_included", str(include_raw).lower()),
+        ("disclaimer", m.disclaimer),
+    ]
+
+
+def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
+    """Return ``{"meta.csv", "nodes.csv", "edges.csv"}`` contents."""
+    node_cols = ["id", "type", "summary", "summary_source", "span_start", "span_end", "tokens"]
+    node_cols += ["annotation_labels", "annotation_texts"] + (["raw_text"] if include_raw else [])
+    nodes = []
+    for n in trace.nodes:
+        row = [n.id, n.type.value, n.summary, n.summary_source, *_span(n.span, include_raw)]
+        row += [n.tokens if n.tokens is not None else ""]
+        row += [
+            "|".join(a.label for a in n.annotations if a.label),
+            " | ".join(a.text for a in n.annotations if a.text),
+        ]
+        if include_raw:
+            row.append(trace.raw_text(n.id))
+        nodes.append(row)
+    edges = [[e.source, e.target, e.type.value] for e in trace.edges]
+    return {
+        "meta.csv": _csv(["key", "value"], meta_rows(trace, include_raw=include_raw)),
+        "nodes.csv": _csv(node_cols, nodes),
+        "edges.csv": _csv(["source", "target", "type"], edges),
+    }
+
+
+def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
+    ET.register_namespace("", GRAPHML_NS)
+    root = ET.Element(f"{{{GRAPHML_NS}}}graphml")
+    keys = [("graph", k, "string") for k, _ in meta_rows(trace, include_raw=include_raw)]
+    keys += [("graph", "prompt", "string"), ("graph", "answer", "string")]
+    node_keys = [
+        ("type", "string"),
+        ("summary", "string"),
+        ("summary_source", "string"),
+        ("span_start", "int"),
+        ("span_end", "int"),
+        ("tokens", "int"),
+        ("annotations", "string"),
+    ] + ([("raw_text", "string")] if include_raw else [])
+    keys += [("node", k, t) for k, t in node_keys] + [("edge", "type", "string")]
+    for domain, name, typ in keys:
+        ET.SubElement(
+            root,
+            f"{{{GRAPHML_NS}}}key",
+            {"id": f"{domain[0]}_{name}", "for": domain, "attr.name": name, "attr.type": typ},
+        )
+    graph = ET.SubElement(
+        root, f"{{{GRAPHML_NS}}}graph", {"id": "trace", "edgedefault": "directed"}
+    )
+    for k, v in meta_rows(trace, include_raw=include_raw) + [
+        ("prompt", trace.prompt),
+        ("answer", trace.answer),
+    ]:
+        _data(graph, f"g_{k}", v)
+    for n in trace.nodes:
+        el = ET.SubElement(graph, f"{{{GRAPHML_NS}}}node", {"id": n.id})
+        start, end = _span(n.span, include_raw)
+        values = {
+            "type": n.type.value,
+            "summary": n.summary,
+            "summary_source": n.summary_source,
+            "span_start": start,
+            "span_end": end,
+            "tokens": n.tokens,
+            "annotations": json.dumps([a.model_dump() for a in n.annotations], ensure_ascii=False),
+        }
+        if include_raw:
+            values["raw_text"] = trace.raw_text(n.id)
+        for k, v in values.items():
+            if v is not None:
+                _data(el, f"n_{k}", v)
+    for i, e in enumerate(trace.edges):
+        el = ET.SubElement(
+            graph,
+            f"{{{GRAPHML_NS}}}edge",
+            {"id": f"e{i + 1}", "source": e.source, "target": e.target},
+        )
+        _data(el, "e_type", e.type.value)
+    ET.indent(root)
+    return ET.tostring(root, encoding="unicode", xml_declaration=True)
+
+
+def export(trace: Trace, fmt: Format, path: str | Path, *, include_raw: bool = False) -> Path:
+    """Write an export to ``path``. CSV is written as a .zip with meta/nodes/edges tables."""
+    path = Path(path)
+    if fmt == "json":
+        path.write_text(to_json(trace, include_raw=include_raw), encoding="utf-8")
+    elif fmt == "graphml":
+        path.write_text(to_graphml(trace, include_raw=include_raw), encoding="utf-8")
+    elif fmt == "csv":
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+            for name, content in to_csv(trace, include_raw=include_raw).items():
+                zf.writestr(name, "\ufeff" + content)  # BOM so Excel opens UTF-8 correctly
+    else:
+        raise ValueError(f"unknown format: {fmt}")
+    return path
+
+
+def _span(span: tuple[int, int], include_raw: bool) -> tuple[int, int]:
+    return span if include_raw else (0, 0)
+
+
+def _safe_cell(value: object) -> object:
+    """Neutralise spreadsheet formula injection in text cells (OWASP CSV injection)."""
+    if isinstance(value, str) and value.startswith(_FORMULA_START):
+        return "'" + value
+    return value
+
+
+def _csv(header: list[str], rows: list) -> str:
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerows([[_safe_cell(c) for c in row] for row in rows])
+    return buf.getvalue()
+
+
+def _data(parent: ET.Element, key: str, value: object) -> None:
+    ET.SubElement(parent, f"{{{GRAPHML_NS}}}data", {"key": key}).text = str(value)
