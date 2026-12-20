@@ -14,6 +14,9 @@ interface Props {
   label: string;
 }
 
+/** Long traces can have hundreds of phases: show a few buttons, the rest on request. */
+const MAX_PHASE_BUTTONS = 12;
+
 /** Spider diagram: the question in the centre, the reasoning steps around it. */
 export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -21,7 +24,12 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
   const t = translator(lang);
   const phases = useMemo(() => phasesOf(trace), [trace]);
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
-  useEffect(() => setCollapsed(new Set()), [trace.id]);
+  const [allPhases, setAllPhases] = useState(false);
+  useEffect(() => {
+    setCollapsed(new Set());
+    setAllPhases(false);
+  }, [trace.id]);
+  const shownPhases = allPhases ? phases : phases.slice(0, MAX_PHASE_BUTTONS);
 
   const toggle = (index: number) =>
     setCollapsed((c) => {
@@ -153,12 +161,18 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
       {phases.length > 1 && (
         <div className="phase-bar" role="group" aria-label={t("phases")} title={t("phaseHint")}>
           <span>{t("phases")}:</span>
-          {phases.map((p) => (
+          {shownPhases.map((p) => (
             <button key={p.index} type="button" aria-pressed={collapsed.has(p.index)}
               onClick={() => toggle(p.index)}>
               {phaseLabel(p.index)} ({p.nodeIds.length})
             </button>
           ))}
+          {phases.length > MAX_PHASE_BUTTONS && (
+            <button type="button" className="more" aria-expanded={allPhases}
+              onClick={() => setAllPhases((v) => !v)}>
+              {allPhases ? t("fewerPhases") : `+${phases.length - MAX_PHASE_BUTTONS} ${t("morePhases")}`}
+            </button>
+          )}
           <button type="button" onClick={() => setCollapsed(new Set(phases.map((p) => p.index)))}>
             {t("collapseAll")}
           </button>
