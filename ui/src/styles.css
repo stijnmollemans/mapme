@@ -49,3 +49,13 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 .note-form button { grid-column: 1 / -1; }
 .raw pre { white-space: pre-wrap; background: #f3f4f6; padding: .5rem; border-radius: 6px;
            max-height: 300px; overflow: auto; }
+.compare { display: flex; flex-direction: column; gap: .75rem; }
+.compare-pickers, .compare-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.compare-table { border-collapse: collapse; background: #fff; max-width: 480px; }
+.compare-table caption { text-align: left; font-weight: bold; margin-bottom: .25rem; }
+.compare-table th, .compare-table td { border: 1px solid #d1d5db; padding: .3rem .6rem; text-align: left; }
+.compare-table td { text-align: right; }
+.compare-table .total { font-weight: bold; }
+.compare-steps li { cursor: default; }
+.answer-text { white-space: pre-wrap; }
+@media (max-width: 900px) { .compare-pickers, .compare-cols { grid-template-columns: 1fr; } }
