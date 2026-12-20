@@ -167,6 +167,11 @@ _SPLIT_STARTERS = (
     r"等等",
     r"或者",
     r"所以",
+    r"验证",
+    r"检查",
+    r"这不行",
+    r"排除",
+    r"首先",
 )
 _SPLIT_BEFORE = re.compile(r"(?<=[.!?。！？])\s*(?=(?:" + _alt(_SPLIT_STARTERS) + "))", re.I)
 

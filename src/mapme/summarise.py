@@ -28,6 +28,26 @@ _LEADING_MARKER = re.compile(
 )
 _MARKDOWN = re.compile(r"[*_`#>]+")
 _SENTENCE_END = re.compile(r"(?<=[.!?。！？])\s|(?<=[。！？])")
+# Abbreviations that end with a full stop but not a sentence (NL/EN, legal and accounting texts).
+_ABBREVIATIONS = frozenset(
+    "art artt nr nrs bv bijv o.a i.e e.g vs ca cf incl excl min max blz p pp al lid par "
+    "jur kb ko mvt wib w.btw btw-wb mr dr prof st fig no vol resp evt enz etc".split()
+)
+
+
+def first_sentence(text: str) -> str:
+    """Text up to the first sentence end, ignoring abbreviations ("art. 39bis") and decimals."""
+    for m in _SENTENCE_END.finditer(text):
+        before = text[: m.start()]
+        after = text[m.end() :]
+        if before.endswith(".") and after[:1] and (after[0].isdigit() or after[0].islower()):
+            continue
+        word = before.rsplit(None, 1)[-1].rstrip(".").lower() if before.strip() else ""
+        if before.endswith(".") and word.lstrip("(") in _ABBREVIATIONS:
+            continue
+        return before.strip()
+    return text.strip()
+
 
 PROMPT = (
     "Vat de volgende redeneerstap samen in één korte zin van hoogstens 15 woorden, "
@@ -52,7 +72,7 @@ class HeuristicSummariser:
         stripped = clean
         while (shorter := _LEADING_MARKER.sub("", stripped, count=1)) not in ("", stripped):
             stripped = shorter  # "Wait, let me check: …" loses both markers
-        first = _SENTENCE_END.split(stripped, maxsplit=1)[0].strip() or stripped
+        first = first_sentence(stripped) or stripped
         return shorten(first[:1].upper() + first[1:]), "heuristic"
 
 
