@@ -7,5 +7,10 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: "../src/mapme/ui", emptyOutDir: true, chunkSizeWarningLimit: 1000 },
   server: { proxy: { "/api": "http://127.0.0.1:8765" } },
-  test: { environment: "jsdom", globals: true, setupFiles: ["./src/setupTests.ts"] },
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/setupTests.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
 });
