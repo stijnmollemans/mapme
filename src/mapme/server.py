@@ -96,6 +96,17 @@ def _adapter(req: RunRequest, transport: Transport):
     return OpenAICompatAdapter(api_key=req.api_key, reasoning_effort=req.reasoning_effort, **common)
 
 
+def _mapme_export(text: str) -> Trace | None:
+    """A MapMe JSON export is reloaded as is, annotations and corrections included (F8)."""
+    stripped = text.strip()
+    if not stripped.startswith("{") or '"mapme.trace/' not in stripped[:2000]:
+        return None
+    try:
+        return Trace.from_json(stripped)  # validated against the trace schema (N8)
+    except ValueError as e:
+        raise HTTPException(422, f"invalid MapMe export: {e}") from None
+
+
 def _sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -141,6 +152,9 @@ def create_app(
 
     @app.post("/api/import")
     def import_trace(req: ImportRequest) -> dict[str, Any]:
+        exported = _mapme_export(req.text)
+        if exported is not None:
+            return view(store.add(exported), exported)
         try:
             raw = parse_any(req.text)
         except ParseError as e:
