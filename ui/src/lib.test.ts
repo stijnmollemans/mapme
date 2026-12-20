@@ -35,3 +35,11 @@ describe("i18n", () => {
     expect(Object.keys(EDGE_LABELS.en)).toEqual(Object.keys(EDGE_LABELS.nl));
   });
 });
+
+describe("annotation flags", () => {
+  it("shows unique labels in the node label", async () => {
+    const { flags } = await import("./graph");
+    expect(flags([{ text: "", label: "error" }, { text: "x", label: "error" }, { text: "y", label: null }], "nl"))
+      .toBe(" [fout]");
+  });
+});

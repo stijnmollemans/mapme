@@ -1,30 +1,82 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { fetchRawText, patchNode } from "../api";
 import { relationsOf } from "../graph";
-import { EDGE_LABELS, NODE_LABELS, type Lang, translator } from "../i18n";
-import type { TraceView } from "../types";
+import { EDGE_LABELS, LABEL_NAMES, NODE_LABELS, type Lang, translator } from "../i18n";
+import type { Annotation, NodeType, TraceView } from "../types";
 
 interface Props {
   trace: TraceView;
   lang: Lang;
   nodeId: string | null;
   onSelect: (id: string) => void;
+  onTrace: (t: TraceView) => void;
+  onError: (msg: string) => void;
 }
 
-export function DetailPanel({ trace, lang, nodeId, onSelect }: Props) {
+type RawState = { step: "hidden" } | { step: "confirm" } | { step: "shown"; text: string };
+const LABELS = ["error", "crucial", "doubtful"] as const;
+
+export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }: Props) {
   const t = translator(lang);
   const node = trace.nodes.find((n) => n.id === nodeId);
+  const [raw, setRaw] = useState<RawState>({ step: "hidden" });
+  const [note, setNote] = useState("");
+  const [label, setLabel] = useState<Annotation["label"]>(null);
+
+  // Raw text is never carried over to another step (spec N3).
+  useEffect(() => {
+    setRaw({ step: "hidden" });
+    setNote("");
+    setLabel(null);
+  }, [nodeId, trace.id]);
+
   if (!node) return <aside className="details"><p>{t("selectNode")}</p></aside>;
-  const index = trace.nodes.indexOf(node) + 1;
-  const relations = relationsOf(trace, node.id);
+  const current = node;
+  const index = trace.nodes.indexOf(current) + 1;
+  const relations = relationsOf(trace, current.id);
+
+  async function save(patch: { type?: NodeType; annotations?: Annotation[] }) {
+    try {
+      onTrace(await patchNode(trace.id, current.id, patch));
+    } catch (err) {
+      onError((err as Error).message);
+    }
+  }
+
+  async function addNote(e: FormEvent) {
+    e.preventDefault();
+    if (!note.trim() && !label) return;
+    await save({ annotations: [...current.annotations, { text: note.trim(), label }] });
+    setNote("");
+    setLabel(null);
+  }
+
+  async function showRaw() {
+    try {
+      setRaw({ step: "shown", text: await fetchRawText(trace.id, current.id) });
+    } catch (err) {
+      onError((err as Error).message);
+      setRaw({ step: "hidden" });
+    }
+  }
+
   return (
     <aside className="details" aria-live="polite">
       <h2>{t("details")}: {index}/{trace.nodes.length}</h2>
       <dl>
-        <dt>{t("type")}</dt>
-        <dd>{NODE_LABELS[lang][node.type]}</dd>
+        <dt><label htmlFor="node-type">{t("type")}</label></dt>
+        <dd>
+          <select id="node-type" aria-label={t("correctType")} value={current.type}
+            onChange={(e) => save({ type: e.target.value as NodeType })}>
+            {Object.entries(NODE_LABELS[lang]).map(([value, name]) => (
+              <option key={value} value={value}>{name}</option>
+            ))}
+          </select>
+        </dd>
         <dt>{t("summary")}</dt>
-        <dd>{node.summary}</dd>
+        <dd>{current.summary}</dd>
         <dt>{t("summarySource")}</dt>
-        <dd>{node.summary_source === "model" ? t("modelSource") : t("heuristic")}</dd>
+        <dd>{current.summary_source === "model" ? t("modelSource") : t("heuristic")}</dd>
         <dt>{t("relations")}</dt>
         <dd>
           {relations.length === 0 ? t("none") : (
@@ -44,8 +96,61 @@ export function DetailPanel({ trace, lang, nodeId, onSelect }: Props) {
             </ul>
           )}
         </dd>
+        <dt>{t("annotations")}</dt>
+        <dd>
+          {current.annotations.length === 0 ? t("none") : (
+            <ul className="annotations">
+              {current.annotations.map((a, i) => (
+                <li key={i}>
+                  {a.label && <span className={`tag tag-${a.label}`}>{LABEL_NAMES[lang][a.label]}</span>}{" "}
+                  {a.text}{" "}
+                  <button type="button" className="link" onClick={() =>
+                    save({ annotations: current.annotations.filter((_, j) => j !== i) })}>
+                    {t("remove")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form onSubmit={addNote} className="note-form">
+            <label>
+              {t("noteText")}
+              <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />
+            </label>
+            <label>
+              {t("label")}
+              <select value={label ?? ""} onChange={(e) =>
+                setLabel((e.target.value || null) as Annotation["label"])}>
+                <option value="">{t("noLabel")}</option>
+                {LABELS.map((l) => <option key={l} value={l}>{LABEL_NAMES[lang][l]}</option>)}
+              </select>
+            </label>
+            <button type="submit" disabled={!note.trim() && !label}>{t("addNote")}</button>
+          </form>
+        </dd>
       </dl>
-      <p className="note">{t("rawHidden")}</p>
+
+      {trace.has_raw && raw.step === "hidden" && (
+        <>
+          <p className="note">{t("rawHidden")}</p>
+          <button type="button" onClick={() => setRaw({ step: "confirm" })}>{t("showRaw")}</button>
+        </>
+      )}
+      {raw.step === "confirm" && (
+        <div className="warning" role="alertdialog" aria-labelledby="raw-title">
+          <h3 id="raw-title">{t("rawWarningTitle")}</h3>
+          <p>{t("rawWarning")}</p>
+          <button type="button" onClick={showRaw}>{t("rawConfirm")}</button>{" "}
+          <button type="button" onClick={() => setRaw({ step: "hidden" })}>{t("cancel")}</button>
+        </div>
+      )}
+      {raw.step === "shown" && (
+        <section className="raw" aria-label={t("rawText")}>
+          <h3>{t("rawText")}</h3>
+          <pre>{raw.text}</pre>
+          <button type="button" onClick={() => setRaw({ step: "hidden" })}>{t("hideRaw")}</button>
+        </section>
+      )}
     </aside>
   );
 }

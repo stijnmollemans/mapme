@@ -1,4 +1,4 @@
-import type { TraceView } from "./types";
+import type { Annotation, NodeType, TraceView } from "./types";
 
 export interface RunParams {
   adapter: "ollama" | "openai";
@@ -37,8 +37,28 @@ export async function listModels(adapter: string, baseUrl: string, allowRemote: 
   return json<string[]>(await fetch(`/api/models?${q}`));
 }
 
-export function exportUrl(traceId: string, format: "json" | "csv" | "graphml"): string {
-  return `/api/traces/${encodeURIComponent(traceId)}/export?format=${format}`;
+export function exportUrl(
+  traceId: string, format: "json" | "csv" | "graphml", includeRaw = false,
+): string {
+  const raw = includeRaw ? "&include_raw=true" : "";
+  return `/api/traces/${encodeURIComponent(traceId)}/export?format=${format}${raw}`;
+}
+
+const nodeUrl = (traceId: string, nodeId: string) =>
+  `/api/traces/${encodeURIComponent(traceId)}/nodes/${encodeURIComponent(nodeId)}`;
+
+export async function patchNode(
+  traceId: string, nodeId: string, patch: { type?: NodeType; annotations?: Annotation[] },
+): Promise<TraceView> {
+  return json(await fetch(nodeUrl(traceId, nodeId), {
+    method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(patch),
+  }));
+}
+
+/** Raw reasoning for one step. Only call after the user confirmed the warning (spec N3). */
+export async function fetchRawText(traceId: string, nodeId: string): Promise<string> {
+  const body = await json<{ text: string }>(await fetch(`${nodeUrl(traceId, nodeId)}/raw?confirm=true`));
+  return body.text;
 }
 
 /** Parse a chunk of Server-Sent Events text. Returns complete events and the unparsed rest. */

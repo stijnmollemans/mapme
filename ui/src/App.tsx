@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { exportUrl } from "./api";
 import { DetailPanel } from "./components/DetailPanel";
 import { GraphView } from "./components/GraphView";
@@ -13,11 +13,18 @@ export default function App({ initialLang = "nl" as Lang }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<"graph" | "list">("graph");
   const [error, setError] = useState<string | null>(null);
+  const [exportRaw, setExportRaw] = useState(false);
   const t = translator(lang);
 
+  const currentId = useRef<string | null>(null);
   const onTrace = useCallback((tv: TraceView) => {
+    // Keep the selection when the same trace is updated (annotations, type changes).
+    if (currentId.current !== tv.id) {
+      currentId.current = tv.id;
+      setSelected(tv.nodes[0]?.id ?? null);
+      setExportRaw(false);
+    }
     setTrace(tv);
-    setSelected(tv.nodes[0]?.id ?? null);
     setError(null);
   }, []);
   const onSelect = useCallback((id: string) => setSelected(id), []);
@@ -61,11 +68,19 @@ export default function App({ initialLang = "nl" as Lang }) {
                 {t("list")}
               </button>
             </div>
-            <span>
+            <span className="export">
               {t("export")}:{" "}
               {(["json", "csv", "graphml"] as const).map((f) => (
-                <a key={f} href={exportUrl(trace.id, f)} download>{f.toUpperCase()}</a>
+                <a key={f} href={exportUrl(trace.id, f, exportRaw)} download>{f.toUpperCase()}</a>
               ))}
+              {trace.has_raw && (
+                <label className="inline">
+                  <input type="checkbox" checked={exportRaw}
+                    onChange={(e) => setExportRaw(e.target.checked)} />
+                  {t("exportRaw")}
+                </label>
+              )}
+              {exportRaw && <span className="warning-inline" role="alert">{t("exportRawWarning")}</span>}
             </span>
           </div>
           <div className="workspace">
@@ -76,7 +91,8 @@ export default function App({ initialLang = "nl" as Lang }) {
               <ListView trace={trace} lang={lang} selected={selected} onSelect={onSelect}
                 label={t("list")} />
             )}
-            <DetailPanel trace={trace} lang={lang} nodeId={selected} onSelect={onSelect} />
+            <DetailPanel trace={trace} lang={lang} nodeId={selected} onSelect={onSelect}
+              onTrace={onTrace} onError={setError} />
           </div>
           <section className="answer">
             <h2>{t("answer")}</h2>
