@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The local loading page only. The MapMe UI served by the sidecar gets no Tauri permissions.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

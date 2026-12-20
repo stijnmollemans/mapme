@@ -20,6 +20,12 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="start the local web app")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument(
+        "--exit-with-parent",
+        type=int,
+        metavar="PID",
+        help="stop when process PID ends (used by the desktop app)",
+    )
 
     conv = sub.add_parser("convert", help="turn a reasoning trace file into an export")
     conv.add_argument("input", type=Path)
@@ -43,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
 
         from mapme.server import create_app
 
+        if args.exit_with_parent:
+            from mapme.lifecycle import exit_when_process_ends
+
+            exit_when_process_ends(args.exit_with_parent)
         print(f"MapMe {__version__} on http://{args.host}:{args.port}")
         uvicorn.run(create_app(), host=args.host, port=args.port, log_level="warning")
         return 0

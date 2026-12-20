@@ -18,7 +18,7 @@ Elke stap is één PR, met tests, en verwijst naar de requirements uit `spec.md`
 - [x] 8. **UI**: React + TypeScript + Vite + Cytoscape.js; graaf, detailpaneel, lijstweergave, NL/EN. *(F6, N5, N6)*
 - [x] 9. **Annotaties, disclaimer, opt-in voor ruwe tekst** met waarschuwing. *(F7, F10, N3)*
 - [x] 10. **Rapporten**: Markdown en PDF (fpdf2). *(F8)*
-- [ ] 11. **Desktop**: Tauri 2 met Python-sidecar; builds voor Windows (x64 + ARM64) en één ander OS. *(§4, acceptatie 4)*
+- [x] 11. **Desktop**: Tauri 2 met Python-sidecar; builds voor Windows (x64 + ARM64) en één ander OS. *(§4, acceptatie 4)*
 - [ ] 12. **Vergelijkingsweergave** van twee traces. *(F9, should have)*
 - [ ] 13. **Acceptatietest**: testverslag tegen §9 van de spec en de succescriteria van de intent.
 
