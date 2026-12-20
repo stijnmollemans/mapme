@@ -20,7 +20,7 @@ Elke stap is één PR, met tests, en verwijst naar de requirements uit `spec.md`
 - [x] 10. **Rapporten**: Markdown en PDF (fpdf2). *(F8)*
 - [x] 11. **Desktop**: Tauri 2 met Python-sidecar; builds voor Windows (x64 + ARM64) en één ander OS. *(§4, acceptatie 4)*
 - [x] 12. **Vergelijkingsweergave** van twee traces. *(F9, should have)*
-- [ ] 13. **Acceptatietest**: testverslag tegen §9 van de spec en de succescriteria van de intent.
+- [x] 13. **Acceptatietest**: testverslag tegen §9 van de spec en de succescriteria van de intent (`acceptance-report.md`).
 
 ## Tests per stap
 Unit-tests in `tests/` per module; golden-trace-tests vanaf stap 2; round-trip-test in stap 5;
