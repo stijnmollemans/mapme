@@ -129,3 +129,11 @@ def test_cli_convert(tmp_path, capsys):
 
 def test_cli_refuses_non_local_host():
     assert main(["serve", "--host", "0.0.0.0"]) == 2
+
+
+def test_report_exports(client):
+    t = imported(client)
+    base = f"/api/traces/{t['id']}/export"
+    md = client.get(base, params={"format": "markdown"})
+    assert md.headers["content-disposition"].endswith('.md"') and md.text.startswith("# MapMe")
+    assert client.get(base, params={"format": "pdf"}).content.startswith(b"%PDF")

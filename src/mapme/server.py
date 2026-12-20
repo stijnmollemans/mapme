@@ -29,6 +29,7 @@ from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
 from mapme.export import to_csv_zip, to_graphml, to_json
 from mapme.net import RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError, parse_any
+from mapme.report import to_markdown, to_pdf
 from mapme.segment import build_trace
 from mapme.trace import DISCLAIMER, Annotation, NodeType, Trace
 
@@ -197,7 +198,9 @@ def create_app(
 
     @app.get("/api/traces/{trace_id}/export")
     def export(
-        trace_id: str, format: Literal["json", "csv", "graphml"], include_raw: bool = False
+        trace_id: str,
+        format: Literal["json", "csv", "graphml", "markdown", "pdf"],
+        include_raw: bool = False,
     ) -> Response:
         trace = store.get(trace_id)
         name = f"mapme-{trace_id}"
@@ -209,6 +212,10 @@ def create_app(
                 "application/xml",
                 "graphml",
             )
+        elif format == "markdown":
+            body, media, ext = to_markdown(trace, include_raw=include_raw), "text/markdown", "md"
+        elif format == "pdf":
+            body, media, ext = to_pdf(trace, include_raw=include_raw), "application/pdf", "pdf"
         else:
             body, media, ext = to_csv_zip(trace, include_raw=include_raw), "application/zip", "zip"
         headers = {"Content-Disposition": f'attachment; filename="{name}.{ext}"'}

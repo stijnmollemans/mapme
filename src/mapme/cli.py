@@ -24,7 +24,9 @@ def main(argv: list[str] | None = None) -> int:
     conv = sub.add_parser("convert", help="turn a reasoning trace file into an export")
     conv.add_argument("input", type=Path)
     conv.add_argument("output", type=Path)
-    conv.add_argument("--format", choices=["json", "csv", "graphml"], default="json")
+    conv.add_argument(
+        "--format", choices=["json", "csv", "graphml", "markdown", "pdf"], default="json"
+    )
     conv.add_argument("--prompt", default="")
     conv.add_argument(
         "--include-raw",

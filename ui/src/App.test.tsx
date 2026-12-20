@@ -39,7 +39,7 @@ it("imports a trace, shows summaries and navigates the list with the keyboard", 
   await user.click(within(details).getByRole("button", { name: "#1" }));
   expect(within(list).getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true");
 
-  expect(screen.getByRole("link", { name: "GRAPHML" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "GraphML" })).toHaveAttribute(
     "href", "/api/traces/abc/export?format=graphml",
   );
 });

@@ -1,5 +1,7 @@
 import type { Annotation, NodeType, TraceView } from "./types";
 
+export type ExportFormat = "json" | "csv" | "graphml" | "markdown" | "pdf";
+
 export interface RunParams {
   adapter: "ollama" | "openai";
   model: string;
@@ -38,7 +40,7 @@ export async function listModels(adapter: string, baseUrl: string, allowRemote: 
 }
 
 export function exportUrl(
-  traceId: string, format: "json" | "csv" | "graphml", includeRaw = false,
+  traceId: string, format: ExportFormat, includeRaw = false,
 ): string {
   const raw = includeRaw ? "&include_raw=true" : "";
   return `/api/traces/${encodeURIComponent(traceId)}/export?format=${format}${raw}`;
