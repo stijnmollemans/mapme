@@ -1,7 +1,7 @@
 import cytoscape, { type Core } from "cytoscape";
 import { useEffect, useRef } from "react";
-import { toElements } from "../graph";
-import type { Lang } from "../i18n";
+import { CENTER_ID, toSpiderElements } from "../graph";
+import { type Lang, translator } from "../i18n";
 import type { TraceView } from "../types";
 
 interface Props {
@@ -12,6 +12,7 @@ interface Props {
   label: string;
 }
 
+/** Spider diagram: the question in the centre, the reasoning steps around it. */
 export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
@@ -20,44 +21,83 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
     if (!container.current) return;
     const instance = cytoscape({
       container: container.current,
-      elements: toElements(trace, lang),
-      layout: { name: "breadthfirst", directed: true, spacingFactor: 1.1 },
+      elements: toSpiderElements(trace, lang, translator(lang)("prompt")),
+      layout: { name: "preset", fit: true, padding: 40 },
       wheelSensitivity: 0.3,
+      minZoom: 0.2,
+      maxZoom: 2.5,
       style: [
         {
           selector: "node",
           style: {
-            shape: "round-rectangle",
+            shape: "ellipse",
             "background-color": "data(color)",
+            "border-color": "data(border)",
+            "border-width": 3,
             label: "data(label)",
             "text-wrap": "wrap",
-            "text-max-width": "200px",
+            "text-max-width": "150px",
             "text-valign": "center",
-            "font-size": 11,
+            "text-halign": "center",
+            "font-size": 13,
+            "line-height": 1.25,
             color: "#111827",
-            width: 220,
-            height: 64,
-            "border-width": 1,
-            "border-color": "#6b7280",
+            width: 190,
+            height: 130,
+            "transition-property": "opacity, border-width",
+            "transition-duration": 150,
           },
         },
-        { selector: "node[type = 'correction']", style: { "border-style": "dashed", "border-width": 2 } },
-        { selector: "node:selected", style: { "border-width": 4, "border-color": "#1d4ed8" } },
+        {
+          selector: "node[type = 'prompt']",
+          style: {
+            "background-color": "#1e3a8a",
+            "border-color": "#1e3a8a",
+            color: "#ffffff",
+            "font-size": 14,
+            "font-weight": "bold",
+            width: 200,
+            height: 200,
+            "text-max-width": "160px",
+          },
+        },
+        { selector: "node[type = 'conclusion']", style: { width: 210, height: 145, "border-width": 5 } },
+        { selector: "node[type = 'correction']", style: { "border-style": "dashed" } },
+        { selector: "node:selected", style: { "border-width": 7, "border-color": "#1d4ed8" } },
         {
           selector: "edge",
           style: {
-            width: 1.5,
-            "curve-style": "bezier",
+            width: 2.5,
+            "curve-style": "unbundled-bezier",
+            "control-point-distances": [-60],
+            "control-point-weights": [0.5],
             "target-arrow-shape": "triangle",
-            "line-color": "#9ca3af",
-            "target-arrow-color": "#9ca3af",
+            "arrow-scale": 1.3,
+            "line-color": "#64748b",
+            "target-arrow-color": "#64748b",
+          },
+        },
+        {
+          selector: "edge[type = 'spoke']",
+          style: {
+            width: 1.5,
+            "curve-style": "straight",
+            "target-arrow-shape": "none",
+            "line-color": "#cbd5e1",
+            "line-style": "dashed",
+            "line-dash-pattern": [4, 6],
           },
         },
         { selector: "edge[type = 'corrects']", style: { "line-color": "#dc2626", "target-arrow-color": "#dc2626", "line-style": "dashed" } },
+        { selector: "edge[type = 'rejects']", style: { "line-color": "#b91c1c", "target-arrow-color": "#b91c1c" } },
         { selector: "edge[type = 'alternative_to']", style: { "line-color": "#7c3aed", "target-arrow-color": "#7c3aed", "line-style": "dotted" } },
+        { selector: "edge[type = 'refers_to']", style: { "line-color": "#059669", "target-arrow-color": "#059669" } },
+        { selector: ".faded", style: { opacity: 0.4 } },
       ],
     });
-    instance.on("tap", "node", (evt) => onSelect(evt.target.id()));
+    instance.on("tap", "node", (evt) => {
+      if (evt.target.id() !== CENTER_ID) onSelect(evt.target.id());
+    });
     cy.current = instance;
     return () => instance.destroy();
   }, [trace, lang, onSelect]);
@@ -65,9 +105,13 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
   useEffect(() => {
     const instance = cy.current;
     if (!instance) return;
-    instance.nodes().unselect();
-    if (selected) instance.getElementById(selected).select();
-  }, [selected]);
+    instance.elements().unselect().removeClass("faded");
+    if (!selected) return;
+    const node = instance.getElementById(selected).select();
+    // Highlight the selected step, its neighbours and the centre; fade the rest.
+    const keep = node.closedNeighborhood().union(instance.getElementById(CENTER_ID));
+    instance.elements().not(keep).addClass("faded");
+  }, [selected, trace]);
 
   return <div ref={container} className="graph" role="img" aria-label={label} />;
 }
