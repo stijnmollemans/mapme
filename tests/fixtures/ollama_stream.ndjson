@@ -1,0 +1,3 @@
+{"model":"deepseek-r1:8b","message":{"role":"assistant","thinking":"First, ","content":""},"done":false}
+{"model":"deepseek-r1:8b","message":{"role":"assistant","thinking":"5 squared is 25.","content":""},"done":false}
+{"model":"deepseek-r1:8b","message":{"role":"assistant","content":"25"},"done":true}

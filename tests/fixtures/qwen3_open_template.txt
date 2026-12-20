@@ -1,0 +1,5 @@
+Okay, the user asks for the capital of Belgium. That's Brussels.
+Hmm, should I mention it is also an EU seat? Probably useful.
+</think>
+
+The capital of Belgium is Brussels.

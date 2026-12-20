@@ -6,7 +6,7 @@ Elke stap is één PR, met tests, en verwijst naar de requirements uit `spec.md`
 ## Stappen
 - [x] 1. **Kern-skelet**: Python-package `mapme` (uv, ruff, pytest), Pydantic-datamodel `mapme.trace/1`
       (meta, prompt, thinking, answer, nodes, edges), JSON-schema, CI-workflow (lint + tests). *(§6, N7, N8)*
-- [ ] 2. **Parsers en import**: `<think>…</think>`, Harmony `analysis`-kanaal, Ollama-JSON, OpenAI-compatibel
+- [x] 2. **Parsers en import**: `<think>…</think>`, Harmony `analysis`-kanaal, Ollama-JSON, OpenAI-compatibel
       `reasoning(_content)`; golden traces per model als fixtures. *(F2, F3)*
 - [ ] 3. **Heuristische segmentatie**: stappen, types en relaties met tekenposities; eerste eval-set van
       handmatig gelabelde traces. *(F4, F5, N4)*

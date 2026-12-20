@@ -1,0 +1,1 @@
+{"id":"x","object":"chat.completion","model":"amazon/ergo","choices":[{"index":0,"message":{"role":"assistant","reasoning_content":"The question is 2^10. That is 1024.","content":"1024"}}]}
