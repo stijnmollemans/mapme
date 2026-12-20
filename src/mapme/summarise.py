@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import json
 import re
-import urllib.request
-from collections.abc import Callable
 from typing import Literal, Protocol
-from urllib.parse import urlparse
+
+from mapme.net import RemoteNotAllowedError, Transport, check_url, http_transport
+
+__all__ = ["HeuristicSummariser", "OllamaSummariser", "RemoteNotAllowedError", "SUMMARY_MAX"]
 
 SUMMARY_MAX = 120
 SummarySource = Literal["heuristic", "model"]
@@ -27,7 +28,6 @@ _LEADING_MARKER = re.compile(
 )
 _MARKDOWN = re.compile(r"[*_`#>]+")
 _SENTENCE_END = re.compile(r"(?<=[.!?。！？])\s|(?<=[。！？])")
-_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 PROMPT = (
     "Vat de volgende redeneerstap samen in één korte zin van hoogstens 15 woorden, "
@@ -54,19 +54,6 @@ class HeuristicSummariser:
         return shorten(first[:1].upper() + first[1:]), "heuristic"
 
 
-Post = Callable[[str, bytes, float], bytes]
-
-
-def _http_post(url: str, body: bytes, timeout: float) -> bytes:
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (URL checked by caller)
-        return resp.read()
-
-
-class RemoteNotAllowedError(PermissionError):
-    pass
-
-
 class OllamaSummariser:
     def __init__(
         self,
@@ -75,19 +62,12 @@ class OllamaSummariser:
         *,
         allow_remote: bool = False,
         timeout: float = 30.0,
-        post: Post = _http_post,
+        transport: Transport = http_transport,
     ) -> None:
-        parsed = urlparse(base_url)
-        if parsed.scheme not in {"http", "https"}:
-            raise ValueError(f"unsupported URL scheme: {base_url}")
-        if parsed.hostname not in _LOCAL_HOSTS and not allow_remote:
-            raise RemoteNotAllowedError(
-                f"{parsed.hostname} is not local; pass allow_remote=True after the user agrees (N1)"
-            )
         self.model = model
-        self.url = base_url.rstrip("/") + "/api/generate"
+        self.url = check_url(base_url, allow_remote=allow_remote) + "/api/generate"
         self.timeout = timeout
-        self._post = post
+        self._transport = transport
         self._fallback = HeuristicSummariser()
 
     def __call__(self, text: str) -> tuple[str, SummarySource]:
@@ -95,7 +75,9 @@ class OllamaSummariser:
             {"model": self.model, "prompt": PROMPT + text, "stream": False, "think": False}
         ).encode()
         try:
-            reply = json.loads(self._post(self.url, body, self.timeout))
+            headers = {"Content-Type": "application/json"}
+            raw = b"".join(self._transport("POST", self.url, body, headers, self.timeout))
+            reply = json.loads(raw)
             summary = shorten(str(reply.get("response", "")).strip().strip('"'))
         except Exception:  # noqa: BLE001 - any failure falls back to the offline heuristic
             return self._fallback(text)

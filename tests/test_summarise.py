@@ -41,16 +41,16 @@ class FakeOllama:
         self.response = response
         self.calls: list[tuple[str, dict]] = []
 
-    def __call__(self, url: str, body: bytes, timeout: float) -> bytes:
+    def __call__(self, method, url, body, headers, timeout):
         self.calls.append((url, json.loads(body)))
         if isinstance(self.response, Exception):
             raise self.response
-        return json.dumps({"response": self.response}).encode()
+        yield json.dumps({"response": self.response}).encode()
 
 
 def test_model_summary_used_and_marked():
     fake = FakeOllama('"Checks the sum by splitting 17 into 10 and 7."')
-    s = OllamaSummariser("qwen3:0.6b", post=fake)
+    s = OllamaSummariser("qwen3:0.6b", transport=fake)
     assert s("Let me check: 17+25 ...") == (
         "Checks the sum by splitting 17 into 10 and 7.",
         "model",
@@ -62,12 +62,12 @@ def test_model_summary_used_and_marked():
 
 
 def test_model_failure_falls_back_to_heuristic():
-    s = OllamaSummariser("qwen3:0.6b", post=FakeOllama(ConnectionError("down")))
+    s = OllamaSummariser("qwen3:0.6b", transport=FakeOllama(ConnectionError("down")))
     assert s("Wait, wrong. More.") == ("Wrong.", "heuristic")
 
 
 def test_empty_model_reply_falls_back():
-    s = OllamaSummariser("m", post=FakeOllama("   "))
+    s = OllamaSummariser("m", transport=FakeOllama("   "))
     assert s("Some step.")[1] == "heuristic"
 
 
@@ -75,7 +75,7 @@ def test_remote_server_requires_explicit_permission():
     with pytest.raises(RemoteNotAllowedError):
         OllamaSummariser("m", base_url="https://gpu.example.com")
     OllamaSummariser(
-        "m", base_url="https://gpu.example.com", allow_remote=True, post=FakeOllama("")
+        "m", base_url="https://gpu.example.com", allow_remote=True, transport=FakeOllama("")
     )
 
 
@@ -85,5 +85,5 @@ def test_rejects_non_http_urls():
 
 
 def test_segment_uses_given_summariser():
-    nodes, _ = segment("A.\n\nB.", summariser=OllamaSummariser("m", post=FakeOllama("Short.")))
+    nodes, _ = segment("A.\n\nB.", summariser=OllamaSummariser("m", transport=FakeOllama("Short.")))
     assert [(n.summary, n.summary_source) for n in nodes] == [("Short.", "model")] * 2
