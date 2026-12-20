@@ -1,0 +1,35 @@
+{
+  "_comment": "Handmatig gelabelde redeneertraces voor de segmentatie-eval (spec §5). Per trace: verwachte stappen in volgorde met hun type.",
+  "traces": [
+    {
+      "id": "en-arith",
+      "thinking": "The user wants 17 + 25. 17 + 25 = 42.\n\nWait, let me make sure I didn't drop a carry. Let me check: 17 + 20 = 37, plus 5 is 42.\n\nSo the answer is 42.",
+      "expected": ["rephrase", "correction", "check", "conclusion"]
+    },
+    {
+      "id": "en-tangent",
+      "thinking": "The question asks how many days are in a leap year. A normal year has 365 days. A leap year adds February 29, giving 366. Alternatively, think of it as 52 weeks plus 2 days. Therefore 366.",
+      "expected": ["rephrase", "tangent", "conclusion"]
+    },
+    {
+      "id": "en-assume",
+      "thinking": "Okay, the task is to convert 5 miles to km.\n\nAssume the standard mile of 1.609 km.\n\n5 * 1.609 = 8.045.\n\nActually, that's right but I should round. Thus about 8.05 km.",
+      "expected": ["rephrase", "assumption", "derivation", "correction", "conclusion"]
+    },
+    {
+      "id": "nl-btw",
+      "thinking": "De gebruiker vraagt de btw op 100 euro aan 21%.\n\n100 * 0,21 = 21 euro.\n\nWacht, bedoelt de gebruiker misschien het bedrag inclusief btw? Laat me dat nog eens controleren: inclusief is 121 euro.\n\nDus de btw is 21 euro, totaal 121 euro.",
+      "expected": ["rephrase", "derivation", "correction", "check", "conclusion"]
+    },
+    {
+      "id": "zh-sum",
+      "thinking": "用户问一加一等于几。\n\n一加一等于二。\n\n等等，我再想想有没有陷阱。\n\n所以答案是二。",
+      "expected": ["rephrase", "derivation", "correction", "conclusion"]
+    },
+    {
+      "id": "en-long-derivation",
+      "thinking": "First compute 12 squared: 144. Then add 25 to get 169.\n\nThe square root of 169 is 13.\n\nHmm, no, I should check the problem asked for the root of the sum. Yes it did.\n\nSo the final answer is 13.",
+      "expected": ["derivation", "derivation", "correction", "conclusion"]
+    }
+  ]
+}

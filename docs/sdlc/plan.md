@@ -8,7 +8,7 @@ Elke stap is één PR, met tests, en verwijst naar de requirements uit `spec.md`
       (meta, prompt, thinking, answer, nodes, edges), JSON-schema, CI-workflow (lint + tests). *(§6, N7, N8)*
 - [x] 2. **Parsers en import**: `<think>…</think>`, Harmony `analysis`-kanaal, Ollama-JSON, OpenAI-compatibel
       `reasoning(_content)`; golden traces per model als fixtures. *(F2, F3)*
-- [ ] 3. **Heuristische segmentatie**: stappen, types en relaties met tekenposities; eerste eval-set van
+- [x] 3. **Heuristische segmentatie**: stappen, types en relaties met tekenposities; eerste eval-set van
       handmatig gelabelde traces. *(F4, F5, N4)*
 - [ ] 4. **Samenvattingen per knoop**: heuristische samenvatting (eerste zin, ingekort) als standaard;
       optioneel lokaal model. Ruwe tekst wordt nergens standaard getoond of geëxporteerd. *(N3)*
