@@ -50,6 +50,7 @@ class Node(_Strict):
     type: NodeType
     span: tuple[int, int] = Field(description="Character offsets [start, end) in Trace.thinking")
     summary: str
+    summary_source: Literal["heuristic", "model"] = "heuristic"
     tokens: int | None = None
     annotations: list[Annotation] = Field(default_factory=list)
 

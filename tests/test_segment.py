@@ -3,7 +3,8 @@ import time
 from pathlib import Path
 
 from mapme.parsers import parse_any
-from mapme.segment import SUMMARY_MAX, build_trace, segment, split, summarise
+from mapme.segment import build_trace, segment, split
+from mapme.summarise import SUMMARY_MAX, HeuristicSummariser
 from mapme.trace import EdgeType, NodeType
 
 EVAL = json.loads((Path(__file__).parent / "eval" / "labelled.json").read_text(encoding="utf-8"))
@@ -41,8 +42,9 @@ def test_empty_reasoning_gives_empty_graph():
 
 def test_summary_is_short_and_never_full_long_text():
     long = "This is the first sentence. " + "More detail. " * 50
-    assert summarise(long) == "This is the first sentence."
-    assert len(summarise("x" * 500)) == SUMMARY_MAX
+    summarise = HeuristicSummariser()
+    assert summarise(long) == ("This is the first sentence.", "heuristic")
+    assert len(summarise("x" * 500)[0]) == SUMMARY_MAX
 
 
 def test_build_trace_from_fixture_round_trips():
