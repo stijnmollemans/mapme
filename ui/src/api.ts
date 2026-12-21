@@ -110,3 +110,7 @@ export async function importGraph(
     body: JSON.stringify({ text, filename, trace_id: traceId ?? null }),
   }));
 }
+
+export function graphExportUrl(graphId: string, format: "json" | "csv" | "graphml"): string {
+  return `/api/internals/graphs/${encodeURIComponent(graphId)}/export?format=${format}`;
+}

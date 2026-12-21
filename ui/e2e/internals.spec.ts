@@ -19,6 +19,10 @@ test("read an attribution graph, filter it and inspect a node", async ({ page })
   await page.getByRole("slider").fill("0.6");
   await expect(counts).not.toHaveText(before ?? "");
 
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "GraphML" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^mapme-graaf-.*\.graphml$/);
+
   await page.getByLabel("Als tabel").check();
   const table = page.getByRole("table", { name: "Intern" });
   await table.getByRole("row").nth(1).getByRole("button").last().click();

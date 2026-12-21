@@ -39,6 +39,9 @@ it("imports a graph without a trace and offers a table alternative", async () =>
   expect(screen.getByRole("note")).toHaveTextContent("18%");
   expect(screen.getByText(/Target/)).toHaveTextContent('" Brussel"');
 
+  expect(screen.getByRole("link", { name: "GraphML" })).toHaveAttribute(
+    "href", "/api/internals/graphs/g1/export?format=graphml");
+
   await user.click(screen.getByLabelText("As table"));
   const table = screen.getByRole("table", { name: "Internal" });
   const rows = within(table).getAllByRole("row");

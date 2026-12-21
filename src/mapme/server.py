@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
 from mapme.export import to_csv_zip, to_graphml, to_json
+from mapme.internals.export import graph_to_csv_zip, graph_to_graphml, graph_to_json
 from mapme.internals.importer import (
     MAX_IMPORT_CHARS,
     GraphImportError,
@@ -242,9 +243,46 @@ def create_app(
             **graph_view(f"{req.trace_id}:{len(internals.graphs) - 1}", item, redact=True),
         }
 
+    def resolve(graph_id: str) -> tuple[InternalGraph, bool]:
+        """Standalone graph, or ``<trace_id>:<index>`` for one attached to a trace."""
+        trace_id, sep, index = graph_id.partition(":")
+        if not sep:
+            return graphs.get(graph_id), False
+        internals = store.get(trace_id).internals
+        if internals is None or not index.isdigit() or int(index) >= len(internals.graphs):
+            raise HTTPException(404, "graph not found")
+        return internals.graphs[int(index)], True
+
     @app.get("/api/internals/graphs/{graph_id}")
     def get_graph(graph_id: str) -> dict[str, Any]:
-        return graph_view(graph_id, graphs.get(graph_id), redact=False)
+        item, redact = resolve(graph_id)
+        return graph_view(graph_id, item, redact=redact)
+
+    @app.get("/api/internals/graphs/{graph_id}/export")
+    def export_graph(
+        graph_id: str, format: Literal["json", "csv", "graphml"], include_raw: bool = False
+    ) -> Response:
+        """G8. Graphs attached to a trace leave token text out unless include_raw (N3)."""
+        item, redact = resolve(graph_id)
+        if redact and not include_raw:
+            item = item.model_copy(
+                update={
+                    "graph": item.graph.redacted(),
+                    "target": item.target.model_copy(update={"token": ""}),
+                }
+            )
+        if format == "json":
+            body, media, ext = graph_to_json(item), "application/json", "json"
+        elif format == "graphml":
+            body, media, ext = graph_to_graphml(item), "application/xml", "graphml"
+        else:
+            body, media, ext = graph_to_csv_zip(item), "application/zip", "zip"
+        name = f"mapme-graaf-{graph_id.replace(':', '-')}.{ext}"
+        return Response(
+            body,
+            media_type=media,
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        )
 
     @app.post("/api/run")
     def run(req: RunRequest) -> StreamingResponse:
