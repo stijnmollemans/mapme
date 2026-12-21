@@ -77,3 +77,9 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 .links-table th, .links-table td { border-bottom: 1px solid #e5e7eb; padding: .3rem .5rem; text-align: left; }
 .details dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; }
 .details dt { font-weight: 600; }
+.internals-sources { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .internals-sources { grid-template-columns: 1fr; } }
+.download-info p { font-size: .85rem; margin: 0 0 .25rem; }
+.run-progress ol { margin: 0 0 .5rem; padding-left: 1.5rem; }
+.run-progress li.done { color: #15803d; }
+.run-progress li[aria-current="step"] { font-weight: 600; }

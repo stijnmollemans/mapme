@@ -38,3 +38,14 @@ test("a pickle file is refused and nothing is shown", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("geweigerd");
   await expect(page.getByRole("tab", { name: "Intern" })).toHaveCount(0);
 });
+
+test("local computation explains the missing extension and needs consent", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel(/Attributiegraaf laden/).setInputFiles(fixture("qwen3_capital.json"));
+  const form = page.getByRole("form", { name: "Graaf berekenen (lokaal)" });
+  await expect(form).toContainText('pip install "mapme[internals]"');
+  await expect(form.getByRole("combobox")).toHaveValue("qwen3-0.6b");
+  await expect(form).toContainText("mwhanna/qwen3-0.6b-transcoders-lowl0");
+  await expect(form.getByRole("button", { name: "Berekenen" })).toBeDisabled();
+  await page.screenshot({ path: "e2e-results/internals-compute.png", fullPage: true });
+});

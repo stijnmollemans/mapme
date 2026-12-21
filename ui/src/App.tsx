@@ -5,6 +5,7 @@ import { CompareView } from "./components/CompareView";
 import { DetailPanel } from "./components/DetailPanel";
 import { GraphView } from "./components/GraphView";
 import { ListView } from "./components/ListView";
+import { AttributionRun } from "./components/AttributionRun";
 import { GraphImport, InternalsView } from "./components/InternalsView";
 import { ImportForm, RunForm } from "./components/Sources";
 import { type Lang, translator } from "./i18n";
@@ -122,7 +123,10 @@ export default function App({ initialLang = "nl" as Lang }) {
           </div>
           {view === "internals" || !trace ? (
             <section className="internals-tab">
-              {graphImport}
+              <div className="internals-sources">
+                <div className="panel">{graphImport}</div>
+                <AttributionRun lang={lang} trace={trace} onGraph={onGraph} onError={setError} />
+              </div>
               {internal && <InternalsView key={internal.id} view={internal} lang={lang} />}
             </section>
           ) : view === "compare" && history.length >= 2 ? (
