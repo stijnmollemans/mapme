@@ -129,7 +129,27 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
             raw = trace.raw_text(n.id).replace("```", "'''")
             out += ["", "Ruwe tekst:", "", "```text", raw, "```"]
         out.append("")
+    out += _internals_markdown(trace, include_raw=include_raw)
     return "\n".join(out).rstrip() + "\n"
+
+
+def _internals_markdown(trace: Trace, *, include_raw: bool) -> list[str]:
+    """Section "Interne analyse" (spec-fase2 G8, M5); empty for v1 traces."""
+    if trace.internals is None or not trace.internals.graphs:
+        return []
+    from mapme.internals.export import report_lines, top_features
+    from mapme.trace import INTERNALS_DISCLAIMER
+
+    out = ["## Interne analyse", "", f"> {md_escape(INTERNALS_DISCLAIMER)}", ""]
+    for i, item in enumerate(trace.internals.graphs, start=1):
+        out += [f"### Graaf {i}", "", "| Veld | Waarde |", "|---|---|"]
+        out += [f"| {k} | {md_escape(v)} |" for k, v in report_lines(item, include_raw=include_raw)]
+        out += ["", "| Feature | Laag | Positie | Sterkte |", "|---|---|---|---|"]
+        for f in top_features(item):
+            label = md_escape(str(f["label"]))
+            out.append(f"| {label} | {f['layer']} | {f['position']} | {f['strength']} |")
+        out.append("")
+    return out
 
 
 # --- PDF ---------------------------------------------------------------------------------
@@ -257,7 +277,29 @@ def to_pdf(trace: Trace, *, include_raw: bool = False) -> bytes:
             pdf.set_font(pdf._family, size=8)
             pdf.multi_cell(0, 4, pdf.text_(trace.raw_text(n.id)), fill=True)
             pdf.ln(2)
+    _internals_pdf(pdf, trace, include_raw=include_raw)
     return bytes(pdf.output())
+
+
+def _internals_pdf(pdf: _Report, trace: Trace, *, include_raw: bool) -> None:
+    if trace.internals is None or not trace.internals.graphs:
+        return
+    from mapme.internals.export import report_lines, top_features
+    from mapme.trace import INTERNALS_DISCLAIMER
+
+    pdf.heading("Interne analyse")
+    pdf.set_fill_color(239, 246, 255)
+    pdf.set_font(pdf._family, size=9)
+    pdf.multi_cell(0, 5, pdf.text_(INTERNALS_DISCLAIMER), border=1, fill=True)
+    for i, item in enumerate(trace.internals.graphs, start=1):
+        pdf.heading(f"Graaf {i}", 11)
+        lines = [f"{k}: {v}" for k, v in report_lines(item, include_raw=include_raw)]
+        lines.append("Sterkste features:")
+        lines += [
+            f"  {f['label']} (laag {f['layer']}, positie {f['position']}, sterkte {f['strength']})"
+            for f in top_features(item)
+        ]
+        pdf.para("\n".join(lines), 9)
 
 
 def _flow(pdf: _Report, trace: Trace, index: dict[str, int]) -> None:

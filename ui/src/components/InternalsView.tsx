@@ -1,6 +1,6 @@
 import cytoscape, { type Core } from "cytoscape";
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
-import { importGraph } from "../api";
+import { graphExportUrl, importGraph } from "../api";
 import { type Lang, translator } from "../i18n";
 import {
   featureIndex, filterGraph, layeredPositions, nodeLabel, strongest, tokenAt,
@@ -164,6 +164,14 @@ export function InternalsView({ view, lang }: Props) {
           <input type="checkbox" checked={asTable} onChange={(e) => setAsTable(e.target.checked)} />
           {t("asTable")}
         </label>
+        <span className="export">
+          {t("export")}:
+          {(["json", "graphml", "csv"] as const).map((f) => (
+            <a key={f} href={graphExportUrl(view.id, f)} download>
+              {f === "json" ? "JSON" : f === "csv" ? "CSV" : "GraphML"}
+            </a>
+          ))}
+        </span>
       </div>
       <div className="workspace">
         {asTable ? (
