@@ -11,6 +11,7 @@ on:
       - "src/mapme/internals/**"
       - "tests/test_internals_run.py"
       - "tests/test_step_influence.py"
+      - "tests/test_internals_real_graphs.py"
       - ".github/workflows/internals.yml"
 permissions:
   contents: read
@@ -30,7 +31,14 @@ jobs:
       - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install "circuit-tracer~=0.5.5"
       - run: df -h . && free -h
-      - run: uv run --no-sync pytest -q -s tests/test_internals_run.py tests/test_step_influence.py
+      - run: uv run --no-sync pytest -q -s --durations=10 tests/test_internals_run.py tests/test_step_influence.py tests/test_internals_real_graphs.py
+      # Also print the graphs (gzip + base64) so they can be read from the job log.
+      - if: always()
+        run: |
+          for f in internals-out/*.json; do
+            [ -e "$f" ] || continue
+            echo "MAPME-GRAPH $(basename "$f") $(gzip -9c "$f" | base64 -w0)"
+          done
       - if: always()
         uses: actions/upload-artifact@v4
         with:
