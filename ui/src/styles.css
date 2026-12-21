@@ -66,3 +66,14 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 .phase-bar button[aria-pressed="true"] { background: #334155; color: #fff; border-color: #334155; }
 .phase-bar { max-height: 9rem; overflow-y: auto; }
 .phase-bar button.more { border-style: dashed; }
+.graph-import { display: flex; flex-direction: column; gap: .35rem; }
+.graph-import small { color: #4b5563; }
+.internals-tab { display: flex; flex-direction: column; gap: .75rem; }
+.internals { display: flex; flex-direction: column; gap: .5rem; }
+.internals-bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; font-size: .9rem; }
+.graph.layered { background: linear-gradient(to top, #f0f9ff, #fff 60%); }
+.links-table { border-collapse: collapse; background: #fff; font-size: .9rem; display: block;
+               max-height: 640px; overflow: auto; }
+.links-table th, .links-table td { border-bottom: 1px solid #e5e7eb; padding: .3rem .5rem; text-align: left; }
+.details dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; }
+.details dt { font-weight: 600; }

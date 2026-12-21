@@ -22,3 +22,34 @@ export interface TraceView {
   nodes: TraceNode[];
   edges: TraceEdge[];
 }
+
+/** Attribution graph in the circuit-tracer JSON format (spec-fase2 G1, G4). */
+export type FeatureType =
+  | "cross layer transcoder" | "mlp reconstruction error" | "embedding" | "logit";
+export interface AttrNode {
+  node_id: string;
+  feature: number;
+  layer: string;
+  ctx_idx: number;
+  feature_type: FeatureType;
+  token_prob: number;
+  is_target_logit: boolean;
+  clerp: string;
+  influence: number | null;
+  activation: number | null;
+}
+export interface AttrLink { source: string; target: string; weight: number }
+export interface AttributionGraph {
+  metadata: { slug: string; scan: string; transcoder_list: string[]; prompt_tokens: string[];
+              prompt: string; node_threshold: number | null };
+  nodes: AttrNode[];
+  links: AttrLink[];
+}
+export interface InternalGraphView {
+  id: string;
+  target: { token: string; position: number; step_id: string | null };
+  unexplained: number | null;
+  layers: string[];
+  disclaimer: string;
+  graph: AttributionGraph;
+}
