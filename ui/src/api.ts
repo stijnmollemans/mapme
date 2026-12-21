@@ -148,3 +148,31 @@ export async function runAttribution(
     parsed.events.forEach((e) => onEvent(e as unknown as RunGraphEvent));
   }
 }
+
+export type InfluenceEvent =
+  | { event: "stage"; data: { stage: string } }
+  | { event: "influence"; data: { trace: TraceView; node_id: string; graph_id: string } }
+  | { event: "error"; data: { message: string } };
+
+/** Step influence (spec-fase2 G5). Aborting the signal cancels the run. */
+export async function runStepInfluence(
+  params: { trace_id: string; node_id: string; model_id: string; confirm_download: boolean },
+  onEvent: (e: InfluenceEvent) => void, signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch("/api/internals/step-influence", {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify(params), signal,
+  });
+  if (!res.ok || !res.body) {
+    await json(res);
+    return;
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const parsed = parseSSE(buffer + value);
+    buffer = parsed.rest;
+    parsed.events.forEach((e) => onEvent(e as unknown as InfluenceEvent));
+  }
+}

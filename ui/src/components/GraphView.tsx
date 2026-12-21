@@ -4,6 +4,7 @@ import {
   CENTER_ID, collapsePhases, phaseId, phaseName, phasesOf, toSpiderElements,
 } from "../graph";
 import { type Lang, translator } from "../i18n";
+import { influentialSteps } from "../internals";
 import type { TraceView } from "../types";
 
 interface Props {
@@ -131,6 +132,9 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
         { selector: "edge[type = 'alternative_to']", style: { "line-color": "#7c3aed", "target-arrow-color": "#7c3aed", "line-style": "dotted" } },
         { selector: "edge[type = 'refers_to']", style: { "line-color": "#059669", "target-arrow-color": "#059669" } },
         { selector: ".faded", style: { opacity: 0.4 } },
+        // spec-fase2 G5: earlier steps with strong internal influence on the selected step
+        { selector: ".influential", style: { "underlay-color": "#f59e0b", "underlay-opacity": 0.45,
+                                             "underlay-padding": 10 } },
       ],
     });
     instance.on("tap", "node", (evt) => {
@@ -146,13 +150,17 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
   useEffect(() => {
     const instance = cy.current;
     if (!instance) return;
-    instance.elements().unselect().removeClass("faded");
+    instance.elements().unselect().removeClass("faded influential");
     if (!selected) return;
     const node = instance.getElementById(selected);
     if (node.empty()) return; // inside a collapsed phase
     node.select();
-    // Highlight the selected step, its neighbours and the centre; fade the rest.
-    const keep = node.closedNeighborhood().union(instance.getElementById(CENTER_ID));
+    const influential = influentialSteps(trace, selected).reduce(
+      (acc, id) => acc.union(instance.getElementById(id)), instance.collection(),
+    );
+    influential.addClass("influential");
+    // Highlight the selected step, its neighbours, the centre and influential steps; fade the rest.
+    const keep = node.closedNeighborhood().union(instance.getElementById(CENTER_ID)).union(influential);
     instance.elements().not(keep).addClass("faded");
   }, [selected, trace, collapsed]);
 

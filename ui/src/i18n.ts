@@ -117,6 +117,16 @@ const nl = {
   stage_attribute: "Attributie berekenen",
   stage_prune: "Snoeien",
   stage_build: "Graaf opbouwen",
+  stepInfluence: "Interne invloed",
+  computeInfluence: "Interne invloed berekenen",
+  step: "Stap",
+  internalShare: "Intern aandeel",
+  textRelation: "Relatie in de tekst",
+  text_without_internal: "tekst zonder interne steun",
+  internal_without_text: "intern sterk, niet in de tekst",
+  stepInfluenceNote: "Aandeel van de invloed van eerdere stappen op het laatste token van deze stap, in een vervangend model (benadering).",
+  influenceConsent: "Ik ga akkoord met de download en de licenties",
+  influenceSameText: "Het model herleest de vraag en de redenering tot hier. Dat is alleen zinvol voor hetzelfde model of een kleine variant ervan. De tekst blijft op deze computer.",
 } as const;
 
 export type Key = keyof typeof nl;
@@ -236,6 +246,16 @@ const en: Record<Key, string> = {
   stage_attribute: "Computing attribution",
   stage_prune: "Pruning",
   stage_build: "Building graph",
+  stepInfluence: "Internal influence",
+  computeInfluence: "Compute internal influence",
+  step: "Step",
+  internalShare: "Internal share",
+  textRelation: "Relation in the text",
+  text_without_internal: "text without internal support",
+  internal_without_text: "strong internally, not in the text",
+  stepInfluenceNote: "Share of the influence of earlier steps on this step's last token, in a replacement model (approximation).",
+  influenceConsent: "I agree to the download and the licences",
+  influenceSameText: "The model rereads the question and the reasoning up to here. This only makes sense for the same model or a small variant of it. The text stays on this computer.",
 };
 
 export const NODE_LABELS: Record<Lang, Record<NodeType, string>> = {
