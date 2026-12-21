@@ -86,4 +86,10 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           notes=$(awk -v v="${TAG#v}" 'index($0, "## [" v "]") == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md)
-          gh release create "$TAG" --prerelease --title "MapMe $TAG" --notes "$notes" $(find dist -type f)
+          # The release may already exist when it was created on github.com (which also makes the tag).
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" --clobber $(find dist -type f)
+            gh release edit "$TAG" --prerelease --notes "$notes"
+          else
+            gh release create "$TAG" --prerelease --title "MapMe $TAG" --notes "$notes" $(find dist -type f)
+          fi
