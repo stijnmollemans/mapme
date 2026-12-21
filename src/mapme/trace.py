@@ -24,6 +24,12 @@ DISCLAIMER = (
     "internal process."
 )
 
+INTERNALS_DISCLAIMER = (
+    "Deze graaf beschrijft een vervangend model (transcoders) dat het echte model benadert, "
+    "niet het model zelf. / This graph describes a replacement model that approximates the "
+    "real model."
+)
+
 
 class NodeType(StrEnum):
     REPHRASE = "rephrase"
