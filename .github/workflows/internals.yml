@@ -31,7 +31,7 @@ jobs:
       - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install "circuit-tracer~=0.5.5"
       - run: df -h . && free -h
-      - run: uv run --no-sync pytest -q -s tests/test_internals_run.py tests/test_step_influence.py tests/test_internals_real_graphs.py
+      - run: uv run --no-sync pytest -q -s --durations=10 tests/test_internals_run.py tests/test_step_influence.py tests/test_internals_real_graphs.py
       # Also print the graphs (gzip + base64) so they can be read from the job log.
       - if: always()
         run: |
