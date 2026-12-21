@@ -1,4 +1,4 @@
-import type { Annotation, NodeType, TraceView } from "./types";
+import type { Annotation, InternalGraphView, NodeType, TraceView } from "./types";
 
 export type ExportFormat = "json" | "csv" | "graphml" | "markdown" | "pdf";
 
@@ -99,4 +99,14 @@ export async function runModel(
     buffer = parsed.rest;
     parsed.events.forEach(onEvent);
   }
+}
+
+/** Read a circuit-tracer JSON graph; the server refuses pickle/.pt files (spec-fase2 M3). */
+export async function importGraph(
+  text: string, filename: string, traceId?: string,
+): Promise<InternalGraphView & { trace?: TraceView }> {
+  return json(await fetch("/api/internals/import", {
+    method: "POST", headers: JSON_HEADERS,
+    body: JSON.stringify({ text, filename, trace_id: traceId ?? null }),
+  }));
 }

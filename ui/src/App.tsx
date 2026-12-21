@@ -5,9 +5,10 @@ import { CompareView } from "./components/CompareView";
 import { DetailPanel } from "./components/DetailPanel";
 import { GraphView } from "./components/GraphView";
 import { ListView } from "./components/ListView";
+import { GraphImport, InternalsView } from "./components/InternalsView";
 import { ImportForm, RunForm } from "./components/Sources";
 import { type Lang, translator } from "./i18n";
-import type { TraceView } from "./types";
+import type { InternalGraphView, TraceView } from "./types";
 
 const EXPORTS: [ExportFormat, string][] = [
   ["json", "JSON"], ["csv", "CSV"], ["graphml", "GraphML"], ["markdown", "Markdown"], ["pdf", "PDF"],
@@ -17,7 +18,8 @@ export default function App({ initialLang = "nl" as Lang }) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const [trace, setTrace] = useState<TraceView | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [view, setView] = useState<"graph" | "list" | "compare">("graph");
+  const [view, setView] = useState<"graph" | "list" | "compare" | "internals">("graph");
+  const [internal, setInternal] = useState<InternalGraphView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exportRaw, setExportRaw] = useState(false);
   const [history, setHistory] = useState<TraceView[]>([]);
@@ -36,6 +38,14 @@ export default function App({ initialLang = "nl" as Lang }) {
     setError(null);
   }, []);
   const onSelect = useCallback((id: string) => setSelected(id), []);
+  const onGraph = useCallback((g: InternalGraphView) => {
+    setInternal(g);
+    setView("internals");
+    setError(null);
+  }, []);
+  const graphImport = (
+    <GraphImport lang={lang} trace={trace} onGraph={onGraph} onTrace={onTrace} onError={setError} />
+  );
 
   return (
     <div className="app" lang={lang}>
@@ -56,23 +66,33 @@ export default function App({ initialLang = "nl" as Lang }) {
       <section className="sources">
         <RunForm lang={lang} onTrace={onTrace} onError={setError} />
         <ImportForm lang={lang} onTrace={onTrace} onError={setError} />
+        {!trace && !internal && (
+          <div className="panel">
+            <h2>{t("internalsTitle")}</h2>
+            {graphImport}
+          </div>
+        )}
       </section>
 
       {error && <p className="error" role="alert">{t("error")}: {error}</p>}
 
-      {trace && (
+      {(trace || internal) && (
         <main>
-          <div className="disclaimer" role="note">{trace.meta.disclaimer}</div>
+          {trace && view !== "internals" && (
+            <div className="disclaimer" role="note">{trace.meta.disclaimer}</div>
+          )}
           <div className="toolbar">
-            <span>
+            {trace ? <span>
               {trace.meta.model} · {trace.nodes.length} {t("steps")}
               {trace.meta.remote && <span className="badge">{t("remoteBadge")}</span>}
-            </span>
+            </span> : <span>{t("internalsTitle")}</span>}
             <div role="tablist">
-              <button role="tab" aria-selected={view === "graph"} onClick={() => setView("graph")}>
+              <button role="tab" aria-selected={view === "graph"} disabled={!trace}
+                onClick={() => setView("graph")}>
                 {t("graph")}
               </button>
-              <button role="tab" aria-selected={view === "list"} onClick={() => setView("list")}>
+              <button role="tab" aria-selected={view === "list"} disabled={!trace}
+                onClick={() => setView("list")}>
                 {t("list")}
               </button>
               <button role="tab" aria-selected={view === "compare"} disabled={history.length < 2}
@@ -80,8 +100,12 @@ export default function App({ initialLang = "nl" as Lang }) {
                 onClick={() => setView("compare")}>
                 {t("compare")}
               </button>
+              <button role="tab" aria-selected={view === "internals"}
+                onClick={() => setView("internals")}>
+                {t("internals")}
+              </button>
             </div>
-            <span className="export">
+            {trace && <span className="export">
               {t("export")}:{" "}
               {EXPORTS.map(([f, name]) => (
                 <a key={f} href={exportUrl(trace.id, f, exportRaw)} download>{name}</a>
@@ -94,9 +118,14 @@ export default function App({ initialLang = "nl" as Lang }) {
                 </label>
               )}
               {exportRaw && <span className="warning-inline" role="alert">{t("exportRawWarning")}</span>}
-            </span>
+            </span>}
           </div>
-          {view === "compare" && history.length >= 2 ? (
+          {view === "internals" || !trace ? (
+            <section className="internals-tab">
+              {graphImport}
+              {internal && <InternalsView key={internal.id} view={internal} lang={lang} />}
+            </section>
+          ) : view === "compare" && history.length >= 2 ? (
             <CompareView key={trace.id} history={history} currentId={trace.id} lang={lang} />
           ) : (
             <>
