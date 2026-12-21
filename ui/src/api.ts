@@ -176,3 +176,12 @@ export async function runStepInfluence(
     parsed.events.forEach((e) => onEvent(e as unknown as InfluenceEvent));
   }
 }
+
+/** G7: Neuronpedia labels. Only call after the user agreed; sends model, layer and index only. */
+export async function fetchLabels(
+  graphId: string, modelId: string,
+): Promise<InternalGraphView & { labelled: number }> {
+  return json(await fetch(`/api/internals/graphs/${encodeURIComponent(graphId)}/labels`, {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ model_id: modelId, consent: true }),
+  }));
+}

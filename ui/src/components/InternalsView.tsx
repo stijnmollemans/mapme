@@ -6,6 +6,7 @@ import {
   featureIndex, filterGraph, layeredPositions, nodeLabel, strongest, tokenAt,
 } from "../internals";
 import type { AttrNode, InternalGraphView, TraceView } from "../types";
+import { LabelsButton } from "./LabelsButton";
 
 const COLORS: Record<AttrNode["feature_type"], string> = {
   embedding: "#e0f2fe",
@@ -65,10 +66,12 @@ export function GraphImport({ lang, trace, onGraph, onTrace, onError }: ImportPr
 interface Props {
   view: InternalGraphView;
   lang: Lang;
+  onGraph?: (g: InternalGraphView) => void;
+  onError?: (msg: string) => void;
 }
 
 /** Layered, clickable attribution graph with a threshold slider (spec-fase2 G4, M5, M7). */
-export function InternalsView({ view, lang }: Props) {
+export function InternalsView({ view, lang, onGraph, onError }: Props) {
   const t = translator(lang);
   const container = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
@@ -164,6 +167,9 @@ export function InternalsView({ view, lang }: Props) {
           <input type="checkbox" checked={asTable} onChange={(e) => setAsTable(e.target.checked)} />
           {t("asTable")}
         </label>
+        {onGraph && onError && (
+          <LabelsButton view={view} lang={lang} onGraph={onGraph} onError={onError} />
+        )}
         <span className="export">
           {t("export")}:
           {(["json", "graphml", "csv"] as const).map((f) => (

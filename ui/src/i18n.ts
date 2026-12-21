@@ -127,6 +127,11 @@ const nl = {
   stepInfluenceNote: "Aandeel van de invloed van eerdere stappen op het laatste token van deze stap, in een vervangend model (benadering).",
   influenceConsent: "Ik ga akkoord met de download en de licenties",
   influenceSameText: "Het model herleest de vraag en de redenering tot hier. Dat is alleen zinvol voor hetzelfde model of een kleine variant ervan. De tekst blijft op deze computer.",
+  labelsButton: "Labels ophalen (Neuronpedia)",
+  labelsNone: "Voor de modellen van deze versie zijn nog geen Neuronpedia-labels gekoppeld.",
+  labelsConsent: "Ik ga akkoord: alleen het model, de laag en het featurenummer gaan naar neuronpedia.org, nooit de tekst.",
+  labelsFetch: "Ophalen",
+  labelsDone: "labels opgehaald",
 } as const;
 
 export type Key = keyof typeof nl;
@@ -256,6 +261,11 @@ const en: Record<Key, string> = {
   stepInfluenceNote: "Share of the influence of earlier steps on this step's last token, in a replacement model (approximation).",
   influenceConsent: "I agree to the download and the licences",
   influenceSameText: "The model rereads the question and the reasoning up to here. This only makes sense for the same model or a small variant of it. The text stays on this computer.",
+  labelsButton: "Fetch labels (Neuronpedia)",
+  labelsNone: "No Neuronpedia labels are linked for the models in this version yet.",
+  labelsConsent: "I agree: only the model, layer and feature number go to neuronpedia.org, never the text.",
+  labelsFetch: "Fetch",
+  labelsDone: "labels fetched",
 };
 
 export const NODE_LABELS: Record<Lang, Record<NodeType, string>> = {
