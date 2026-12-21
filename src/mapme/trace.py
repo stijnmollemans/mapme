@@ -1,4 +1,8 @@
-"""Trace data model, schema ``mapme.trace/1`` (spec §6)."""
+"""Trace data model, schema ``mapme.trace/1`` (spec §6) and ``mapme.trace/2`` (spec-fase2 §5).
+
+``mapme.trace/2`` is ``mapme.trace/1`` plus an optional ``internals`` object. A trace
+without internals is still written as ``mapme.trace/1``, so v1 files stay unchanged.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mapme.internals.graph import AttributionGraph
+
 SCHEMA_ID = "mapme.trace/1"
+SCHEMA_ID_V2 = "mapme.trace/2"
 
 DISCLAIMER = (
     "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne "
@@ -77,14 +84,43 @@ class TraceMeta(_Strict):
     remote: bool = Field(False, description="True if inference ran on a non-local server (N1)")
 
 
+class AttributionTarget(_Strict):
+    """What a graph explains (G3): a token at a context position, optionally a step's last token."""
+
+    token: str
+    position: int = Field(ge=0)
+    step_id: str | None = Field(None, description="Reasoning step whose last token is the target")
+
+
+class InternalGraph(_Strict):
+    target: AttributionTarget
+    unexplained: float | None = Field(
+        None, ge=0, le=1, description="Share of influence on error nodes (M5)"
+    )
+    graph: AttributionGraph
+
+
+class StepShare(_Strict):
+    step: str
+    share: float = Field(ge=0, le=1)
+
+
+class Internals(_Strict):
+    graphs: list[InternalGraph] = Field(default_factory=list)
+    step_influence: dict[str, list[StepShare]] = Field(
+        default_factory=dict, description="Per step id: internal influence of earlier steps (G5)"
+    )
+
+
 class Trace(_Strict):
-    schema_: Literal["mapme.trace/1"] = Field(SCHEMA_ID, alias="schema")
+    schema_: Literal["mapme.trace/1", "mapme.trace/2"] = Field(SCHEMA_ID, alias="schema")
     meta: TraceMeta
     prompt: str
     thinking: str
     answer: str
     nodes: list[Node] = Field(default_factory=list)
     edges: list[Edge] = Field(default_factory=list)
+    internals: Internals | None = None
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -101,7 +137,22 @@ class Trace(_Strict):
         for n in self.nodes:
             if n.span[1] > limit:
                 raise ValueError(f"span of node {n.id} exceeds thinking length {limit}")
+        if self.internals is not None:
+            self._check_internals(known)
+        elif self.schema_ == SCHEMA_ID_V2:
+            self.schema_ = SCHEMA_ID
         return self
+
+    def _check_internals(self, known: set[str]) -> None:
+        assert self.internals is not None
+        self.schema_ = SCHEMA_ID_V2
+        for g in self.internals.graphs:
+            if g.target.step_id is not None and g.target.step_id not in known:
+                raise ValueError(f"graph target references unknown step {g.target.step_id}")
+        for step, shares in self.internals.step_influence.items():
+            for s in [step, *(x.step for x in shares)]:
+                if s not in known:
+                    raise ValueError(f"step influence references unknown step {s}")
 
     def raw_text(self, node_id: str) -> str:
         """Return the raw reasoning text of a node. Callers must gate this behind opt-in (N3)."""
@@ -115,6 +166,17 @@ class Trace(_Strict):
             data["thinking"] = ""
             data["nodes"] = [{**n, "span": [0, 0]} for n in data["nodes"]]
             data["meta"]["params"] = {**data["meta"]["params"], "raw_reasoning_excluded": True}
+            if self.internals is not None:
+                data["internals"]["graphs"] = [
+                    {
+                        **g.model_dump(mode="json"),
+                        "target": {**g.target.model_dump(mode="json"), "token": ""},
+                        "graph": g.graph.redacted().to_dict(),
+                    }
+                    for g in self.internals.graphs
+                ]
+        if self.internals is None:
+            data.pop("internals", None)
         return json.dumps(data, ensure_ascii=False, indent=2)
 
     @classmethod
