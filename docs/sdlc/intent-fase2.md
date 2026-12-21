@@ -48,3 +48,8 @@ Technische basis: de open-source bibliotheek [`circuit-tracer`](https://pypi.org
 4. Voor minstens 3 van 5 testvragen koppelt MapMe minstens één redeneerstap aan features in de graaf. Een tester
    beoordeelt die koppeling als zinvol.
 5. Zonder fase 2-uitbreiding werkt v1 ongewijzigd, ook offline.
+
+## Beslissingen product owner (2026-12-21)
+- **Rekenen**: lokaal en importeren. MapMe draait de attributie lokaal (CPU, Apple-chip of NVIDIA-GPU) met
+  kleine Qwen3-modellen, en kan grafen inlezen die elders met `circuit-tracer` of Neuronpedia gemaakt zijn.
+  Een eigen GPU-server mag ook, maar alleen na expliciete toestemming van de gebruiker (zoals N1 in v1).
