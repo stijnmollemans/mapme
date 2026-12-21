@@ -1,5 +1,5 @@
 # Intent: MapMe fase 2, de interne werking van het model zichtbaar maken
-Status: DRAFT · Opsteller: Claude (voor Stijn) · Product owner: Stijn · Datum: 2026-12-21
+Status: APPROVED (akkoord product owner 2026-12-21, PR #23) · Opsteller: Claude (voor Stijn) · Product owner: Stijn · Datum: 2026-12-21
 
 ## Probleem
 Versie 1 toont de **redeneertekst** van een model als graaf. Die tekst is modeluitvoer en hoeft niet overeen te
