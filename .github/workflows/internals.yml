@@ -10,6 +10,7 @@ on:
     paths:
       - "src/mapme/internals/**"
       - "tests/test_internals_run.py"
+      - "tests/test_step_influence.py"
       - ".github/workflows/internals.yml"
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
       - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install "circuit-tracer~=0.5.5"
       - run: df -h . && free -h
-      - run: uv run --no-sync pytest -q -s tests/test_internals_run.py
+      - run: uv run --no-sync pytest -q -s tests/test_internals_run.py tests/test_step_influence.py
       - if: always()
         uses: actions/upload-artifact@v4
         with:

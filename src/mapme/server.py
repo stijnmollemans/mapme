@@ -14,7 +14,7 @@ import queue
 import threading
 import uuid
 from collections import OrderedDict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
@@ -30,7 +30,7 @@ from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
 from mapme.export import to_csv_zip, to_graphml, to_json
 from mapme.internals import attribute as attribution
-from mapme.internals import registry
+from mapme.internals import registry, step_influence
 from mapme.internals.export import graph_to_csv_zip, graph_to_graphml, graph_to_json
 from mapme.internals.importer import (
     MAX_IMPORT_CHARS,
@@ -123,6 +123,13 @@ class InternalsRunRequest(BaseModel):
     model_id: str
     prompt: str = Field(min_length=1, max_length=4000)
     target: str | None = Field(None, max_length=200)
+    confirm_download: bool = False
+
+
+class StepInfluenceRequest(BaseModel):
+    trace_id: str
+    node_id: str
+    model_id: str
     confirm_download: bool = False
 
 
@@ -288,7 +295,46 @@ def create_app(
         if not req.confirm_download:
             raise HTTPException(400, "download requires explicit confirmation (M4)")
         opts = attribution.RunOptions(model_id=req.model_id, prompt=req.prompt, target=req.target)
-        return StreamingResponse(_run_events(opts, graphs), media_type="text/event-stream")
+
+        def done(item: InternalGraph) -> tuple[str, Any]:
+            return "graph", graph_view(graphs.add(item), item, redact=False)
+
+        return StreamingResponse(_run_events(opts, done), media_type="text/event-stream")
+
+    @app.post("/api/internals/step-influence")
+    def step_influence_run(req: StepInfluenceRequest) -> StreamingResponse:
+        """G5/G6: internal influence of earlier steps on a step, compared with the text."""
+        trace = store.get(req.trace_id)
+        try:
+            registry.get(req.model_id)
+            context, segments = step_influence.context_for_step(trace, req.node_id)
+        except KeyError:
+            raise HTTPException(404, "unknown model or step") from None
+        if not registry.extra_installed():
+            raise HTTPException(501, 'installeer de uitbreiding: pip install "mapme[internals]"')
+        if not req.confirm_download:
+            raise HTTPException(400, "download requires explicit confirmation (M4)")
+        opts = attribution.RunOptions(
+            model_id=req.model_id, prompt=context, target_last_token=True, step_id=req.node_id
+        )
+
+        def done(item: InternalGraph) -> tuple[str, Any]:
+            steps = step_influence.token_steps(item.graph.metadata.prompt_tokens, context, segments)
+            shares = step_influence.step_shares(item.graph, steps)
+            internals = trace.internals or Internals()
+            internals.graphs.append(item)
+            internals.step_influence[req.node_id] = shares
+            trace.internals = internals
+            trace.schema_ = SCHEMA_ID_V2
+            return "influence", {
+                "trace": view(req.trace_id, trace),
+                "node_id": req.node_id,
+                "graph_id": f"{req.trace_id}:{len(internals.graphs) - 1}",
+                "model": req.model_id,
+                "comparison": step_influence.compare(trace, req.node_id, shares),
+            }
+
+        return StreamingResponse(_run_events(opts, done), media_type="text/event-stream")
 
     @app.get("/api/internals/graphs/{graph_id}")
     def get_graph(graph_id: str) -> dict[str, Any]:
@@ -400,7 +446,9 @@ def create_app(
     return app
 
 
-def _run_events(opts: attribution.RunOptions, graphs: GraphStore) -> Iterator[str]:
+def _run_events(
+    opts: attribution.RunOptions, done: Callable[[InternalGraph], tuple[str, Any]]
+) -> Iterator[str]:
     """Run ``compute`` in a worker thread and relay its progress as SSE."""
     events: queue.Queue[tuple[str, Any]] = queue.Queue()
     cancel = threading.Event()
@@ -426,7 +474,7 @@ def _run_events(opts: attribution.RunOptions, graphs: GraphStore) -> Iterator[st
                 yield _sse("error", {"message": value})
                 return
             else:
-                yield _sse("graph", graph_view(graphs.add(value), value, redact=False))
+                yield _sse(*done(value))
                 return
     finally:
         cancel.set()  # no-op after success; stops a run whose client went away
