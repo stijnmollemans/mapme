@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
 from mapme.export import to_csv_zip, to_graphml, to_json
+from mapme.internals import registry
 from mapme.internals.export import graph_to_csv_zip, graph_to_graphml, graph_to_json
 from mapme.internals.importer import (
     MAX_IMPORT_CHARS,
@@ -252,6 +253,15 @@ def create_app(
         if internals is None or not index.isdigit() or int(index) >= len(internals.graphs):
             raise HTTPException(404, "graph not found")
         return internals.graphs[int(index)], True
+
+    @app.get("/api/internals/models")
+    def internals_models() -> dict[str, Any]:
+        """Models for local attribution (G2). Nothing is downloaded here (M4)."""
+        return {
+            "extra_installed": registry.extra_installed(),
+            "install_hint": 'pip install "mapme[internals]"',
+            "models": [m.to_dict() for m in registry.MODELS],
+        }
 
     @app.get("/api/internals/graphs/{graph_id}")
     def get_graph(graph_id: str) -> dict[str, Any]:
