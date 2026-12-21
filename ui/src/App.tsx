@@ -127,7 +127,8 @@ export default function App({ initialLang = "nl" as Lang }) {
                 <div className="panel">{graphImport}</div>
                 <AttributionRun lang={lang} trace={trace} onGraph={onGraph} onError={setError} />
               </div>
-              {internal && <InternalsView key={internal.id} view={internal} lang={lang} />}
+              {internal && <InternalsView key={internal.id} view={internal} lang={lang}
+                onGraph={setInternal} onError={setError} />}
             </section>
           ) : view === "compare" && history.length >= 2 ? (
             <CompareView key={trace.id} history={history} currentId={trace.id} lang={lang} />

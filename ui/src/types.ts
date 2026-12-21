@@ -71,6 +71,7 @@ export interface SupportedModel {
   model_url: string;
   weights_gb: number;
   min_memory_gb: number;
+  labels_available?: boolean;
   transcoders: { ref: string; kind: string; license: string | null; url: string };
 }
 export interface InternalsModels {

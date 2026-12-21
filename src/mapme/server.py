@@ -30,7 +30,7 @@ from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
 from mapme.export import to_csv_zip, to_graphml, to_json
 from mapme.internals import attribute as attribution
-from mapme.internals import registry, step_influence
+from mapme.internals import labels, registry, step_influence
 from mapme.internals.export import graph_to_csv_zip, graph_to_graphml, graph_to_json
 from mapme.internals.importer import (
     MAX_IMPORT_CHARS,
@@ -99,6 +99,10 @@ class GraphStore:
         except KeyError:
             raise HTTPException(404, "graph not found") from None
 
+    def replace(self, graph_id: str, graph: InternalGraph) -> None:
+        self.get(graph_id)
+        self._items[graph_id] = graph
+
 
 class GraphImportRequest(BaseModel):
     text: str = Field(max_length=MAX_IMPORT_CHARS)
@@ -131,6 +135,11 @@ class StepInfluenceRequest(BaseModel):
     node_id: str
     model_id: str
     confirm_download: bool = False
+
+
+class LabelsRequest(BaseModel):
+    model_id: str
+    consent: bool = False
 
 
 class ImportRequest(BaseModel):
@@ -335,6 +344,28 @@ def create_app(
             }
 
         return StreamingResponse(_run_events(opts, done), media_type="text/event-stream")
+
+    @app.post("/api/internals/graphs/{graph_id}/labels")
+    def graph_labels(graph_id: str, req: LabelsRequest) -> dict[str, Any]:
+        """G7: Neuronpedia labels, only with consent. Sends model id, layer and index only."""
+        if not req.consent:
+            raise HTTPException(400, "labels require explicit consent (G7, M4)")
+        try:
+            model = registry.get(req.model_id)
+        except KeyError:
+            raise HTTPException(404, "unknown model") from None
+        item, redact = resolve(graph_id)
+        try:
+            found = labels.fetch_labels(model, labels.feature_refs(item.graph), transport)
+        except labels.LabelsUnavailableError as e:
+            raise HTTPException(422, str(e)) from None
+        updated = item.model_copy(update={"graph": labels.apply_labels(item.graph, found)})
+        trace_id, sep, index = graph_id.partition(":")
+        if sep:
+            store.get(trace_id).internals.graphs[int(index)] = updated
+        else:
+            graphs.replace(graph_id, updated)
+        return {"labelled": len(found), **graph_view(graph_id, updated, redact=redact)}
 
     @app.get("/api/internals/graphs/{graph_id}")
     def get_graph(graph_id: str) -> dict[str, Any]:

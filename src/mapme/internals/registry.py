@@ -34,6 +34,8 @@ class SupportedModel:
     transcoders: Transcoders
     default: bool = False
     notes: list[str] = field(default_factory=list)
+    # (Neuronpedia model id, source with {layer}) for G7 labels; None = no labels known.
+    neuronpedia: tuple[str, str] | None = None
 
     @property
     def weights_gb(self) -> float:
@@ -51,6 +53,8 @@ class SupportedModel:
         data["model_url"] = f"https://huggingface.co/{self.hf_model}"
         data["weights_gb"] = self.weights_gb
         data["min_memory_gb"] = self.min_memory_gb
+        data["labels_available"] = self.neuronpedia is not None
+        data.pop("neuronpedia")
         return data
 
 
@@ -66,6 +70,7 @@ MODELS: tuple[SupportedModel, ...] = (
     SupportedModel(
         "qwen3-4b", "Qwen/Qwen3-4B", "Qwen3 4B", 4.0, "Apache-2.0",
         Transcoders("mwhanna/qwen3-4b-transcoders", "PLT"),
+        neuronpedia=("qwen3-4b", "{layer}-transcoder-hp"),
     ),
     SupportedModel(
         "qwen3-8b", "Qwen/Qwen3-8B", "Qwen3 8B", 8.0, "Apache-2.0",
