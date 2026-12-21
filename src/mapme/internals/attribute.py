@@ -48,6 +48,9 @@ class RunOptions:
     node_threshold: float = 0.8
     edge_threshold: float = 0.98
     max_prompt_tokens: int = 256
+    # G5: explain the last token of the text itself (the end of a reasoning step)
+    target_last_token: bool = False
+    step_id: str | None = None
 
 
 def check_safetensors(files: list[str], repo: str) -> None:
@@ -109,13 +112,20 @@ def compute(
     with _lock:  # one run at a time; attribution needs all memory
         rm = _load(model, checkpoint)
         tokenizer = AutoTokenizer.from_pretrained(model.hf_model)
-        if len(tokenizer(opts.prompt)["input_ids"]) > opts.max_prompt_tokens:
-            raise ValueError(f"prompt is langer dan {opts.max_prompt_tokens} tokens")
+        ids = tokenizer(opts.prompt)["input_ids"]
+        if len(ids) > opts.max_prompt_tokens:
+            raise ValueError(f"tekst is langer dan {opts.max_prompt_tokens} tokens")
+        prompt: str | list[int] = opts.prompt
+        targets = [opts.target] if opts.target else None
+        if opts.target_last_token:
+            if len(ids) < 2:
+                raise ValueError("tekst is te kort")
+            prompt, targets = ids[:-1], [tokenizer.decode(ids[-1:])]
         checkpoint("attribute")
         graph = attribute(
-            opts.prompt,
+            prompt,
             rm,
-            attribution_targets=[opts.target] if opts.target else None,
+            attribution_targets=targets,
             max_feature_nodes=opts.max_feature_nodes,
         )
         checkpoint("prune")
@@ -131,7 +141,7 @@ def compute(
             graph, used_nodes, used_edges, slug, model.transcoders.ref, opts.node_threshold,
             tokenizer,
         )  # fmt: skip
-    return to_internal_graph(ct_model.model_dump(mode="json"))
+    return to_internal_graph(ct_model.model_dump(mode="json"), opts.step_id)
 
 
 def to_internal_graph(data: dict[str, Any], step_id: str | None = None) -> InternalGraph:

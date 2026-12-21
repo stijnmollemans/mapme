@@ -106,6 +106,9 @@ class InternalGraph(_Strict):
     graph: AttributionGraph
 
 
+PROMPT_STEP = "prompt"  # pseudo-step for the question in step influence (G5)
+
+
 class StepShare(_Strict):
     step: str
     share: float = Field(ge=0, le=1)
@@ -156,7 +159,7 @@ class Trace(_Strict):
             if g.target.step_id is not None and g.target.step_id not in known:
                 raise ValueError(f"graph target references unknown step {g.target.step_id}")
         for step, shares in self.internals.step_influence.items():
-            for s in [step, *(x.step for x in shares)]:
+            for s in [step, *(x.step for x in shares if x.step != PROMPT_STEP)]:
                 if s not in known:
                     raise ValueError(f"step influence references unknown step {s}")
 

@@ -41,7 +41,7 @@ def meta_rows(trace: Trace, *, include_raw: bool) -> list[tuple[str, str]]:
 
 
 def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
-    """Return ``{"meta.csv", "nodes.csv", "edges.csv"}`` contents."""
+    """Return ``{"meta.csv", "nodes.csv", "edges.csv"}`` (+ ``step_influence.csv``) contents."""
     node_cols = ["id", "type", "summary", "summary_source", "span_start", "span_end", "tokens"]
     node_cols += ["annotation_labels", "annotation_texts"] + (["raw_text"] if include_raw else [])
     nodes = []
@@ -56,11 +56,19 @@ def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
             row.append(trace.raw_text(n.id))
         nodes.append(row)
     edges = [[e.source, e.target, e.type.value] for e in trace.edges]
-    return {
+    tables = {
         "meta.csv": _csv(["key", "value"], meta_rows(trace, include_raw=include_raw)),
         "nodes.csv": _csv(node_cols, nodes),
         "edges.csv": _csv(["source", "target", "type"], edges),
     }
+    if trace.internals is not None and trace.internals.step_influence:  # spec-fase2 G8
+        rows = [
+            [step, s.step, s.share]
+            for step, shares in trace.internals.step_influence.items()
+            for s in shares
+        ]
+        tables["step_influence.csv"] = _csv(["step", "influenced_by", "share"], rows)
+    return tables
 
 
 def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
