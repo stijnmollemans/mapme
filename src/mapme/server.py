@@ -27,11 +27,27 @@ from pydantic import BaseModel, Field
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
 from mapme.export import to_csv_zip, to_graphml, to_json
+from mapme.internals.importer import (
+    MAX_IMPORT_CHARS,
+    GraphImportError,
+    parse_graph,
+    target_of,
+    unexplained_share,
+)
 from mapme.net import RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError, parse_any
 from mapme.report import to_markdown, to_pdf
 from mapme.segment import build_trace
-from mapme.trace import DISCLAIMER, Annotation, NodeType, Trace
+from mapme.trace import (
+    DISCLAIMER,
+    INTERNALS_DISCLAIMER,
+    SCHEMA_ID_V2,
+    Annotation,
+    InternalGraph,
+    Internals,
+    NodeType,
+    Trace,
+)
 
 MAX_TRACES = 100
 LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "::1"]
@@ -56,6 +72,46 @@ class TraceStore:
             return self._items[trace_id]
         except KeyError:
             raise HTTPException(404, "trace not found") from None
+
+
+class GraphStore:
+    """In-memory attribution graphs imported without a trace (spec-fase2 G1)."""
+
+    def __init__(self, limit: int = MAX_TRACES) -> None:
+        self.limit = limit
+        self._items: OrderedDict[str, InternalGraph] = OrderedDict()
+
+    def add(self, graph: InternalGraph) -> str:
+        graph_id = uuid.uuid4().hex[:12]
+        self._items[graph_id] = graph
+        while len(self._items) > self.limit:
+            self._items.popitem(last=False)
+        return graph_id
+
+    def get(self, graph_id: str) -> InternalGraph:
+        try:
+            return self._items[graph_id]
+        except KeyError:
+            raise HTTPException(404, "graph not found") from None
+
+
+class GraphImportRequest(BaseModel):
+    text: str = Field(max_length=MAX_IMPORT_CHARS)
+    filename: str | None = Field(None, max_length=255)
+    trace_id: str | None = None
+
+
+def graph_view(graph_id: str, item: InternalGraph, *, redact: bool) -> dict[str, Any]:
+    """Graph for the UI. Graphs attached to a trace hide token text by default (N3)."""
+    graph = item.graph.redacted() if redact else item.graph
+    return {
+        "id": graph_id,
+        "target": {**item.target.model_dump(mode="json"), **({"token": ""} if redact else {})},
+        "unexplained": item.unexplained,
+        "layers": graph.layers(),
+        "disclaimer": INTERNALS_DISCLAIMER,
+        "graph": graph.to_dict(),
+    }
 
 
 class ImportRequest(BaseModel):
@@ -113,10 +169,12 @@ def _sse(event: str, data: Any) -> str:
 
 def create_app(
     store: TraceStore | None = None,
+    graphs: GraphStore | None = None,
     ui_dir: Path | None = None,
     transport: Transport = http_transport,
 ) -> FastAPI:
     store = store or TraceStore()
+    graphs = graphs or GraphStore()
     app = FastAPI(title="MapMe", version=__version__, docs_url="/api/docs", redoc_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
@@ -161,6 +219,32 @@ def create_app(
             raise HTTPException(422, str(e)) from None
         trace = build_trace(raw, prompt=req.prompt, adapter="import")
         return view(store.add(trace), trace)
+
+    @app.post("/api/internals/import")
+    def import_graph(req: GraphImportRequest) -> dict[str, Any]:
+        """Read a circuit-tracer JSON graph; JSON only, never pickle (G1, M3)."""
+        trace = store.get(req.trace_id) if req.trace_id else None
+        try:
+            graph = parse_graph(req.text, req.filename)
+        except GraphImportError as e:
+            raise HTTPException(422, str(e)) from None
+        item = InternalGraph(
+            target=target_of(graph), unexplained=unexplained_share(graph), graph=graph
+        )
+        if trace is None:
+            return graph_view(graphs.add(item), item, redact=False)
+        internals = trace.internals or Internals()
+        internals.graphs.append(item)
+        trace.internals = internals
+        trace.schema_ = SCHEMA_ID_V2
+        return {
+            "trace": view(req.trace_id, trace),
+            **graph_view(f"{req.trace_id}:{len(internals.graphs) - 1}", item, redact=True),
+        }
+
+    @app.get("/api/internals/graphs/{graph_id}")
+    def get_graph(graph_id: str) -> dict[str, Any]:
+        return graph_view(graph_id, graphs.get(graph_id), redact=False)
 
     @app.post("/api/run")
     def run(req: RunRequest) -> StreamingResponse:
