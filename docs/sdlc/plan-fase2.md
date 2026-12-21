@@ -5,16 +5,16 @@ Elke stap is één PR, met tests, en verwijst naar de requirements uit `spec-fas
 Risiconiveau: stappen 1–5 en 9 *Routine*; stap 2 (import en validatie, M3) en stap 7 (externe diensten, M4/G7) *Kritiek*.
 
 ## Stappen
-- [ ] 1. **Fixtures en schema**: 2 echte circuit-tracer-JSON-grafen als golden fixtures (klein, met bron en licentie),
+- [x] 1. **Fixtures en schema**: 2 echte circuit-tracer-JSON-grafen als golden fixtures (klein, met bron en licentie),
       pydantic-modellen voor `metadata`, `qParams`, `nodes`, `links`; trace-schema `mapme.trace/2` met optioneel
       `internals`, `mapme.trace/1` blijft inleesbaar. *(§5, G1)*
-- [ ] 2. **Importer en endpoint**: `mapme.internals.importer` valideert JSON; `/api/internals/import`.
+- [x] 2. **Importer en endpoint**: `mapme.internals.importer` valideert JSON; `/api/internals/import`.
       Weigert `.pt`, pickle en elk niet-JSON-bestand (test met een kwaadaardige pickle die niets mag uitvoeren).
       Werkt zonder torch (CI-job zonder extra). *(G1, M1, M3)*
-- [ ] 3. **Tab "Intern" in de UI**: gelaagde Cytoscape-layout (lagen als rijen, tokenposities als kolommen),
+- [x] 3. **Tab "Intern" in de UI**: gelaagde Cytoscape-layout (lagen als rijen, tokenposities als kolommen),
       klik op knoop toont laag, positie, activatie en sterkste in- en uitgaande randen; drempelschuif;
       disclaimer met transcoderset en niet-verklaard deel; lijstalternatief. *(G4, M5, M7)*
-- [ ] 4. **Export**: attributiegraaf naar JSON (herlaadbaar), GraphML en CSV; sectie "Interne analyse" in
+- [x] 4. **Export**: attributiegraaf naar JSON (herlaadbaar), GraphML en CSV; sectie "Interne analyse" in
       Markdown en PDF. *(G8)*
 - [ ] 5. **Registry en extra**: `mapme[internals]` (torch, `circuit-tracer~=0.5.5`), `mapme.internals.registry`
       met modellen, transcodersets, licentie, grootte en geheugen; `/api/internals/models`.

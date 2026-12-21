@@ -12,6 +12,13 @@ dependencies = [
     "uvicorn>=0.30",
 ]
 
+[project.optional-dependencies]
+# Phase 2, local attribution graphs (spec-fase2 M1). Not needed to import or view graphs.
+internals = [
+    "circuit-tracer~=0.5.5",
+    "torch>=2.4",
+]
+
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
