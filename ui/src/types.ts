@@ -53,3 +53,22 @@ export interface InternalGraphView {
   disclaimer: string;
   graph: AttributionGraph;
 }
+
+export interface SupportedModel {
+  id: string;
+  hf_model: string;
+  label: string;
+  params_b: number;
+  license: string;
+  default: boolean;
+  notes: string[];
+  model_url: string;
+  weights_gb: number;
+  min_memory_gb: number;
+  transcoders: { ref: string; kind: string; license: string | null; url: string };
+}
+export interface InternalsModels {
+  extra_installed: boolean;
+  install_hint: string;
+  models: SupportedModel[];
+}

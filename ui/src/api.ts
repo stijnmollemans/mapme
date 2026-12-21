@@ -1,4 +1,6 @@
-import type { Annotation, InternalGraphView, NodeType, TraceView } from "./types";
+import type {
+  Annotation, InternalGraphView, InternalsModels, NodeType, TraceView,
+} from "./types";
 
 export type ExportFormat = "json" | "csv" | "graphml" | "markdown" | "pdf";
 
@@ -113,4 +115,36 @@ export async function importGraph(
 
 export function graphExportUrl(graphId: string, format: "json" | "csv" | "graphml"): string {
   return `/api/internals/graphs/${encodeURIComponent(graphId)}/export?format=${format}`;
+}
+
+export async function internalsModels(): Promise<InternalsModels> {
+  return json(await fetch("/api/internals/models"));
+}
+
+export type RunGraphEvent =
+  | { event: "stage"; data: { stage: string } }
+  | { event: "graph"; data: InternalGraphView }
+  | { event: "error"; data: { message: string } };
+
+/** Local attribution (spec-fase2 G2). Aborting the signal cancels the run on the server. */
+export async function runAttribution(
+  params: { model_id: string; prompt: string; target?: string; confirm_download: boolean },
+  onEvent: (e: RunGraphEvent) => void, signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch("/api/internals/run", {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify(params), signal,
+  });
+  if (!res.ok || !res.body) {
+    await json(res);
+    return;
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const parsed = parseSSE(buffer + value);
+    buffer = parsed.rest;
+    parsed.events.forEach((e) => onEvent(e as unknown as RunGraphEvent));
+  }
 }
