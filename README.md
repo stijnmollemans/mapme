@@ -5,8 +5,17 @@ interpreteren en exporteren voor verdere analyse. De focus ligt op **open-weight
 
 ## Status
 
-Fase 1 (Plan) van de AI-native SDLC: `docs/sdlc/intent.md` is goedgekeurd; Fase 2 (Design): `docs/sdlc/spec.md` staat in DRAFT
-Er is nog geen code; de technische keuzes staan ter goedkeuring in `spec.md`.
+**v0.1.0 (pre-release).** Versie 1 uit `docs/sdlc/spec.md` is gebouwd en automatisch getest. De
+acceptatietests door de product owner staan nog open (`docs/sdlc/acceptance-report.md`).
+Wijzigingen per versie staan in [CHANGELOG.md](CHANGELOG.md).
+
+## Installeren
+
+- **Desktopapp**: download de installer voor jouw systeem bij de [releases](../../releases).
+  De installers zijn niet gesigneerd, dus Windows en macOS tonen bij de eerste start een waarschuwing.
+- **Webapp (lokaal)**: zie *Ontwikkelen* hieronder. Daarna start `uv run mapme serve` MapMe op
+  http://127.0.0.1:8765.
+- Voor live runs heb je [Ollama](https://ollama.com) nodig met een redeneermodel, bv. `ollama pull qwen3:8b`.
 
 ## Werkwijze
 
@@ -33,7 +42,7 @@ docs/sdlc/             SDLC-artefacten per fase + sjablonen
 .claude/settings.json  Hooks en permissies (deterministische controles)
 .claude/hooks/         Hook-scripts
 .claude/skills/        Skills (o.a. /verify)
-src/  tests/           Code en tests (vanaf Fase 3)
+src/  tests/  ui/  desktop/   Kern, tests, webinterface en desktopapp
 ```
 
 ## Ontwikkelen
