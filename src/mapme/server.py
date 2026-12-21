@@ -10,6 +10,8 @@ that state-changing requests come from the app itself, not from another website 
 from __future__ import annotations
 
 import json
+import queue
+import threading
 import uuid
 from collections import OrderedDict
 from collections.abc import Iterator
@@ -27,6 +29,7 @@ from pydantic import BaseModel, Field
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
 from mapme.export import to_csv_zip, to_graphml, to_json
+from mapme.internals import attribute as attribution
 from mapme.internals import registry
 from mapme.internals.export import graph_to_csv_zip, graph_to_graphml, graph_to_json
 from mapme.internals.importer import (
@@ -114,6 +117,13 @@ def graph_view(graph_id: str, item: InternalGraph, *, redact: bool) -> dict[str,
         "disclaimer": INTERNALS_DISCLAIMER,
         "graph": graph.to_dict(),
     }
+
+
+class InternalsRunRequest(BaseModel):
+    model_id: str
+    prompt: str = Field(min_length=1, max_length=4000)
+    target: str | None = Field(None, max_length=200)
+    confirm_download: bool = False
 
 
 class ImportRequest(BaseModel):
@@ -263,6 +273,23 @@ def create_app(
             "models": [m.to_dict() for m in registry.MODELS],
         }
 
+    @app.post("/api/internals/run")
+    def internals_run(req: InternalsRunRequest) -> StreamingResponse:
+        """Local attribution as SSE: stage events, then the graph (G2, G3, M2).
+
+        Closing the connection cancels the run at the next stage boundary.
+        """
+        try:
+            registry.get(req.model_id)
+        except KeyError:
+            raise HTTPException(404, "unknown model") from None
+        if not registry.extra_installed():
+            raise HTTPException(501, 'installeer de uitbreiding: pip install "mapme[internals]"')
+        if not req.confirm_download:
+            raise HTTPException(400, "download requires explicit confirmation (M4)")
+        opts = attribution.RunOptions(model_id=req.model_id, prompt=req.prompt, target=req.target)
+        return StreamingResponse(_run_events(opts, graphs), media_type="text/event-stream")
+
     @app.get("/api/internals/graphs/{graph_id}")
     def get_graph(graph_id: str) -> dict[str, Any]:
         item, redact = resolve(graph_id)
@@ -371,6 +398,38 @@ def create_app(
     if static.is_dir():
         app.mount("/", StaticFiles(directory=static, html=True), name="ui")
     return app
+
+
+def _run_events(opts: attribution.RunOptions, graphs: GraphStore) -> Iterator[str]:
+    """Run ``compute`` in a worker thread and relay its progress as SSE."""
+    events: queue.Queue[tuple[str, Any]] = queue.Queue()
+    cancel = threading.Event()
+
+    def work() -> None:
+        try:
+            item = attribution.compute(opts, lambda s: events.put(("stage", s)), cancel)
+            events.put(("done", item))
+        except Exception as e:  # noqa: BLE001 - reported to the UI
+            events.put(("error", f"{e.__class__.__name__}: {e}"))
+
+    threading.Thread(target=work, daemon=True).start()
+    try:
+        while True:
+            try:
+                kind, value = events.get(timeout=2)
+            except queue.Empty:
+                yield ": keep-alive\n\n"  # lets the server notice a closed connection
+                continue
+            if kind == "stage":
+                yield _sse("stage", {"stage": value})
+            elif kind == "error":
+                yield _sse("error", {"message": value})
+                return
+            else:
+                yield _sse("graph", graph_view(graphs.add(value), value, redact=False))
+                return
+    finally:
+        cancel.set()  # no-op after success; stops a run whose client went away
 
 
 def _host(origin: str) -> str:

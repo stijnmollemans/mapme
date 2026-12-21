@@ -1,0 +1,38 @@
+name: Internals
+# Real attribution with Qwen3-0.6B on CPU (spec-fase2 §8, criterion 2). Heavy: downloads the
+# model and its transcoders from Hugging Face, so it only runs when phase-2 code changes,
+# weekly, or on request.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+  pull_request:
+    paths:
+      - "src/mapme/internals/**"
+      - "tests/test_internals_run.py"
+      - ".github/workflows/internals.yml"
+permissions:
+  contents: read
+jobs:
+  qwen3-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MAPME_INTERNALS_E2E: "1"
+      MAPME_INTERNALS_OUT: internals-out
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      # CPU build of torch (the default Linux wheel bundles CUDA and is several GB)
+      - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: uv pip install "circuit-tracer~=0.5.5"
+      - run: df -h . && free -h
+      - run: uv run --no-sync pytest -q -s tests/test_internals_run.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: internals-graphs
+          path: internals-out/
+          if-no-files-found: ignore

@@ -1,0 +1,140 @@
+"""Local attribution with circuit-tracer (spec-fase2 G2, G3, M2, M3, M4).
+
+Needs the optional extra ``mapme[internals]``; every heavy import happens inside the
+functions, so this module itself loads without torch (M1).
+
+Security (M3): no ``.pt`` or pickle file is ever written or read. The graph goes from
+circuit-tracer's in-memory ``Graph`` through ``prune_graph`` straight to our JSON model.
+Before loading, the model repository must offer ``.safetensors`` weights; transformers
+then loads those instead of pickled ``.bin`` files. circuit-tracer itself only fetches
+``*.safetensors`` transcoder files.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from mapme.internals import registry
+from mapme.internals.graph import AttributionGraph
+from mapme.internals.importer import target_of, unexplained_share
+from mapme.trace import AttributionTarget, InternalGraph
+
+Progress = Callable[[str], None]
+STAGES = ("check", "load", "attribute", "prune", "build")
+UNSAFE_WEIGHTS = (".bin", ".pt", ".pth", ".pkl", ".pickle", ".ckpt")
+
+
+class ExtraMissingError(RuntimeError):
+    """The ``mapme[internals]`` extra is not installed."""
+
+
+class CancelledError(RuntimeError):
+    """The user cancelled the run."""
+
+
+class UnsafeWeightsError(RuntimeError):
+    """A repository only offers pickled weights (M3)."""
+
+
+@dataclass
+class RunOptions:
+    model_id: str
+    prompt: str
+    target: str | None = None  # a token string; None = salient logits (G3)
+    max_feature_nodes: int = 4096
+    node_threshold: float = 0.8
+    edge_threshold: float = 0.98
+    max_prompt_tokens: int = 256
+
+
+def check_safetensors(files: list[str], repo: str) -> None:
+    """Refuse a repository whose weights are only available in a pickle-based format."""
+    if any(f.endswith(".safetensors") for f in files):
+        return
+    if any(f.endswith(UNSAFE_WEIGHTS) for f in files):
+        raise UnsafeWeightsError(f"{repo} heeft alleen pickle-gewichten; MapMe laadt die niet")
+    raise UnsafeWeightsError(f"{repo} heeft geen .safetensors-gewichten")
+
+
+_cache: dict[str, Any] = {}
+_lock = threading.Lock()
+
+
+def _load(model: registry.SupportedModel, progress: Progress) -> Any:
+    import torch  # noqa: F401  (fails early with a clear error if the extra is missing)
+    from circuit_tracer import ReplacementModel
+    from huggingface_hub import HfApi
+
+    if model.id in _cache:
+        return _cache[model.id]
+    progress("check")
+    check_safetensors(HfApi().list_repo_files(model.hf_model), model.hf_model)
+    progress("load")
+    rm = ReplacementModel.from_pretrained(
+        model.hf_model, model.transcoders.ref, lazy_encoder=True, lazy_decoder=True
+    )
+    _cache.clear()  # keep one model in memory
+    _cache[model.id] = rm
+    return rm
+
+
+def compute(
+    opts: RunOptions,
+    progress: Progress = lambda _stage: None,
+    cancel: threading.Event | None = None,
+) -> InternalGraph:
+    """Compute, prune and convert an attribution graph. Blocking; run it in a worker."""
+    if not registry.extra_installed():
+        raise ExtraMissingError('installeer de uitbreiding: pip install "mapme[internals]"')
+    cancel = cancel or threading.Event()
+    model = registry.get(opts.model_id)
+
+    def checkpoint(stage: str) -> None:
+        if cancel.is_set():
+            raise CancelledError("geannuleerd")
+        progress(stage)
+
+    from circuit_tracer import attribute
+    from circuit_tracer.graph import prune_graph
+    from circuit_tracer.utils.create_graph_files import (
+        build_model,
+        create_nodes,
+        create_used_nodes_and_edges,
+    )
+    from transformers import AutoTokenizer
+
+    with _lock:  # one run at a time; attribution needs all memory
+        rm = _load(model, checkpoint)
+        tokenizer = AutoTokenizer.from_pretrained(model.hf_model)
+        if len(tokenizer(opts.prompt)["input_ids"]) > opts.max_prompt_tokens:
+            raise ValueError(f"prompt is langer dan {opts.max_prompt_tokens} tokens")
+        checkpoint("attribute")
+        graph = attribute(
+            opts.prompt,
+            rm,
+            attribution_targets=[opts.target] if opts.target else None,
+            max_feature_nodes=opts.max_feature_nodes,
+        )
+        checkpoint("prune")
+        node_mask, edge_mask, scores = (
+            t.cpu() for t in prune_graph(graph, opts.node_threshold, opts.edge_threshold)
+        )
+        checkpoint("build")
+        graph.to("cpu")
+        nodes = create_nodes(graph, node_mask, tokenizer, scores)
+        used_nodes, used_edges = create_used_nodes_and_edges(graph, nodes, edge_mask)
+        slug = f"mapme-{model.id}"
+        ct_model = build_model(
+            graph, used_nodes, used_edges, slug, model.transcoders.ref, opts.node_threshold,
+            tokenizer,
+        )  # fmt: skip
+    return to_internal_graph(ct_model.model_dump(mode="json"))
+
+
+def to_internal_graph(data: dict[str, Any], step_id: str | None = None) -> InternalGraph:
+    graph = AttributionGraph.model_validate(data)
+    target = AttributionTarget(**target_of(graph), step_id=step_id)
+    return InternalGraph(target=target, unexplained=unexplained_share(graph), graph=graph)
