@@ -3,6 +3,7 @@ import { fetchRawText, patchNode } from "../api";
 import { relationsOf } from "../graph";
 import { EDGE_LABELS, LABEL_NAMES, NODE_LABELS, type Lang, translator } from "../i18n";
 import type { Annotation, NodeType, TraceView } from "../types";
+import { StepInfluence } from "./StepInfluence";
 
 interface Props {
   trace: TraceView;
@@ -129,6 +130,9 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }:
           </form>
         </dd>
       </dl>
+
+      <StepInfluence key={`${trace.id}:${current.id}`} trace={trace} nodeId={current.id} lang={lang}
+        onSelect={onSelect} onTrace={onTrace} onError={onError} />
 
       {trace.has_raw && raw.step === "hidden" && (
         <>

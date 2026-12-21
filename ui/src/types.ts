@@ -21,7 +21,13 @@ export interface TraceView {
   answer: string;
   nodes: TraceNode[];
   edges: TraceEdge[];
+  /** mapme.trace/2 (spec-fase2 §5); token text is hidden by the server (N3). */
+  internals?: {
+    graphs: unknown[];
+    step_influence: Record<string, StepShare[]>;
+  };
 }
+export interface StepShare { step: string; share: number }
 
 /** Attribution graph in the circuit-tracer JSON format (spec-fase2 G1, G4). */
 export type FeatureType =

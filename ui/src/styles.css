@@ -83,3 +83,8 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 .run-progress ol { margin: 0 0 .5rem; padding-left: 1.5rem; }
 .run-progress li.done { color: #15803d; }
 .run-progress li[aria-current="step"] { font-weight: 600; }
+.step-influence table { border-collapse: collapse; font-size: .85rem; width: 100%; }
+.step-influence th, .step-influence td { text-align: left; padding: .2rem .3rem; border-bottom: 1px solid #e5e7eb; }
+.step-influence .bar { display: inline-block; height: .6rem; background: #f59e0b; border-radius: 2px; vertical-align: middle; }
+.step-influence tr.text_without_internal td, .step-influence tr.internal_without_text td { background: #fffbeb; }
+.influence-run { display: flex; flex-direction: column; gap: .4rem; }

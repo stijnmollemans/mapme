@@ -1,4 +1,4 @@
-import type { AttrLink, AttrNode, AttributionGraph } from "./types";
+import type { AttrLink, AttrNode, AttributionGraph, EdgeType, StepShare, TraceView } from "./types";
 
 /** Layer order bottom-up: embeddings, transcoder layers, logits. */
 export function layerIndex(layer: string): number {
@@ -84,4 +84,44 @@ export function strongest(
     .filter((l) => (dir === "in" ? l.target : l.source) === nodeId)
     .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))
     .slice(0, k);
+}
+
+export const PROMPT_STEP = "prompt";
+/** Same thresholds as mapme.internals.step_influence (spec-fase2 G6). */
+export const LOW = 0.05;
+export const HIGH = 0.2;
+
+export interface InfluenceRow {
+  step: string;
+  share: number;
+  relation: EdgeType | null;
+  flag: "text_without_internal" | "internal_without_text" | null;
+}
+
+/** Earlier steps of `nodeId`: internal share next to the textual relation (G6). */
+export function compareInfluence(trace: TraceView, nodeId: string, shares: StepShare[]): InfluenceRow[] {
+  const share = new Map(shares.map((s) => [s.step, s.share]));
+  const related = new Map(
+    trace.edges.filter((e) => e.source === nodeId && e.target !== nodeId).map((e) => [e.target, e.type]),
+  );
+  const earlier = [PROMPT_STEP];
+  for (const n of trace.nodes) {
+    if (n.id === nodeId) break;
+    earlier.push(n.id);
+  }
+  return earlier.map((step) => {
+    const relation = related.get(step) ?? null;
+    const value = share.get(step) ?? 0;
+    let flag: InfluenceRow["flag"] = null;
+    if (relation && value < LOW) flag = "text_without_internal";
+    else if (!relation && step !== PROMPT_STEP && value >= HIGH) flag = "internal_without_text";
+    return { step, share: value, relation, flag };
+  });
+}
+
+/** Steps with a strong internal influence on `nodeId`, for marking in the spider diagram. */
+export function influentialSteps(trace: TraceView, nodeId: string): string[] {
+  return (trace.internals?.step_influence[nodeId] ?? [])
+    .filter((s) => s.share >= HIGH && s.step !== PROMPT_STEP && s.step !== nodeId)
+    .map((s) => s.step);
 }
