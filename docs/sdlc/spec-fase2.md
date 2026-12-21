@@ -1,5 +1,5 @@
 # Spec: MapMe fase 2, attributiegrafen
-Status: DRAFT · Gebaseerd op: intent-fase2.md (APPROVED, merge 0bd3e17) · Datum: 2026-12-21 · Product owner: Stijn
+Status: APPROVED (PO Stijn, 2026-12-21) · Gebaseerd op: intent-fase2.md (APPROVED, merge 0bd3e17) · Datum: 2026-12-21 · Product owner: Stijn
 
 ## 1. Doel
 MapMe toont naast de redeneergraaf van v1 een **attributiegraaf**: welke interne kenmerken (features) van het
