@@ -16,19 +16,19 @@ Risiconiveau: stappen 1–5 en 9 *Routine*; stap 2 (import en validatie, M3) en 
       disclaimer met transcoderset en niet-verklaard deel; lijstalternatief. *(G4, M5, M7)*
 - [x] 4. **Export**: attributiegraaf naar JSON (herlaadbaar), GraphML en CSV; sectie "Interne analyse" in
       Markdown en PDF. *(G8)*
-- [ ] 5. **Registry en extra**: `mapme[internals]` (torch, `circuit-tracer~=0.5.5`), `mapme.internals.registry`
+- [x] 5. **Registry en extra**: `mapme[internals]` (torch, `circuit-tracer~=0.5.5`), `mapme.internals.registry`
       met modellen, transcodersets, licentie, grootte en geheugen; `/api/internals/models`.
       Downloadbevestiging met grootte en licentie in de UI. *(G2, M1, M4, M6)*
-- [ ] 6. **Lokaal berekenen**: `mapme.internals.attribute` (in geheugen, `prune_graph`, geen `.pt`),
+- [x] 6. **Lokaal berekenen**: `mapme.internals.attribute` (in geheugen, `prune_graph`, geen `.pt`),
       `/api/internals/run` als achtergrondtaak met SSE-voortgang en annuleren; doeltoken kiezen.
       CI-test met Qwen3-0.6B op CPU en korte prompt (aparte, trage job). *(G2, G3, M2, M3)*
-- [ ] 7. **Feature-labels (opt-in)**: Neuronpedia-labels alleen na toestemming; test dat alleen model-id, laag en
+- [x] 7. **Feature-labels (opt-in)**: Neuronpedia-labels alleen na toestemming; test dat alleen model-id, laag en
       feature-index het netwerk verlaten. *(G7, M4)*
-- [ ] 8. **Stapinvloed en vergelijking**: `mapme.internals.step_influence` koppelt invoertokens via de
+- [x] 8. **Stapinvloed en vergelijking**: `mapme.internals.step_influence` koppelt invoertokens via de
       tekenposities uit v1 aan stappen en telt de invloed op; knop "Interne invloed", tabel en markering in het
       spindiagram; afwijkingen tekst ↔ intern gemarkeerd; CSV-export. *(G5, G6, G8)*
-- [ ] 9. **Externe rekenserver (optioneel)**: G9 met toestemming en zichtbare markering, zoals N1 in v1. *(G9, M4)*
-- [ ] 10. **Testverslag fase 2**: acceptatiecriteria §8 en succescriteria uit `intent-fase2.md`; M2-meting op
+- [ ] 9. **Externe rekenserver (optioneel, uitgesteld)**: G9 met toestemming en zichtbare markering, zoals N1 in v1. *(G9, M4)*
+- [x] 10. **Testverslag fase 2**: acceptatiecriteria §8 en succescriteria uit `intent-fase2.md`; M2-meting op
       de pc van de PO blijft een PO-test.
 
 ## Volgorde en afhankelijkheden
