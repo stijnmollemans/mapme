@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const slots = [...document.querySelectorAll("[data-t]")];
   const numbers = [...document.querySelectorAll("[data-n]")];
+  const copyButtons = document.querySelectorAll(".code button");
   const dutch = Object.fromEntries(slots.map((e) => [e.dataset.t, e.innerHTML]));
   const dutchNumbers = numbers.map((e) => e.textContent);
   const COLORS = { rephrase: "#2563eb", assumption: "#d97706", derivation: "#6b7280", check: "#059669",
@@ -81,7 +82,7 @@
     $("types").innerHTML = Object.keys(COLORS).map((k) => `<li><i style="--c:${COLORS[k]}"></i>${t.types[k]}</li>`).join("");
     $("menu").querySelector("div").innerHTML = $("links").innerHTML;
     for (const b of $("lang").children) b.setAttribute("aria-pressed", String(b.dataset.l === lang));
-    $("copy").textContent = t.copy;
+    for (const b of copyButtons) b.textContent = t.copy;
     drawMap();
   }
 
@@ -93,9 +94,10 @@
   });
   $("prev").addEventListener("click", () => go(step - 1));
   $("next").addEventListener("click", () => go(step + 1));
-  $("copy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText($("cmd").textContent); $("copy").textContent = TEXT[lang].copied; }
-    catch { getSelection().selectAllChildren($("cmd")); } // clipboard blocked: select it for the visitor
+  for (const b of copyButtons) b.addEventListener("click", async () => {
+    const code = b.nextElementSibling;
+    try { await navigator.clipboard.writeText(code.textContent); b.textContent = TEXT[lang].copied; }
+    catch { getSelection().selectAllChildren(code); } // clipboard blocked: select it for the visitor
   });
   $("menu").addEventListener("click", (e) => { if (e.target.closest("a")) $("menu").open = false; });
   $("lang").addEventListener("click", (e) => {
