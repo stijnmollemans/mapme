@@ -14,12 +14,14 @@ import queue
 import threading
 import uuid
 from collections import OrderedDict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlparse
 
+import anyio
+import anyio.to_thread
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -39,10 +41,12 @@ from mapme.internals.importer import (
     target_of,
     unexplained_share,
 )
+from mapme.load import load_trace
 from mapme.net import RemoteNotAllowedError, Transport, http_transport
-from mapme.parsers import ParseError, parse_any
+from mapme.parsers import ParseError
 from mapme.report import to_markdown, to_pdf
-from mapme.segment import build_trace
+from mapme.signals import estimate_tokens, find_signals, is_complete
+from mapme.summarise import shorten
 from mapme.trace import (
     DISCLAIMER,
     INTERNALS_DISCLAIMER,
@@ -77,6 +81,13 @@ class TraceStore:
             return self._items[trace_id]
         except KeyError:
             raise HTTPException(404, "trace not found") from None
+
+    def items(self) -> list[tuple[str, Trace]]:
+        return list(self._items.items())
+
+    def remove(self, trace_id: str) -> None:
+        self.get(trace_id)
+        del self._items[trace_id]
 
 
 class GraphStore:
@@ -168,6 +179,12 @@ def view(trace_id: str, trace: Trace) -> dict[str, Any]:
     data = json.loads(trace.to_json(include_raw=False))
     data["id"] = trace_id
     data["has_raw"] = bool(trace.thinking)
+    data["signals"] = [s.to_dict() for s in find_signals(trace)]
+    data["signals_complete"] = is_complete(trace)
+    if trace.thinking:  # F6: where a step sits and how long it is, without its text
+        for shown, node in zip(data["nodes"], trace.nodes, strict=True):
+            shown["position"] = round(node.span[0] / len(trace.thinking), 4)
+            shown["tokens_estimate"] = estimate_tokens(trace.raw_text(node.id))
     return data
 
 
@@ -180,15 +197,23 @@ def _adapter(req: RunRequest, transport: Transport):
     return OpenAICompatAdapter(api_key=req.api_key, reasoning_effort=req.reasoning_effort, **common)
 
 
-def _mapme_export(text: str) -> Trace | None:
-    """A MapMe JSON export is reloaded as is, annotations and corrections included (F8)."""
-    stripped = text.strip()
-    if not stripped.startswith("{") or '"mapme.trace/' not in stripped[:2000]:
-        return None
-    try:
-        return Trace.from_json(stripped)  # validated against the trace schema (N8)
-    except ValueError as e:
-        raise HTTPException(422, f"invalid MapMe export: {e}") from None
+class ClosingStream(StreamingResponse):
+    """Closes its generator as soon as the client is gone.
+
+    Starlette leaves a synchronous generator open after a disconnect. The model behind it would
+    then keep computing after the user pressed Stop.
+    """
+
+    def __init__(self, events: Generator[str]) -> None:
+        self._events = events
+        super().__init__(events, media_type="text/event-stream")
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await anyio.to_thread.run_sync(self._events.close)
 
 
 def _sse(event: str, data: Any) -> str:
@@ -238,14 +263,10 @@ def create_app(
 
     @app.post("/api/import")
     def import_trace(req: ImportRequest) -> dict[str, Any]:
-        exported = _mapme_export(req.text)
-        if exported is not None:
-            return view(store.add(exported), exported)
         try:
-            raw = parse_any(req.text)
+            trace = load_trace(req.text, prompt=req.prompt)
         except ParseError as e:
             raise HTTPException(422, str(e)) from None
-        trace = build_trace(raw, prompt=req.prompt, adapter="import")
         return view(store.add(trace), trace)
 
     @app.post("/api/internals/import")
@@ -308,7 +329,7 @@ def create_app(
         def done(item: InternalGraph) -> tuple[str, Any]:
             return "graph", graph_view(graphs.add(item), item, redact=False)
 
-        return StreamingResponse(_run_events(opts, done), media_type="text/event-stream")
+        return ClosingStream(_run_events(opts, done))
 
     @app.post("/api/internals/step-influence")
     def step_influence_run(req: StepInfluenceRequest) -> StreamingResponse:
@@ -343,7 +364,7 @@ def create_app(
                 "comparison": step_influence.compare(trace, req.node_id, shares),
             }
 
-        return StreamingResponse(_run_events(opts, done), media_type="text/event-stream")
+        return ClosingStream(_run_events(opts, done))
 
     @app.post("/api/internals/graphs/{graph_id}/labels")
     def graph_labels(graph_id: str, req: LabelsRequest) -> dict[str, Any]:
@@ -407,7 +428,7 @@ def create_app(
                 403 if isinstance(e, RemoteNotAllowedError) else 422, str(e)
             ) from None
 
-        def events() -> Iterator[str]:
+        def events() -> Generator[str]:
             try:
                 for delta in adapter.stream(req.prompt):
                     yield _sse(delta.kind, {"text": delta.text})
@@ -416,7 +437,27 @@ def create_app(
             except Exception as e:  # noqa: BLE001 - report to the UI, never leak the API key
                 yield _sse("error", {"message": f"{e.__class__.__name__}: {e}"})
 
-        return StreamingResponse(events(), media_type="text/event-stream")
+        return ClosingStream(events())
+
+    @app.get("/api/traces")
+    def list_traces() -> list[dict[str, Any]]:
+        """H6: traces still in memory, newest first, so a reloaded page can reopen them."""
+        return [
+            {
+                "id": trace_id,
+                "model": t.meta.model,
+                "prompt": shorten(t.prompt),
+                "steps": len(t.nodes),
+                "created": t.meta.created.isoformat(),
+            }
+            for trace_id, t in reversed(store.items())
+        ]
+
+    @app.delete("/api/traces/{trace_id}")
+    def delete_trace(trace_id: str) -> dict[str, str]:
+        """H6: erase a trace, its raw text and its attached graphs from memory (GDPR)."""
+        store.remove(trace_id)
+        return {"deleted": trace_id}
 
     @app.get("/api/traces/{trace_id}")
     def get_trace(trace_id: str) -> dict[str, Any]:
@@ -479,7 +520,7 @@ def create_app(
 
 def _run_events(
     opts: attribution.RunOptions, done: Callable[[InternalGraph], tuple[str, Any]]
-) -> Iterator[str]:
+) -> Generator[str]:
     """Run ``compute`` in a worker thread and relay its progress as SSE."""
     events: queue.Queue[tuple[str, Any]] = queue.Queue()
     cancel = threading.Event()

@@ -10,6 +10,18 @@ export interface TraceNode {
   summary_source: "heuristic" | "model";
   tokens: number | null;
   annotations: Annotation[];
+  /** Start of the step as a share of the reasoning (0-1); absent without raw text. */
+  position?: number;
+  tokens_estimate?: number;
+}
+/** A step worth a second look (spec-fase3 H1-H3). */
+export interface Signal {
+  kind: "arithmetic" | "answer_mismatch" | "revised" | "repeated" | "open_doubt" | "no_answer";
+  node_id: string;
+  related: string | null;
+  expression: string | null;
+  expected: string | null;
+  count: number | null;
 }
 export interface TraceEdge { source: string; target: string; type: EdgeType }
 export interface TraceView {
@@ -21,6 +33,9 @@ export interface TraceView {
   answer: string;
   nodes: TraceNode[];
   edges: TraceEdge[];
+  signals?: Signal[];
+  /** False when only the summaries could be checked (import without raw text). */
+  signals_complete?: boolean;
   /** mapme.trace/2 (spec-fase2 §5); token text is hidden by the server (N3). */
   internals?: {
     graphs: unknown[];

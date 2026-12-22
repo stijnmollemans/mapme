@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { fetchRawText, patchNode } from "../api";
 import { relationsOf } from "../graph";
 import { EDGE_LABELS, LABEL_NAMES, NODE_LABELS, type Lang, translator } from "../i18n";
+import { describeSignal, signalsOf } from "../signals";
 import type { Annotation, NodeType, TraceView } from "../types";
 import { StepInfluence } from "./StepInfluence";
 
@@ -35,6 +36,7 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }:
   const current = node;
   const index = trace.nodes.indexOf(current) + 1;
   const relations = relationsOf(trace, current.id);
+  const signals = signalsOf(trace, current.id);
 
   async function save(patch: { type?: NodeType; annotations?: Annotation[] }) {
     try {
@@ -78,6 +80,18 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }:
         <dd>{current.summary}</dd>
         <dt>{t("summarySource")}</dt>
         <dd>{current.summary_source === "model" ? t("modelSource") : t("heuristic")}</dd>
+        {current.position !== undefined && (
+          <>
+            <dt>{t("place")}</dt>
+            <dd>{Math.round(current.position * 100)}% {t("ofReasoning")} · ≈ {current.tokens_estimate} tokens</dd>
+          </>
+        )}
+        {signals.length > 0 && (
+          <>
+            <dt>{t("signals")}</dt>
+            <dd><ul>{signals.map((s, i) => <li key={i}>⚠ {describeSignal(s, trace, lang)}</li>)}</ul></dd>
+          </>
+        )}
         <dt>{t("relations")}</dt>
         <dd>
           {relations.length === 0 ? t("none") : (

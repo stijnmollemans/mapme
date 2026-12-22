@@ -88,3 +88,12 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 .step-influence .bar { display: inline-block; height: .6rem; background: #f59e0b; border-radius: 2px; vertical-align: middle; }
 .step-influence tr.text_without_internal td, .step-influence tr.internal_without_text td { background: #fffbeb; }
 .influence-run { display: flex; flex-direction: column; gap: .4rem; }
+.signals { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: .75rem 1rem; margin: .75rem 0; }
+.signals.found { border-color: #b45309; border-left-width: 6px; }
+.signals h2 { margin: 0; font-size: 1.05rem; }
+.signals ul { margin: .4rem 0; padding-left: 1.25rem; }
+.signals p { margin: .25rem 0 0; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: .75rem; }
+.session .panel { margin-top: .5rem; }
+.session ul { margin: 0; padding-left: 1.25rem; }
+.session li { margin-bottom: .3rem; }

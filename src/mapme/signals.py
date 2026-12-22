@@ -1,0 +1,219 @@
+"""Signals: deterministic checks that point to steps worth a second look (spec-fase3 H1-H4).
+
+Offline and rule based. A signal is a hint, not a verdict, and no signal does not mean that the
+reasoning is right. Signals are computed on demand and never stored in the trace. They hold step
+ids and calculations rebuilt from numbers and operators, never sentences of raw reasoning (N3).
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from dataclasses import asdict, dataclass
+from enum import StrEnum
+from fractions import Fraction
+from typing import Any
+
+from mapme.arithmetic import NUMBER, readings, wrong_calculations
+from mapme.trace import NodeType, Trace
+
+
+class SignalKind(StrEnum):
+    ARITHMETIC = "arithmetic"
+    ANSWER_MISMATCH = "answer_mismatch"
+    REVISED = "revised"
+    REPEATED = "repeated"
+    OPEN_DOUBT = "open_doubt"
+    NO_ANSWER = "no_answer"
+
+
+@dataclass(frozen=True)
+class Signal:
+    kind: SignalKind
+    node_id: str
+    related: str | None = None  # the other step it is about
+    expression: str | None = None  # arithmetic: the calculation as stated
+    expected: str | None = None  # arithmetic: right value; otherwise the step's own result
+    count: int | None = None  # repeated: number of repeats
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def find_signals(trace: Trace) -> list[Signal]:
+    """Signals in reading order of the steps they point to."""
+    if not trace.nodes:
+        return []
+    texts = _texts(trace)
+    found = [
+        *_arithmetic(trace, texts),
+        *_conclusions(trace, texts),
+        *_repeated(trace, texts),
+        *_ending(trace, texts),
+    ]
+    order = {n.id: i for i, n in enumerate(trace.nodes)}
+    return sorted(found, key=lambda s: order[s.node_id])
+
+
+def is_complete(trace: Trace) -> bool:
+    """False for a trace without raw text: only its summaries could be checked."""
+    return bool(trace.thinking) or not trace.nodes
+
+
+def estimate_tokens(text: str) -> int:
+    """Rough token count without a tokenizer: 4 characters per token, CJK about 1.5."""
+    cjk = sum("\u3040" <= c <= "\u9fff" or "\uac00" <= c <= "\ud7af" for c in text)
+    return max(1, round(cjk / 1.5 + (len(text) - cjk) / 4))
+
+
+def _texts(trace: Trace) -> list[str]:
+    if not trace.thinking:
+        return [n.summary for n in trace.nodes]
+    return [trace.thinking[n.span[0] : n.span[1]] for n in trace.nodes]
+
+
+def _arithmetic(trace: Trace, texts: list[str]) -> Iterator[Signal]:
+    for node, text in zip(trace.nodes, texts, strict=True):
+        for expression, expected in dict.fromkeys(
+            (w.expression, w.expected) for w in wrong_calculations(text)
+        ):
+            yield Signal(SignalKind.ARITHMETIC, node.id, expression=expression, expected=expected)
+
+
+# --- conclusions and answer ----------------------------------------------------------------
+
+_SAME_TOPIC = 0.7
+_RESULT = re.compile(
+    rf"(?:=|≈|\b(?:is|are|equals|bedraagt|wordt|be)\b:?)[ \t*€$£]*(-?{NUMBER})", re.I
+)
+
+
+def _result(text: str) -> str | None:
+    """The last number that a step presents as an outcome."""
+    found = _RESULT.findall(text)
+    return found[-1] if found else None
+
+
+def _same(a: str, b: str) -> bool:
+    """Equal in some reading, or equal after rounding to the shorter of the two."""
+    for x in readings(a.lstrip("-")):
+        for y in readings(b.lstrip("-")):
+            if abs(x.value - y.value) < Fraction(1, 10 ** min(x.decimals, y.decimals)) and (
+                x.value == y.value or x.decimals != y.decimals
+            ):
+                return True
+    return False
+
+
+def _about(text: str) -> frozenset[str]:
+    """The words of a conclusion without its figures: what it is about."""
+    return frozenset(re.findall(r"[^\W\d_]{2,}", text.lower()))
+
+
+def _conclusions(trace: Trace, texts: list[str]) -> Iterator[Signal]:
+    results = [
+        (i, n, r, _about(text))
+        for i, (n, text) in enumerate(zip(trace.nodes, texts, strict=True))
+        if n.type is NodeType.CONCLUSION and (r := _result(text)) is not None
+    ]
+    if not results:
+        return
+    in_answer = re.findall(NUMBER, trace.answer)
+    corrections = [i for i, n in enumerate(trace.nodes) if n.type is NodeType.CORRECTION]
+    for k, (i, node, result, about) in enumerate(results):
+        # Partial results ("the VAT is 3", "the total is 25") differ without being revised, so
+        # only a later conclusion about the same thing counts, with a correction in between.
+        later = next(
+            (
+                other
+                for j, other, other_result, other_about in results[k + 1 :]
+                if any(i < c < j for c in corrections)
+                and len(about & other_about) >= _SAME_TOPIC * len(about | other_about)
+                and not _same(result, other_result)
+            ),
+            None,
+        )
+        if later is not None and len(about) >= 2:
+            yield Signal(SignalKind.REVISED, node.id, related=later.id, expected=result)
+    last_i, last, outcome, _ = results[-1]
+    # Only when it is the last conclusion of all: a later one without a number may differ.
+    is_final = not any(n.type is NodeType.CONCLUSION for n in trace.nodes[last_i + 1 :])
+    if is_final and in_answer and not any(_same(outcome, n) for n in in_answer):
+        yield Signal(SignalKind.ANSWER_MISMATCH, last.id, expected=outcome)
+
+
+# --- repetition ------------------------------------------------------------------------------
+
+_MIN_WORDS = 6
+_WINDOW = 40  # look back this many steps for near-duplicates; exact ones are always found
+_SIMILAR = 0.85
+
+
+def _repeated(trace: Trace, texts: list[str]) -> Iterator[Signal]:
+    """Steps that say (almost) the same as an earlier one: a sign of a loop."""
+    exact: dict[tuple[str, ...], int] = {}
+    recent: list[tuple[int, frozenset[str], tuple[str, ...]]] = []
+    repeats: dict[int, list[int]] = {}
+    for i, text in enumerate(texts):
+        words = tuple(re.findall(rf"{NUMBER}|[^\W\d_]+", text.lower()))
+        if len(words) < _MIN_WORDS:
+            continue
+        numbers = tuple(w for w in words if w[0].isdigit())
+        bag = frozenset(words)
+        original = exact.get(words)
+        if original is None:
+            original = next(
+                (
+                    j
+                    for j, other, other_numbers in recent
+                    if numbers == other_numbers  # same sentence, other figures: not a repeat
+                    and len(bag & other) >= _SIMILAR * len(bag | other)
+                ),
+                None,
+            )
+        if original is not None:
+            repeats.setdefault(original, []).append(i)
+            continue
+        exact[words] = i
+        recent = [*recent[1 - _WINDOW :], (i, bag, numbers)]
+    for original, copies in repeats.items():
+        steps = [trace.nodes[i] for i in (original, *copies)]
+        if len(copies) == 1 and all(n.type is NodeType.CONCLUSION for n in steps):
+            continue  # stating a conclusion again after a check is not a loop
+        yield Signal(
+            SignalKind.REPEATED,
+            trace.nodes[copies[0]].id,
+            related=trace.nodes[original].id,
+            count=len(copies),
+        )
+
+
+def _ending(trace: Trace, texts: list[str]) -> Iterator[Signal]:
+    last = trace.nodes[-1]
+    settled = bool(set(re.findall(NUMBER, texts[-1])) & set(re.findall(NUMBER, trace.answer)))
+    if last.type in {NodeType.CORRECTION, NodeType.TANGENT} and not settled:
+        yield Signal(SignalKind.OPEN_DOUBT, last.id)
+    if not trace.answer.strip():
+        yield Signal(SignalKind.NO_ANSWER, last.id)
+
+
+# --- text for reports and the command line ---------------------------------------------------
+
+
+def describe(signal: Signal, index: dict[str, int]) -> str:
+    """One Dutch sentence. ``index`` maps step ids to their number in the report."""
+    other = f"stap {index[signal.related]}" if signal.related else ""
+    match signal.kind:
+        case SignalKind.ARITHMETIC:
+            return f"Berekening klopt niet: {signal.expression} (verwacht {signal.expected})"
+        case SignalKind.ANSWER_MISMATCH:
+            return f"Uitkomst {signal.expected} van deze conclusie staat niet in het antwoord"
+        case SignalKind.REVISED:
+            return f"Uitkomst {signal.expected} is later herzien in {other}"
+        case SignalKind.REPEATED:
+            times = "keer" if signal.count == 1 else "keren"
+            return f"Herhaalt {other} ({signal.count} {times})"
+        case SignalKind.OPEN_DOUBT:
+            return "De redenering eindigt op een correctie of zijspoor, zonder conclusie"
+        case SignalKind.NO_ANSWER:
+            return "Er is geen antwoord: de uitvoer is mogelijk afgebroken"

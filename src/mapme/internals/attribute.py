@@ -67,7 +67,7 @@ _lock = threading.Lock()
 
 
 def _load(model: registry.SupportedModel, progress: Progress) -> Any:
-    import torch  # noqa: F401  (fails early with a clear error if the extra is missing)
+    import torch  # fails early with a clear error if the extra is missing
     from circuit_tracer import ReplacementModel
     from huggingface_hub import HfApi
 
@@ -77,7 +77,11 @@ def _load(model: registry.SupportedModel, progress: Progress) -> Any:
     check_safetensors(HfApi().list_repo_files(model.hf_model), model.hf_model)
     progress("load")
     rm = ReplacementModel.from_pretrained(
-        model.hf_model, model.transcoders.ref, lazy_encoder=True, lazy_decoder=True
+        model.hf_model,
+        model.transcoders.ref,
+        lazy_encoder=True,
+        lazy_decoder=True,
+        dtype=getattr(torch, model.dtype),
     )
     _cache.clear()  # keep one model in memory
     _cache[model.id] = rm

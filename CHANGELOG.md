@@ -2,6 +2,23 @@
 
 Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volgens [SemVer](https://semver.org/lang/nl/).
 
+## [Niet uitgebracht]
+
+### Toegevoegd
+- **Signalen**: MapMe rekent berekeningen na en wijst stappen aan die een tweede blik verdienen: rekenfouten,
+  een antwoord dat afwijkt van de laatste conclusie, herziene conclusies, herhaling en een afgebroken redenering.
+- `mapme analyse`: veel traces tegelijk controleren, met uitvoer als tekst, CSV of JSON.
+- Zoeken en filteren op stappen; plaats en geschat tokenaantal per stap.
+- Eerdere traces heropenen na herladen, of wissen.
+- Knop om een run te stoppen; de verbinding met het model wordt dan ook gesloten.
+- Fase 2: attributiegrafen inlezen, lokaal berekenen en exporteren, stapinvloed en Neuronpedia-labels.
+
+### Hersteld
+- Samenvattingen kapten woorden af die op een marker lijken ("Some" werd "Me").
+- Tussenstappen zoals "So far…" en "Dus eerst…" kregen het type Conclusie.
+- `mapme convert` leest nu ook MapMe-exports en UTF-16-bestanden van Windows PowerShell.
+- De stapinvloed staat nu ook in Markdown- en PDF-rapporten.
+
 ## [0.1.0] - 2026-12-21
 
 Eerste versie (v1 uit `docs/sdlc/spec.md`). Pre-release: de acceptatietests door de product owner

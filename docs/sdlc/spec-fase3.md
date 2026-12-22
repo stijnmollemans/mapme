@@ -1,0 +1,61 @@
+# Spec: MapMe fase 3, signalen en gebruiksgemak
+Status: IN UITVOERING op opdracht van de PO (2026-12-22: "herbekijk alles, evalueer, zoek nieuwe functies, implementeer en voer uit"). De keuze van de functies is van Claude; de PO kan ze nog aanpassen of schrappen. · Gebaseerd op: intent.md (APPROVED) · Datum: 2026-12-22 · Product owner: Stijn
+
+## 1. Aanleiding: evaluatie van fase 1 en 2
+Alle bestaande tests waren groen. Een praktijktest met een kassabon (6% en 21% btw) toonde toch dit:
+
+| Bevinding | Gevolg | Aanpak |
+|---|---|---|
+| MapMe toont stappen, maar zegt niet **waar** het misgaat. Een rekenfout en een antwoord dat de eigen correctie negeert, bleven onopgemerkt. | Succescriterium 2 uit `intent.md` steunt volledig op de lezer | H1–H4 |
+| Samenvattingen kapten woorden af ("Some" werd "Me"); tussenstappen kregen het type Conclusie | Verkeerde graaf | Hersteld in PR 39 |
+| `mapme convert` weigerde eigen exports en crashte op PowerShell-bestanden | Geen automatisering mogelijk | Hersteld in PR 39, uitgebreid met H5 |
+| Stapinvloed ontbrak in Markdown en PDF (fase 2, G8) | Onvolledig rapport | Hersteld in PR 39 |
+| Plaats in de trace en tokenaantal (F6) ontbraken in het detailpaneel, hoewel het testverslag F6 op ✅ zette | F6 onvolledig | H7 |
+| Na herladen van de pagina waren alle traces onbereikbaar | Werk kwijt | H6 |
+| Een run was niet te stoppen | Het model blijft rekenen | H8 |
+| Model-geassisteerde samenvattingen (`spec.md` §5, modus 2) bestaan in de code, maar zijn nergens te kiezen | Optioneel deel niet bruikbaar | Open, zie §6 |
+
+## 2. Functionele requirements
+| ID | Requirement |
+|---|---|
+| H1 | **Rekencontrole**: MapMe rekent berekeningen in de redenering na (`+ − × ÷`, procenten, NL- en EN-notatie, afronding) en meldt wat niet klopt, met de verwachte waarde. |
+| H2 | **Antwoordcontrole**: een signaal als de uitkomst van de laatste conclusie niet in het antwoord staat, en als een eerdere conclusie na een correctie herzien is. |
+| H3 | **Verloop**: een signaal bij herhaalde stappen (lus), een redenering die op een correctie of zijspoor eindigt, en een ontbrekend antwoord. |
+| H4 | **Tonen**: signalen staan boven de graaf (klik gaat naar de stap), als ⚠ in graaf en lijst, in het detailpaneel, en in Markdown en PDF. |
+| H5 | **Batch**: `mapme analyse <bestanden of mappen>` controleert veel traces tegelijk, met uitvoer als tekst, CSV (Excel) of JSON. `--fail-on-signals` geeft afsluitcode 3 voor scripts. |
+| H6 | **Eerdere traces**: traces in het geheugen van de lokale server heropenen of wissen. |
+| H7 | **Zoeken en filteren** op tekst, staptype, signaal en notitie; plaats en geschat tokenaantal per stap. |
+| H8 | **Stoppen**: een lopende run afbreken sluit ook de verbinding met het model. |
+
+## 3. Niet-functionele requirements
+- **Precisie boven volledigheid**: bij twijfel geen signaal. Een berekening wordt alleen gemeld als geen enkele lezing van de getallen klopt (`1.200` is 1200 of 1,2). Berekeningen met haakjes, onbekenden, machten of eenheden worden overgeslagen.
+- **Geen oordeel**: MapMe vermeldt overal dat geen signaal niet betekent dat alles klopt.
+- **N3**: een signaal bevat alleen stapnummers en berekeningen die uit getallen en operatoren zijn opgebouwd, nooit zinnen uit de ruwe tekst. Zoeken werkt op samenvattingen en notities.
+- **N1 en GDPR**: alles lokaal en zonder model. Eerdere traces staan alleen in het geheugen; wissen verwijdert ook de ruwe tekst en gekoppelde grafen.
+- **Robuust**: vaste regels zonder `eval`; vijandige invoer van 200.000 tekens blijft binnen seconden.
+
+## 4. Datamodel
+Het traceschema wijzigt niet. Signalen worden telkens opnieuw berekend, ook na een typecorrectie. Bij een import zonder ruwe tekst zijn alleen de samenvattingen te controleren; MapMe zegt dat erbij.
+
+## 5. Acceptatiecriteria
+1. De kassabontest wijst de foute stap en het afwijkende antwoord aan; dezelfde trace zonder fout geeft geen signaal.
+2. Bestaande tests blijven ongewijzigd groen.
+3. Een run met echte modellen via Ollama (workflow **Live models**) levert traces op waarvan elk rekensignaal met de hand is nagekeken.
+
+### Resultaat (2026-12-22)
+Workflow **Live models** op een GitHub-runner zonder GPU, 4 vragen per model:
+
+| Model | Stappen per vraag | Duur per vraag | Rekensignalen |
+|---|---|---|---|
+| DeepSeek-R1 1.5B | 6–9 | 5–25 s | 0, terecht |
+| Qwen3 1.7B | 13–72 | 14–102 s | 0, terecht |
+
+- MapMe rekende 74 berekeningen na. Alle antwoorden waren juist en er was geen vals rekenalarm.
+- Het signaal "later herzien" gaf eerst 17 keer vals alarm, bij opgaven met meerdere deeluitkomsten. De regel vergelijkt
+  nu alleen conclusies over hetzelfde onderwerp. Drie van deze traces staan als vaste test in `tests/fixtures/live/`.
+- Een fout die in een echte trace wordt ingeplant, wordt gevonden (test).
+- Beperking: met 8 traces is dit een eerste indicatie, geen meting van hoe vaak MapMe een fout mist.
+
+## 6. Open voorstellen
+- Model-geassisteerde samenvattingen kiesbaar maken in de UI.
+- Dezelfde vraag meermaals draaien en de antwoorden en stappen vergelijken (zelfconsistentie).

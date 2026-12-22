@@ -21,12 +21,14 @@ SUMMARY_MAX = 120
 SummarySource = Literal["heuristic", "model"]
 
 _LEADING_MARKER = re.compile(
-    r"^\s*(?:but wait|wait|hold on|actually|hmm+|okay|ok|so|thus|hence|therefore|alternatively|"
-    r"let me (?:double-)?check|let me verify|wacht|eigenlijk|dus|anderzijds|laat me|等等|所以|或者)"
+    r"^\s*(?:(?:but wait|wait|hold on|actually|hmm+|okay|ok|so(?!\s+(?:far|that|long|much|many)\b)|"
+    r"thus|hence|therefore|alternatively|let me (?:double-)?check|let me verify|wacht|eigenlijk|"
+    r"dus|anderzijds|laat me)\b|等等|所以|或者)"
     r"[\s,:;.!—\-，：、]*",
     re.I,
 )
 _MARKDOWN = re.compile(r"[*_`#>]+")
+_LIST_MARKER = re.compile(r"^\s*(?:\d{1,3}[.)]|[-•])\s+")
 _SENTENCE_END = re.compile(r"(?<=[.!?。！？])\s|(?<=[。！？])")
 # Abbreviations that end with a full stop but not a sentence (NL/EN, legal and accounting texts).
 _ABBREVIATIONS = frozenset(
@@ -68,7 +70,7 @@ def shorten(text: str, limit: int = SUMMARY_MAX) -> str:
 
 class HeuristicSummariser:
     def __call__(self, text: str) -> tuple[str, SummarySource]:
-        clean = _MARKDOWN.sub("", " ".join(text.split()))
+        clean = _LIST_MARKER.sub("", _MARKDOWN.sub("", " ".join(text.split())))
         stripped = clean
         while (shorter := _LEADING_MARKER.sub("", stripped, count=1)) not in ("", stripped):
             stripped = shorter  # "Wait, let me check: …" loses both markers
