@@ -170,10 +170,17 @@ class OllamaSummariser:
         return summary, "model"
 
 
+_AMOUNT = re.compile(rf"({NUMBER})([ ]?%)?")
+
+
 def _invents_numbers(summary: str, step: str) -> bool:
-    """True for a figure that is not in the step: small models make up amounts."""
+    """True for an amount or percentage that is not in the step: small models make them up.
+
+    Small whole numbers may differ: "splits 17 into 10 and 7" is a fair description.
+    """
     known = {r.value for n in re.findall(NUMBER, step) for r in readings(n)}
     return any(
         known.isdisjoint(r.value for r in readings(n))
-        for n in re.findall(NUMBER, summary.removesuffix("…"))
+        for n, percent in _AMOUNT.findall(summary.removesuffix("…"))
+        if percent or len(n) > 2
     )
