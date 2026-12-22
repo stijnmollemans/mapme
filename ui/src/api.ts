@@ -138,11 +138,11 @@ export function parseSSE(buffer: string): { events: StreamEvent[]; rest: string 
   return { events, rest };
 }
 
-export async function runModel(
-  params: RunParams, onEvent: (e: StreamEvent) => void, signal?: AbortSignal,
+async function streamTrace(
+  url: string, body: unknown, onEvent: (e: StreamEvent) => void, signal?: AbortSignal,
 ): Promise<void> {
-  const res = await fetch("/api/run", {
-    method: "POST", headers: JSON_HEADERS, body: JSON.stringify(params), signal,
+  const res = await fetch(url, {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body), signal,
   });
   if (!res.ok || !res.body) {
     await json(res);
@@ -158,6 +158,16 @@ export async function runModel(
     parsed.events.forEach(onEvent);
   }
 }
+
+export const runModel = (
+  params: RunParams, onEvent: (e: StreamEvent) => void, signal?: AbortSignal,
+) => streamTrace("/api/run", params, onEvent, signal);
+
+/** J4, J5: a local model reasons on from a step, with ``text`` instead of that step if given. */
+export const branchFromStep = (
+  traceId: string, params: { node_id: string; model: string; text: string },
+  onEvent: (e: StreamEvent) => void, signal?: AbortSignal,
+) => streamTrace(`/api/traces/${encodeURIComponent(traceId)}/branch`, params, onEvent, signal);
 
 /** Read a circuit-tracer JSON graph; the server refuses pickle/.pt files (spec-fase2 M3). */
 export async function importGraph(

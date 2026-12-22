@@ -31,11 +31,12 @@ QUESTIONS = {
 pytestmark = pytest.mark.skipif(not MODEL, reason="set MAPME_LIVE_MODEL to run")
 
 
-def ollama(path: str, body: dict) -> None:
+def ollama(path: str, body: dict) -> dict:
     data = json.dumps({**body, "stream": False}).encode()
     req = urllib.request.Request(OLLAMA + path, data, {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=1200) as resp:
         assert resp.status == 200
+        return json.loads(resp.read())
 
 
 @pytest.fixture(scope="module")
@@ -108,3 +109,38 @@ def test_two_real_runs_are_compared(model):
     print("  compared:", [(g["outcome"], len(g["trace_ids"])) for g in result["groups"]],
           len(result["unclear"]), "unclear")  # fmt: skip
     assert sum(len(g["trace_ids"]) for g in result["groups"]) + len(result["unclear"]) == 2
+
+
+def test_real_model_reasons_on_from_a_corrected_step(model):
+    """J4, J5. A reader judges from the printed steps whether the model follows the correction."""
+    client = TestClient(create_app(), base_url="http://localhost")
+    shown = ollama("/api/show", {"model": model})
+    print("\n  show:", {k: v for k, v in shown.items() if k in ("template", "system", "parser",
+          "renderer", "capabilities", "details")})  # fmt: skip
+    path = Path(__file__).parent / "fixtures" / "live" / "deepseek_r1_1.5b_receipt.json"
+    before = client.post("/api/import", json={"text": path.read_text(encoding="utf-8")}).json()
+    correction = (
+        "Wait, the cans are sold with 6% VAT too, so the VAT on them is 14.40 × 0.06 = 0.864."
+    )
+    for node, text in (("n7", correction), ("n4", "")):
+        t0 = time.perf_counter()
+        body = {"node_id": node, "model": model, "text": text}
+        response = client.post(f"/api/traces/{before['id']}/branch", json=body)
+        assert response.status_code == 200, response.text
+        kind, data = response.text.strip().split("\n\n")[-1].split("\n", 1)
+        assert kind == "event: trace", data
+        view = json.loads(data.removeprefix("data: "))
+        print(f"\n{MODEL} branch from {node}: {len(view['nodes'])} steps in "
+              f"{time.perf_counter() - t0:.0f} s")  # fmt: skip
+        for n in view["nodes"]:
+            print(f"  {n['id']} {n['type']}: {n['summary']}")
+        print("  answer:", " ".join(view["answer"].split())[-300:])
+        assert view["answer"], "the model did not close its reasoning"
+        assert "<think>" not in view["answer"] and "</think>" not in view["answer"]
+        assert "<|im_end|>" not in view["answer"]
+        same = int(node[1:]) - 1  # the steps before the branch are those of the original
+        assert [n["summary"] for n in view["nodes"][:same]] == [
+            n["summary"] for n in before["nodes"][:same]
+        ]
+        if text:
+            assert "14.40 × 0.06 = 0.864" in view["nodes"][same]["summary"]
