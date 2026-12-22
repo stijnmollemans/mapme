@@ -1,18 +1,11 @@
 name: Live models
 # Real open-weight reasoning models through Ollama and the MapMe server (spec §9.1, spec-fase3 §5).
-# Heavy: downloads models, so it only runs when the reasoning core changes, weekly, or on request.
+# Heavy: downloads models, so it only runs weekly or on request (private repositories pay
+# for runner time). Start it by hand after changing the reasoning core.
 on:
   workflow_dispatch:
   schedule:
     - cron: "0 4 * * 1"
-  pull_request:
-    paths:
-      - "src/mapme/arithmetic.py"
-      - "src/mapme/signals.py"
-      - "src/mapme/adapters.py"
-      - "src/mapme/summarise.py"
-      - "tests/test_live_models.py"
-      - ".github/workflows/live-models.yml"
 permissions:
   contents: read
 jobs:

@@ -1,13 +1,12 @@
 name: Desktop
 
 # Builds the Tauri desktop app with the bundled Python sidecar.
-# Runs on demand, on version tags, and on pull requests that touch the desktop app.
+# Runs on demand and on version tags only (private repositories pay for runner time, macOS most).
+# Start it by hand after changing desktop/.
 on:
   workflow_dispatch:
   push:
     tags: ["v*"]
-  pull_request:
-    paths: ["desktop/**", ".github/workflows/desktop.yml"]
 
 permissions:
   contents: read

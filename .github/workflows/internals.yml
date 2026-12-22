@@ -1,18 +1,12 @@
 name: Internals
 # Real attribution with Qwen3-0.6B on CPU (spec-fase2 §8, criterion 2). Heavy: downloads the
-# model and its transcoders from Hugging Face, so it only runs when phase-2 code changes,
-# weekly, or on request.
+# model and its transcoders from Hugging Face, so it only runs weekly
+# or on request (private repositories pay for runner time). Start it by hand after changing
+# src/mapme/internals.
 on:
   workflow_dispatch:
   schedule:
     - cron: "0 3 * * 1"
-  pull_request:
-    paths:
-      - "src/mapme/internals/**"
-      - "tests/test_internals_run.py"
-      - "tests/test_step_influence.py"
-      - "tests/test_internals_real_graphs.py"
-      - ".github/workflows/internals.yml"
 permissions:
   contents: read
 jobs:
