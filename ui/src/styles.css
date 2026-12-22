@@ -132,6 +132,10 @@ summary { cursor: pointer; font-weight: 600; }
 .figures dt { font-size: .84rem; font-weight: 600; color: var(--muted); }
 .figures dd { display: inline-block; margin: 0 .9rem 0 0; font-variant-numeric: tabular-nums; }
 .figures :is(.origin-answer, .origin-miscalculated, .origin-tainted) dt { color: var(--warn); }
+.what-if { margin-top: .9rem; }
+.what-if form { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin: .6rem 0; }
+.details .what-if ul { list-style: none; padding: 0; margin: .4rem 0; display: flex; flex-direction: column; gap: .35rem; font-size: .92rem; }
+.what-if .different { color: var(--warn); font-weight: 600; }
 .model-summaries form { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin-top: .6rem; }
 .model-summaries .note { margin-top: .4rem; }
 

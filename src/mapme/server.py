@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field
 
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
+from mapme.branch import Branch
 from mapme.consistency import compare_answers
 from mapme.export import to_csv_zip, to_graphml, to_json
 from mapme.figures import trace_figures
@@ -193,6 +194,12 @@ class RunRequest(BaseModel):
 
 class SummariesRequest(BaseModel):
     model: str | None = Field(None, max_length=200, description="None: the default summaries")
+
+
+class BranchRequest(BaseModel):
+    node_id: str
+    model: str = Field(min_length=1, max_length=200)
+    text: str = Field("", max_length=20_000, description="Replaces the step; empty: only redo it")
 
 
 class CompareAnswersRequest(BaseModel):
@@ -571,6 +578,37 @@ def create_app(
             for node in trace.nodes:
                 node.summary, node.summary_source = found[node.id]
             yield _sse("trace", view(trace_id, trace))
+
+        return ClosingStream(events())
+
+    @app.post("/api/traces/{trace_id}/branch")
+    def branch_from_step(trace_id: str, req: BranchRequest) -> StreamingResponse:
+        """J4, J5: let a local model reason on from a step; the original trace stays as it is."""
+        trace = store.get(trace_id)
+        if req.node_id not in {n.id for n in trace.nodes}:
+            raise HTTPException(404, "node not found")
+        if not trace.thinking:
+            raise HTTPException(422, "zonder ruwe tekst kan een model niet verder redeneren")
+        if not trace.prompt.strip():
+            raise HTTPException(422, "zonder de vraag kan een model niet verder redeneren")
+        branch = Branch(trace, req.node_id, req.model.strip(), req.text, transport=transport)
+        try:
+            branch.prepare()
+        except RemoteNotAllowedError as e:
+            raise HTTPException(403, str(e)) from None
+        except ModelUnavailableError as e:
+            raise HTTPException(502, str(e)) from None
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+
+        def events() -> Generator[str]:
+            try:
+                for delta in branch.stream():
+                    yield _sse(delta.kind, {"text": delta.text})
+                variant = branch.to_trace(trace_id)
+                yield _sse("trace", view(store.add(variant), variant))
+            except Exception as e:  # noqa: BLE001 - report to the UI
+                yield _sse("error", {"message": f"{e.__class__.__name__}: {e}"})
 
         return ClosingStream(events())
 

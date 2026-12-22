@@ -7,6 +7,8 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ### Toegevoegd
 - **Herkomst van de cijfers**: MapMe toont voor elk cijfer in het antwoord of het uit de vraag komt, berekend en
   nagerekend is, op een foute tussenuitkomst steunt of nergens vandaan komt. Ook in de rapporten en als `figures.csv`.
+- **Wat als**: vervang een stap door eigen tekst, of laat een lokaal model vanaf die stap 1 tot 5 keer opnieuw
+  redeneren, en zie of het antwoord verandert. Werkt met Qwen3 en DeepSeek-R1 in Ollama.
 - Cijfers uit de vraag die het model niet gebruikt, worden opgesomd.
 - **Signalen**: MapMe rekent berekeningen na en wijst stappen aan die een tweede blik verdienen: rekenfouten,
   een antwoord dat afwijkt van de laatste conclusie, herziene conclusies, herhaling en een afgebroken redenering.

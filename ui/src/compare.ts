@@ -44,10 +44,18 @@ export function compareTraces(a: TraceView, b: TraceView): Comparison {
   };
 }
 
+export interface BranchInfo { from: string; step: number; mode: "replace" | "again" }
+
+/** Set when a trace is a variant that started halfway another trace (spec-fase4 J4, J5). */
+export function branchOf(t: TraceView): BranchInfo | null {
+  const b = t.meta.params.branch as Partial<BranchInfo> | undefined;
+  return typeof b?.from === "string" && typeof b.step === "number" ? (b as BranchInfo) : null;
+}
+
 /** Other runs of the same question by the same model, oldest first (H11). */
 export function sameQuestion(history: TraceView[], t: TraceView): TraceView[] {
-  if (!norm(t.prompt)) return [];
-  return history.filter((h) => norm(h.prompt) === norm(t.prompt) && h.meta.model === t.meta.model);
+  if (!norm(t.prompt) || branchOf(t)) return []; // a variant did not start from the question alone
+  return history.filter((h) => !branchOf(h) && norm(h.prompt) === norm(t.prompt) && h.meta.model === t.meta.model);
 }
 
 /** Short label to pick a trace from the session history. */
@@ -57,9 +65,12 @@ export function traceLabel(t: TraceView, index: number): string {
   return `#${index + 1} ${model}${prompt} (${t.nodes.length})`;
 }
 
-/** Keep the most recent traces, newest last; an updated trace replaces its older version. */
-export function remember(history: TraceView[], t: TraceView, limit = 10): TraceView[] {
+/** Keep the most recent traces, newest last; an updated trace replaces its older version.
+ *  ``keep`` is the open trace, which stays when its variants fill the list. */
+export function remember(history: TraceView[], t: TraceView, limit = 10, keep?: string): TraceView[] {
   const i = history.findIndex((h) => h.id === t.id);
   if (i >= 0) return history.map((h, j) => (j === i ? t : h));
-  return [...history, t].slice(-limit);
+  const all = [...history, t];
+  while (all.length > limit) all.splice(all[0]!.id === keep ? 1 : 0, 1);
+  return all;
 }

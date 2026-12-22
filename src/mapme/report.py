@@ -18,6 +18,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
+from mapme.branch import describe_branch
 from mapme.figures import describe_origin, trace_figures
 from mapme.signals import describe, find_signals, is_complete, place
 from mapme.trace import PROMPT_STEP, Trace
@@ -93,6 +94,7 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
         f"| Model | {md_escape(m.model)} |",
         f"| Bron | {md_escape(m.adapter)}{' (externe server)' if m.remote else ''} |",
         f"| Parameters | {md_escape(str(m.params))} |",
+        *([f"| Variant | {md_escape(variant)} |"] if (variant := describe_branch(trace)) else []),
         f"| Aangemaakt | {m.created.isoformat()} |",
         f"| Stappen | {len(trace.nodes)} |",
         f"| Ruwe tekst opgenomen | {'ja' if include_raw else 'nee'} |",
@@ -317,6 +319,7 @@ def to_pdf(trace: Trace, *, include_raw: bool = False) -> bytes:
         ("Model", m.model),
         ("Bron", m.adapter + (" (externe server)" if m.remote else "")),
         ("Parameters", str(m.params)),
+        *([("Variant", variant)] if (variant := describe_branch(trace)) else []),
         ("Aangemaakt", m.created.isoformat()),
         ("Stappen", str(len(trace.nodes))),
         ("Ruwe tekst opgenomen", "ja" if include_raw else "nee"),

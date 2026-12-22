@@ -4,6 +4,7 @@ import { relationsOf, typeStyle } from "../graph";
 import { EDGE_LABELS, LABEL_NAMES, NODE_LABELS, type Lang, translator } from "../i18n";
 import { describeSignal, signalsOf } from "../signals";
 import type { Annotation, NodeType, TraceView } from "../types";
+import { BranchPanel } from "./BranchPanel";
 import { Icon } from "./Icon";
 import { StepInfluence } from "./StepInfluence";
 
@@ -14,12 +15,15 @@ interface Props {
   onSelect: (id: string) => void;
   onTrace: (t: TraceView) => void;
   onError: (msg: string) => void;
+  /** Traces of this session, to list the variants of a step. */
+  history?: TraceView[];
+  onVariant?: (t: TraceView) => void;
 }
 
 type RawState = { step: "hidden" } | { step: "confirm" } | { step: "shown"; text: string };
 const LABELS = ["error", "crucial", "doubtful"] as const;
 
-export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }: Props) {
+export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError, history = [], onVariant }: Props) {
   const t = translator(lang);
   const node = trace.nodes.find((n) => n.id === nodeId);
   const [raw, setRaw] = useState<RawState>({ step: "hidden" });
@@ -153,6 +157,11 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }:
           </form>
         </dd>
       </dl>
+
+      {trace.has_raw && trace.prompt.trim() && onVariant && (
+        <BranchPanel key={trace.id} trace={trace} nodeId={current.id} history={history} lang={lang}
+          onVariant={onVariant} onOpen={onTrace} onError={onError} />
+      )}
 
       {(trace.has_raw || trace.internals?.step_influence[current.id]) && (
         <StepInfluence key={`${trace.id}:${current.id}`} trace={trace} nodeId={current.id}

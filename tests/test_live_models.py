@@ -108,3 +108,35 @@ def test_two_real_runs_are_compared(model):
     print("  compared:", [(g["outcome"], len(g["trace_ids"])) for g in result["groups"]],
           len(result["unclear"]), "unclear")  # fmt: skip
     assert sum(len(g["trace_ids"]) for g in result["groups"]) + len(result["unclear"]) == 2
+
+
+def test_real_model_reasons_on_from_a_corrected_step(model):
+    """J4, J5. The wrong trace says 7,50 + 0,45 = 8,00; whether the model recovers is printed."""
+    client = TestClient(create_app(), base_url="http://localhost")
+    path = Path(__file__).parent / "fixtures" / "live" / "deepseek_r1_1.5b_receipt.json"
+    before = client.post("/api/import", json={"text": path.read_text(encoding="utf-8")}).json()
+    correction = (
+        "Wait, the cans are sold with 6% VAT too, so the VAT on them is 14.40 × 0.06 = 0.864."
+    )
+    for node, text in (("n7", correction), ("n4", "")):
+        t0 = time.perf_counter()
+        body = {"node_id": node, "model": model, "text": text}
+        response = client.post(f"/api/traces/{before['id']}/branch", json=body)
+        response.raise_for_status()
+        kind, data = response.text.strip().split("\n\n")[-1].split("\n", 1)
+        assert kind == "event: trace", data
+        view = json.loads(data.removeprefix("data: "))
+        print(f"\n{MODEL} branch from {node}: {len(view['nodes'])} steps in "
+              f"{time.perf_counter() - t0:.0f} s")  # fmt: skip
+        for n in view["nodes"]:
+            print(f"  {n['id']} {n['type']}: {n['summary']}")
+        print("  answer:", " ".join(view["answer"].split())[-300:])
+        assert view["answer"], "the model did not close its reasoning"
+        assert "<think>" not in view["answer"] and "</think>" not in view["answer"]
+        assert "<|im_end|>" not in view["answer"]
+        same = int(node[1:]) - 1  # the steps before the branch are those of the original
+        assert [n["summary"] for n in view["nodes"][:same]] == [
+            n["summary"] for n in before["nodes"][:same]
+        ]
+        if text:
+            assert "14.40 × 0.06 = 0.864" in view["nodes"][same]["summary"]

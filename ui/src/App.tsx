@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { remember } from "./compare";
+import { branchOf, remember } from "./compare";
 import { CompareView } from "./components/CompareView";
 import { DetailPanel } from "./components/DetailPanel";
 import { GraphView } from "./components/GraphView";
@@ -60,12 +60,16 @@ export default function App({ initialLang = "nl" as Lang }) {
     // Keep the selection when the same trace is updated (annotations, type changes).
     if (currentId.current !== tv.id) {
       currentId.current = tv.id;
-      setSelected(tv.nodes[0]?.id ?? null);
+      // A variant opens at the step where it leaves the original.
+      setSelected((tv.nodes[(branchOf(tv)?.step ?? 1) - 1] ?? tv.nodes[0])?.id ?? null);
       setFilter(NO_FILTER);
     }
     setTrace(tv);
     setHistory((h) => remember(h, tv));
     setError(null);
+  }, []);
+  const onVariant = useCallback((tv: TraceView) => {
+    setHistory((h) => remember(h, tv, 10, currentId.current ?? undefined));
   }, []);
   const onSelect = useCallback((id: string) => setSelected(id), []);
   const onDeleted = useCallback((id: string) => {
@@ -99,6 +103,8 @@ export default function App({ initialLang = "nl" as Lang }) {
     { id: "compare", icon: "compare", label: t("compare"), disabled: history.length < 2 },
     { id: "internals", icon: "internals", label: t("internals"), disabled: false },
   ];
+  const branch = trace && branchOf(trace);
+  const origin = branch && history.find((h) => h.id === branch.from);
   const showInternals = view === "internals" || !trace;
 
   return (
@@ -161,6 +167,9 @@ export default function App({ initialLang = "nl" as Lang }) {
               {trace && <p className="meta">
                 <span>{modelName(trace.meta.model, lang)} · {trace.nodes.length} {t("steps")}</span>
                 {trace.meta.remote && <span className="badge">{t("remoteBadge")}</span>}
+                {branch && <span className="badge">{t("variantFrom")} {branch.step}</span>}
+                {origin && <button type="button" className="link" onClick={() => onTrace(origin)}>
+                  {t("variantOrigin")}</button>}
               </p>}
             </div>
             <div className="analysis-actions">
@@ -215,7 +224,7 @@ export default function App({ initialLang = "nl" as Lang }) {
                 )}
               </div>
               <DetailPanel trace={trace} lang={lang} nodeId={selected} onSelect={onSelect}
-                onTrace={onTrace} onError={setError} />
+                history={history} onVariant={onVariant} onTrace={onTrace} onError={setError} />
             </div>
           )}
           {!showInternals && (
