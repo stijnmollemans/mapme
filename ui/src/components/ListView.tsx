@@ -9,11 +9,15 @@ interface Props {
   selected: string | null;
   onSelect: (id: string) => void;
   label: string;
+  /** Steps that match the filter; null shows all. */
+  matches?: Set<string> | null;
 }
 
 /** Accessible alternative to the graph (spec N5): an ordered list operable with the keyboard. */
-export function ListView({ trace, lang, selected, onSelect, label }: Props) {
-  const ids = trace.nodes.map((n) => n.id);
+export function ListView({ trace, lang, selected, onSelect, label, matches = null }: Props) {
+  const nodes = matches ? trace.nodes.filter((n) => matches.has(n.id)) : trace.nodes;
+  const ids = nodes.map((n) => n.id);
+  const flagged = new Set((trace.signals ?? []).map((s) => s.node_id));
 
   function onKeyDown(e: KeyboardEvent<HTMLOListElement>) {
     const index = selected ? ids.indexOf(selected) : -1;
@@ -30,12 +34,13 @@ export function ListView({ trace, lang, selected, onSelect, label }: Props) {
       role="listbox"
       aria-label={label}
       tabIndex={0}
-      aria-activedescendant={selected ? `step-${selected}` : undefined}
+      aria-activedescendant={selected && ids.includes(selected) ? `step-${selected}` : undefined}
       onKeyDown={onKeyDown}
     >
-      {trace.nodes.map((n) => (
+      {nodes.map((n) => (
         <li
           key={n.id}
+          value={trace.nodes.indexOf(n) + 1}
           id={`step-${n.id}`}
           role="option"
           aria-selected={n.id === selected}
@@ -43,7 +48,7 @@ export function ListView({ trace, lang, selected, onSelect, label }: Props) {
           style={{ borderLeftColor: NODE_COLORS[n.type] }}
           onClick={() => onSelect(n.id)}
         >
-          <strong>{NODE_LABELS[lang][n.type]}{flags(n.annotations, lang)}</strong> {n.summary}
+          <strong>{NODE_LABELS[lang][n.type]}{flags(n.annotations, lang)}{flagged.has(n.id) && " ⚠"}</strong> {n.summary}
         </li>
       ))}
     </ol>

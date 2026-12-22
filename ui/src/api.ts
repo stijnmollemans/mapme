@@ -35,6 +35,24 @@ export async function importTrace(text: string, prompt: string): Promise<TraceVi
   }));
 }
 
+export interface TraceSummary {
+  id: string; model: string; prompt: string; steps: number; created: string;
+}
+
+export async function listTraces(): Promise<TraceSummary[]> {
+  return json(await fetch("/api/traces"));
+}
+
+export async function getTrace(id: string): Promise<TraceView> {
+  return json(await fetch(`/api/traces/${encodeURIComponent(id)}`));
+}
+
+export async function deleteTrace(id: string): Promise<void> {
+  await json(await fetch(`/api/traces/${encodeURIComponent(id)}`, {
+    method: "DELETE", headers: JSON_HEADERS,
+  }));
+}
+
 export async function listModels(adapter: string, baseUrl: string, allowRemote: boolean) {
   const q = new URLSearchParams({ adapter, allow_remote: String(allowRemote) });
   if (baseUrl) q.set("base_url", baseUrl);

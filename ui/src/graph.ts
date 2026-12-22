@@ -27,10 +27,11 @@ export const NODE_BORDERS: Record<NodeType, string> = {
 };
 
 export function toElements(trace: TraceView, lang: Lang): ElementDefinition[] {
+  const flagged = new Set((trace.signals ?? []).map((s) => s.node_id));
   const nodes = trace.nodes.map((n, i) => ({
     data: {
       id: n.id,
-      label: `${i + 1}. ${NODE_LABELS[lang][n.type]}${flags(n.annotations, lang)}\n${n.summary}`,
+      label: `${i + 1}. ${NODE_LABELS[lang][n.type]}${flags(n.annotations, lang)}${flagged.has(n.id) ? " ⚠" : ""}\n${n.summary}`,
       type: n.type,
       color: NODE_COLORS[n.type],
       border: NODE_BORDERS[n.type],
