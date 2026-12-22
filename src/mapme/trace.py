@@ -1,8 +1,10 @@
-"""Trace data model: schemas ``mapme.trace/1`` (spec §6), ``/2`` (spec-fase2 §5), ``/3`` (fase 5).
+"""Trace data model: schemas ``mapme.trace/1`` (spec §6), ``/2`` (spec-fase2 §5), ``/3`` (fase 5)
+and ``/4`` (fase 6).
 
 ``mapme.trace/2`` is ``mapme.trace/1`` plus an optional ``internals`` object. A trace
 without internals is still written as ``mapme.trace/1``, so v1 files stay unchanged.
 ``mapme.trace/3`` adds an optional ``review`` and is only written when there is one.
+``mapme.trace/4`` adds ``internals.step_effects``, also only when filled.
 """
 
 from __future__ import annotations
@@ -12,13 +14,22 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from mapme.internals.graph import AttributionGraph
 
 SCHEMA_ID = "mapme.trace/1"
 SCHEMA_ID_V2 = "mapme.trace/2"
 SCHEMA_ID_V3 = "mapme.trace/3"
+SCHEMA_ID_V4 = "mapme.trace/4"
 
 DISCLAIMER = (
     "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne "
@@ -93,11 +104,21 @@ class TraceMeta(_Strict):
 
 
 class AttributionTarget(_Strict):
-    """What a graph explains (G3): a token at a context position, optionally a step's last token."""
+    """What a graph explains (G3): a token at a context position, optionally of a step."""
 
     token: str
     position: int = Field(ge=0)
-    step_id: str | None = Field(None, description="Reasoning step whose last token is the target")
+    step_id: str | None = Field(None, description="Reasoning step the explained token belongs to")
+
+
+class StepEffect(_Strict):
+    """Probability of the explained token, with every step and without each one (fase 6 L2).
+
+    The token itself is raw reasoning text, so it is not stored here (N3).
+    """
+
+    probability: float = Field(ge=0, le=1)
+    without: dict[str, float] = Field(description="Probability when the step with this id is out")
 
 
 class InternalGraph(_Strict):
@@ -106,6 +127,14 @@ class InternalGraph(_Strict):
         None, ge=0, le=1, description="Share of influence on error nodes (M5)"
     )
     graph: AttributionGraph
+    _effect: StepEffect | None = PrivateAttr(None)  # result of the same run, stored per step
+
+    @property
+    def effect(self) -> StepEffect | None:
+        return self._effect
+
+    def set_effect(self, effect: StepEffect | None) -> None:
+        self._effect = effect
 
 
 PROMPT_STEP = "prompt"  # pseudo-step for the question in step influence (G5)
@@ -121,6 +150,18 @@ class Internals(_Strict):
     step_influence: dict[str, list[StepShare]] = Field(
         default_factory=dict, description="Per step id: internal influence of earlier steps (G5)"
     )
+    step_effects: dict[str, StepEffect] = Field(
+        default_factory=dict,
+        description="Per step id: what leaving out each earlier step does (fase 6 L2)",
+    )
+
+    @model_serializer(mode="wrap")
+    def _leave_out_empty_effects(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Older versions refuse unknown fields, so an empty one is not written."""
+        data = handler(self)
+        if not data.get("step_effects"):
+            data.pop("step_effects", None)
+        return data
 
 
 class Review(_Strict):
@@ -134,7 +175,7 @@ class Review(_Strict):
 
 
 class Trace(_Strict):
-    schema_: Literal["mapme.trace/1", "mapme.trace/2", "mapme.trace/3"] = Field(
+    schema_: Literal["mapme.trace/1", "mapme.trace/2", "mapme.trace/3", "mapme.trace/4"] = Field(
         SCHEMA_ID, alias="schema"
     )
     meta: TraceMeta
@@ -168,7 +209,9 @@ class Trace(_Strict):
 
     def update_schema(self) -> None:
         """The oldest schema that holds everything in this trace, so older versions can read it."""
-        if self.review is not None:
+        if self.internals is not None and self.internals.step_effects:
+            self.schema_ = SCHEMA_ID_V4
+        elif self.review is not None:
             self.schema_ = SCHEMA_ID_V3
         else:
             self.schema_ = SCHEMA_ID if self.internals is None else SCHEMA_ID_V2
@@ -187,6 +230,10 @@ class Trace(_Strict):
             for s in [step, *(x.step for x in shares if x.step != PROMPT_STEP)]:
                 if s not in known:
                     raise ValueError(f"step influence references unknown step {s}")
+        for step, effect in self.internals.step_effects.items():
+            for s in (step, *effect.without):
+                if s not in known:
+                    raise ValueError(f"step effect references unknown step {s}")
 
     def raw_text(self, node_id: str) -> str:
         """Return the raw reasoning text of a node. Callers must gate this behind opt-in (N3)."""

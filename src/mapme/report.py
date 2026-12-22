@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 from fpdf import FPDF
 
@@ -51,6 +52,7 @@ FLAG_NL = {
     "text_without_internal": "tekst zonder interne steun",
     "internal_without_text": "intern sterk, niet in de tekst",
 }
+EFFECT_NL = {"helps": "helpt", "little": "weinig effect", "opposes": "werkt tegen"}
 LABEL_NL = {"error": "fout", "crucial": "cruciaal", "doubtful": "twijfelachtig"}
 TYPE_RGB = {
     "rephrase": (219, 234, 254),
@@ -219,6 +221,35 @@ def _signals_note(trace: Trace) -> str:
     return note
 
 
+def _influence_remark(row: dict[str, Any], trace: Trace, step: str) -> str:
+    parts = [FLAG_NL[row["flag"]]] if row["flag"] else []
+    if row["effect"]:
+        assert trace.internals is not None
+        with_step = trace.internals.step_effects[step].probability
+        parts.append(f"{EFFECT_NL[row['effect']]} ({with_step:.0%} → {row['without']:.0%})")
+    return "; ".join(parts)
+
+
+def _influence_notes(trace: Trace) -> list[str]:
+    """How to read the effects, and which steps still have the old weighting (fase 6 L5)."""
+    if trace.internals is None or not trace.internals.step_influence:
+        return []
+    effects = trace.internals.step_effects
+    notes = []
+    if effects:
+        notes.append(
+            "Tussen haakjes: de kans op het antwoordwoord met en zonder die stap. Een stap "
+            "weglaten verandert de tekst; het toont niet hoe het model intern redeneert."
+        )
+    for i, n in enumerate(trace.nodes, start=1):
+        if n.id in trace.internals.step_influence and n.id not in effects:
+            notes.append(
+                f"Stap {i} is berekend met de oude weging, die alle interne verbindingen telt. "
+                "Bereken de invloed opnieuw voor de nieuwe weging."
+            )
+    return notes
+
+
 def _influence_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
     """Step influence as (step, supported by, share, remark) rows (spec-fase2 G6, G8)."""
     if trace.internals is None:
@@ -231,11 +262,11 @@ def _influence_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
             index[step],
             "vraag" if row["step"] == PROMPT_STEP else f"stap {index[row['step']]}",
             f"{row['share']:.0%}",
-            FLAG_NL.get(row["flag"], ""),
+            _influence_remark(row, trace, step),
         )
         for step, shares in trace.internals.step_influence.items()
         for row in compare(trace, step, shares)
-        if row["share"] or row["flag"]
+        if row["share"] or row["flag"] or row["effect"]
     ]
 
 
@@ -265,6 +296,8 @@ def _internals_markdown(trace: Trace, *, include_raw: bool) -> list[str]:
         out += ["### Interne invloed per stap", ""]
         out += ["| Stap | Steunt intern op | Aandeel | Opmerking |", "|---|---|---|---|"]
         out += [f"| {' | '.join(row)} |" for row in rows] + [""]
+        for note in _influence_notes(trace):
+            out += [note, ""]
     return out
 
 
@@ -434,7 +467,7 @@ def _internals_pdf(pdf: _Report, trace: Trace, *, include_raw: bool) -> None:
             f"Stap {step} steunt op {source}: {share}" + (f" ({remark})" if remark else "")
             for step, source, share, remark in rows
         ]
-        pdf.para("\n".join(lines), 9)
+        pdf.para("\n".join(lines + _influence_notes(trace)), 9)
 
 
 def _flow(pdf: _Report, trace: Trace, index: dict[str, int]) -> None:
