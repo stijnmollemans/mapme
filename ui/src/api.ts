@@ -89,6 +89,21 @@ export async function patchNode(
   }));
 }
 
+const reviewUrl = (traceId: string) => `/api/traces/${encodeURIComponent(traceId)}/review`;
+
+/** K1: approve or reject an analysis. */
+export async function setReview(
+  traceId: string, review: { verdict: "approved" | "rejected"; reviewer: string; remark: string },
+): Promise<TraceView> {
+  return json(await fetch(reviewUrl(traceId), {
+    method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(review),
+  }));
+}
+
+export async function withdrawReview(traceId: string): Promise<TraceView> {
+  return json(await fetch(reviewUrl(traceId), { method: "DELETE", headers: JSON_HEADERS }));
+}
+
 export type SummaryEvent =
   | { event: "progress"; data: { done: number; total: number } }
   | { event: "trace"; data: TraceView };

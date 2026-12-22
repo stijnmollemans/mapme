@@ -132,6 +132,13 @@ summary { cursor: pointer; font-weight: 600; }
 .figures dt { font-size: .84rem; font-weight: 600; color: var(--muted); }
 .figures dd { display: inline-block; margin: 0 .9rem 0 0; font-variant-numeric: tabular-nums; }
 .figures :is(.origin-answer, .origin-miscalculated, .origin-tainted) dt { color: var(--warn); }
+.review { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem;
+  display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+.review form { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin-top: .6rem; }
+.review-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.review-remark { white-space: pre-wrap; overflow-wrap: anywhere; }
+.badge.verdict-approved { background: #dcf5e4; color: #14532d; border-color: #15803d; }
+.badge.verdict-rejected { background: #fdecec; color: #8f1d1d; border-color: #d65a5a; }
 .what-if { margin-top: .9rem; }
 .what-if form { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin: .6rem 0; }
 .details .what-if ul { list-style: none; padding: 0; margin: .4rem 0; display: flex; flex-direction: column; gap: .35rem; font-size: .92rem; }
