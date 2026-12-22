@@ -67,6 +67,17 @@ jobs:
             desktop/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.AppImage
             desktop/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.dmg
           if-no-files-found: error
+      # The same code with a test hook: the smoke job uses it in the place of the installed app.
+      - name: Build the test version (Windows)
+        if: runner.os == 'Windows'
+        working-directory: desktop
+        run: npx tauri build --no-bundle --target ${{ matrix.target }} --features smoke-test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Windows'
+        with:
+          name: test-version-${{ matrix.name }}
+          path: desktop/src-tauri/target/${{ matrix.target }}/release/mapme-desktop.exe
+          if-no-files-found: error
       # macOS has no WebDriver for apps: test a second build of the same code with a test hook.
       - name: Smoke test (macOS)
         if: runner.os == 'macOS'
@@ -78,7 +89,7 @@ jobs:
           hdiutil detach "$RUNNER_TEMP/dmg"
           (cd desktop && npx tauri build --bundles app --target ${{ matrix.target }} --features smoke-test)
           node desktop/smoke/smoke.mjs "$bundle/macos/MapMe.app/Contents/MacOS/mapme-desktop"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: runner.os == 'macOS' && !cancelled()
         with:
           name: smoke-macos-arm64
@@ -105,16 +116,19 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: mapme-${{ matrix.name }}
           path: installers
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: runner.os == 'Windows'
+        with:
+          name: test-version-${{ matrix.name }}
+          path: test-version
       - name: Install and use the app without internet (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          npm ci --prefix ui
-          if ($LASTEXITCODE) { exit 1 }
           # The firewall leaves the runner itself online; traffic within the computer is not filtered.
           Set-NetFirewallProfile -All -Enabled True
           function Block($exe) {
@@ -124,7 +138,25 @@ jobs:
             ForEach-Object { Block $_.FullName }
           function Use($dir) {
             Get-ChildItem $dir -Filter *.exe | ForEach-Object { Write-Host $_.FullName; Block $_.FullName }
-            node desktop/smoke/smoke.mjs (Join-Path $dir 'mapme-desktop.exe') --offline
+            $exe = Join-Path $dir 'mapme-desktop.exe'
+            # The app as installed: it starts, and its Python core answers.
+            $app = Start-Process $exe -PassThru
+            for ($i = 0; $i -lt 60 -and -not $health; $i++) {
+              Start-Sleep 1
+              $core = Get-CimInstance Win32_Process -Filter "Name='mapme-server.exe'" |
+                Where-Object CommandLine -match '--port (\d+)' | Select-Object -First 1
+              if ($core -and $core.CommandLine -match '--port (\d+)') {
+                $health = try { Invoke-RestMethod "http://127.0.0.1:$($Matches[1])/api/health" } catch { $null }
+              }
+            }
+            if (-not $health -or $app.HasExited) { Write-Host 'FAIL the installed app does not start'; exit 1 }
+            Write-Host "ok   the installed app starts"
+            Stop-Process -Id $app.Id
+            Start-Sleep 5
+            if (Get-Process mapme-server -ErrorAction SilentlyContinue) { Write-Host 'FAIL the core keeps running'; exit 1 }
+            # The same app with the test hook, at the same place, next to the installed core.
+            Copy-Item test-version/mapme-desktop.exe $exe -Force
+            node desktop/smoke/smoke.mjs $exe --offline
             if ($LASTEXITCODE) { exit 1 }
           }
           $setup = Get-ChildItem installers -Recurse -Filter *-setup.exe | Select-Object -First 1
@@ -153,7 +185,7 @@ jobs:
               APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a '$(command -v node)' desktop/smoke/smoke.mjs '$app' --offline"
             rm -f "$RUNNER_TEMP/browser.log"
           done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: "!cancelled()"
         with:
           name: smoke-${{ matrix.name }}

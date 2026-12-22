@@ -2,16 +2,15 @@
 // trace, open a link in the browser, and stop the Python core on exit.
 //
 // Usage: node desktop/smoke/smoke.mjs <path to the app> [--offline]
-//   Windows: drives WebView2 through its debugging port (needs `npm ci` in ui/ for Playwright).
-//   Linux:   drives WebKitGTK through WebKitWebDriver (package webkit2gtk-driver, needs a display).
-//   macOS:   has no WebDriver for apps, so the app must be built with `--features smoke-test`.
+//   Linux: drives WebKitGTK through WebKitWebDriver (package webkit2gtk-driver, needs a display).
+//   Windows and macOS: the app must be built with `--features smoke-test`. macOS has no WebDriver
+//   for apps, and WebView2 ignores a debugging port that is set from outside.
 //   --offline: also prove that the app itself cannot reach the internet. The caller cuts it off.
 import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync,
   writeFileSync,
 } from "node:fs";
-import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { connect } from "node:net";
@@ -39,27 +38,6 @@ async function until(what, check, seconds = 30) {
   throw new Error(`timeout: ${what}${last ? ` (${last.message})` : ""}`);
 }
 const ok = (text) => console.log(`ok   ${text}`);
-
-/** WebView2: Playwright over the debugging port. */
-async function windowsDriver() {
-  const require = createRequire(new URL("../../ui/package.json", import.meta.url));
-  const { chromium } = require("@playwright/test");
-  const child = spawn(app, [], {
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222" },
-  });
-  const browser = await until("debugging port", () => chromium.connectOverCDP("http://127.0.0.1:9222"), 60);
-  const page = await until("window", () => browser.contexts()[0]?.pages()[0]);
-  const at = (xpath) => page.locator(`xpath=${xpath}`).first();
-  return {
-    url: async () => page.url(),
-    click: (xpath) => at(xpath).click({ timeout: 15000 }),
-    fill: (xpath, text) => at(xpath).fill(text, { timeout: 15000 }),
-    text: (xpath) => at(xpath).innerText({ timeout: 1000 }),
-    screenshot: async (file) => { await page.screenshot({ path: file }); },
-    goto: (url) => page.goto(url, { timeout: 15000 }),
-    close: () => spawnSync("taskkill", ["/PID", String(child.pid)]), // asks the window to close
-  };
-}
 
 /** WebKitGTK: the WebDriver protocol, spoken directly. */
 async function linuxDriver() {
@@ -103,8 +81,8 @@ async function linuxDriver() {
   };
 }
 
-/** WKWebView: JavaScript through the hook in desktop/src-tauri/src/smoke.rs. */
-async function macDriver() {
+/** WebView2 and WKWebView: JavaScript through the hook in desktop/src-tauri/src/smoke.rs. */
+async function hookDriver() {
   const dir = mkdtempSync(join(tmpdir(), "mapme-smoke-"));
   const child = spawn(app, [], { stdio: "inherit", env: { ...process.env, MAPME_SMOKE_DIR: dir } });
   process.on("exit", () => child.kill());
@@ -129,8 +107,19 @@ async function macDriver() {
       "value").set.call(el, ${JSON.stringify(text)});
       el.dispatchEvent(new Event("input", { bubbles: true })); return true`),
     text: (x) => run(`${el(x)} return el.innerText`),
-    screenshot: async (file) => { spawnSync("screencapture", ["-x", file]); },
-    close: async () => { child.kill(); },
+    screenshot: async (file) => {
+      if (process.platform === "darwin") spawnSync("screencapture", ["-x", file]);
+    },
+    goto: async (url) => {
+      await run(`setTimeout(() => location.assign(${JSON.stringify(url)}), 100); return true`);
+      await sleep(8000);
+      if (!(await run("return document.title")).includes("Example")) throw new Error("not loaded");
+    },
+    close: async () => {
+      // Windows: ask the window to close, as a user does.
+      if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(child.pid)]);
+      else child.kill();
+    },
   };
 }
 
@@ -154,8 +143,7 @@ const NAMES_EN = ["JSON for code and AI", ...NAMES.slice(1)];
 
 async function main() {
   if (!existsSync(app)) throw new Error(`no such file: ${app}`);
-  const drivers = { win32: windowsDriver, linux: linuxDriver, darwin: macDriver };
-  const d = await drivers[process.platform]();
+  const d = await (process.platform === "linux" ? linuxDriver() : hookDriver());
   const started = Date.now();
   const url = await until("interface", async () => {
     const u = await d.url();

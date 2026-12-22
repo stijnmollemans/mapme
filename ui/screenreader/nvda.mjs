@@ -13,9 +13,11 @@ process.on("exit", () => server.kill());
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const failed = [];
-/** Do something and return all that NVDA says until it falls silent. */
-async function hear(what, action) {
-  const said = (await nvda.capture(action)).spokenPhrase;
+const ALL = { capture: true }; // until NVDA falls silent, not only its first phrase
+/** Do something and return all that NVDA says. A command of NVDA itself gets ALL as its option. */
+async function hear(what, command) {
+  await command();
+  const said = await nvda.lastSpokenPhrase();
   console.log(`\n# ${what}\n  ${said || "(nothing)"}`);
   return said;
 }
@@ -24,7 +26,7 @@ function expect(what, said, ...patterns) {
   console.log(missing.length ? `  FAIL ${what}: ${missing.join(", ")}` : `  ok   ${what}`);
   if (missing.length) failed.push(what);
 }
-const press = (key) => () => nvda.press(key);
+const press = (key) => () => nvda.press(key, ALL);
 
 async function main() {
   for (let i = 0; ; i++) {
@@ -38,7 +40,8 @@ async function main() {
   await page.goto(`http://127.0.0.1:${PORT}/`);
   await page.bringToFront();
   await page.locator("body").click({ position: { x: 5, y: 5 } });
-  const focus = (role, name) => () => page.getByRole(role, { name, exact: true }).first().focus();
+  const focus = (role, name) => () =>
+    nvda.capture(() => page.getByRole(role, { name, exact: true }).first().focus(), ALL);
 
   let said = await hear("example button", focus("button", "Voorbeeld bekijken"));
   expect("the example button has a name", said, /Voorbeeld bekijken/, /button/i);
@@ -46,7 +49,7 @@ async function main() {
   expect("the question is read after opening", said, /40\.000 API-aanroepen/, /heading/i);
 
   said = "";
-  for (let i = 1; i <= 5; i++) said += await hear(`next heading ${i}`, () => nvda.nextHeading());
+  for (let i = 1; i <= 5; i++) said += await hear(`next heading ${i}`, () => nvda.nextHeading(ALL));
   expect("the parts are headings", said, /Antwoord/, /Signalen/, /Herkomst/);
 
   await hear("list tab", focus("tab", "Lijst"));
@@ -63,7 +66,7 @@ async function main() {
   await hear("open the graph", press("Enter"));
   await hear("before the graph", focus("button", "Alles uitklappen"));
   said = "";
-  for (let i = 1; i <= 4; i++) said += await hear(`next item ${i}`, () => nvda.next());
+  for (let i = 1; i <= 4; i++) said += await hear(`next item ${i}`, () => nvda.next(ALL));
   expect("the graph points to the list", said, /Graaf/, /Lijst/);
 
   await hear("next step button", focus("button", "Volgende stap"));
