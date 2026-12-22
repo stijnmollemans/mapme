@@ -1,0 +1,44 @@
+name: tmp-win
+on:
+  push:
+    branches: [claude/project-thread-f1by24]
+    paths: [.github/workflows/tmp-win.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  t:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: mapme-windows-x64
+          path: installers
+          run-id: 51020988453
+          github-token: ${{ github.token }}
+      - shell: pwsh
+        run: |
+          $setup = Get-ChildItem installers -Recurse -Filter *-setup.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Join-Path $env:LOCALAPPDATA 'MapMe\mapme-desktop.exe'
+          function Try($what) {
+            Write-Host "=== $what"
+            $p = Start-Process $exe -PassThru
+            Start-Sleep 15
+            Write-Host "exited: $($p.HasExited) $($p.ExitCode) title: $((Get-Process -Id $p.Id -ErrorAction SilentlyContinue).MainWindowTitle)"
+            Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'mapme|webview2' } | ForEach-Object { "$($_.Name) $($_.ProcessId) $(if ($_.CommandLine) {$_.CommandLine.Substring(0,[Math]::Min(700,$_.CommandLine.Length))})" }
+            Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq 9222 -or (Get-Process -Id $_.OwningProcess).Name -match 'mapme' } | Format-Table LocalAddress,LocalPort,OwningProcess
+            try { (Invoke-WebRequest http://127.0.0.1:9222/json -TimeoutSec 5).Content } catch { "9222: $_" }
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Start-Sleep 4
+          }
+          Try 'plain'
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          Try 'env'
+          $env:WEBVIEW2_USER_DATA_FOLDER = "$env:RUNNER_TEMP\wv2"
+          Try 'env + folder'
+          New-Item -Force -Path 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' | Out-Null
+          Set-ItemProperty 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Name 'mapme-desktop.exe' -Value '--remote-debugging-port=9222'
+          Try 'policy'
