@@ -18,7 +18,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
-from mapme.trace import Trace
+from mapme.trace import PROMPT_STEP, Trace
 
 TYPE_NL = {
     "rephrase": "Herformulering",
@@ -43,6 +43,10 @@ EDGE_FLOW_NL = {
     "rejects": "verworpen door",
     "alternative_to": "alternatief",
     "refers_to": "gecontroleerd door",
+}
+FLAG_NL = {
+    "text_without_internal": "tekst zonder interne steun",
+    "internal_without_text": "intern sterk, niet in de tekst",
 }
 LABEL_NL = {"error": "fout", "crucial": "cruciaal", "doubtful": "twijfelachtig"}
 TYPE_RGB = {
@@ -133,9 +137,34 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+def _influence_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
+    """Step influence as (step, supported by, share, remark) rows (spec-fase2 G6, G8)."""
+    if trace.internals is None:
+        return []
+    from mapme.internals.step_influence import compare
+
+    index = {n.id: str(i) for i, n in enumerate(trace.nodes, start=1)}
+    return [
+        (
+            index[step],
+            "vraag" if row["step"] == PROMPT_STEP else f"stap {index[row['step']]}",
+            f"{row['share']:.0%}",
+            FLAG_NL.get(row["flag"], ""),
+        )
+        for step, shares in trace.internals.step_influence.items()
+        for row in compare(trace, step, shares)
+        if row["share"] or row["flag"]
+    ]
+
+
+def _has_internals(trace: Trace) -> bool:
+    i = trace.internals
+    return i is not None and bool(i.graphs or i.step_influence)
+
+
 def _internals_markdown(trace: Trace, *, include_raw: bool) -> list[str]:
     """Section "Interne analyse" (spec-fase2 G8, M5); empty for v1 traces."""
-    if trace.internals is None or not trace.internals.graphs:
+    if not _has_internals(trace):
         return []
     from mapme.internals.export import report_lines, top_features
     from mapme.trace import INTERNALS_DISCLAIMER
@@ -149,6 +178,10 @@ def _internals_markdown(trace: Trace, *, include_raw: bool) -> list[str]:
             label = md_escape(str(f["label"]))
             out.append(f"| {label} | {f['layer']} | {f['position']} | {f['strength']} |")
         out.append("")
+    if rows := _influence_rows(trace):
+        out += ["### Interne invloed per stap", ""]
+        out += ["| Stap | Steunt intern op | Aandeel | Opmerking |", "|---|---|---|---|"]
+        out += [f"| {' | '.join(row)} |" for row in rows] + [""]
     return out
 
 
@@ -282,7 +315,7 @@ def to_pdf(trace: Trace, *, include_raw: bool = False) -> bytes:
 
 
 def _internals_pdf(pdf: _Report, trace: Trace, *, include_raw: bool) -> None:
-    if trace.internals is None or not trace.internals.graphs:
+    if not _has_internals(trace):
         return
     from mapme.internals.export import report_lines, top_features
     from mapme.trace import INTERNALS_DISCLAIMER
@@ -298,6 +331,13 @@ def _internals_pdf(pdf: _Report, trace: Trace, *, include_raw: bool) -> None:
         lines += [
             f"  {f['label']} (laag {f['layer']}, positie {f['position']}, sterkte {f['strength']})"
             for f in top_features(item)
+        ]
+        pdf.para("\n".join(lines), 9)
+    if rows := _influence_rows(trace):
+        pdf.heading("Interne invloed per stap", 11)
+        lines = [
+            f"Stap {step} steunt op {source}: {share}" + (f" ({remark})" if remark else "")
+            for step, source, share, remark in rows
         ]
         pdf.para("\n".join(lines), 9)
 

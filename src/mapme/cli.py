@@ -8,9 +8,9 @@ from pathlib import Path
 
 from mapme import __version__
 from mapme.export import export
+from mapme.load import read_trace
 from mapme.net import LOCAL_HOSTS
-from mapme.parsers import ParseError, parse_any
-from mapme.segment import build_trace
+from mapme.parsers import ParseError
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -58,11 +58,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        raw = parse_any(args.input.read_text(encoding="utf-8"))
+        trace = read_trace(args.input, prompt=args.prompt)
     except ParseError as e:
         print(f"Cannot read trace: {e}", file=sys.stderr)
         return 1
-    trace = build_trace(raw, prompt=args.prompt, adapter="import")
     export(trace, args.format, args.output, include_raw=args.include_raw)
     print(f"{len(trace.nodes)} steps written to {args.output}")
     return 0
