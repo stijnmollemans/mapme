@@ -62,11 +62,11 @@ from mapme.summarise import (
 from mapme.trace import (
     DISCLAIMER,
     INTERNALS_DISCLAIMER,
-    SCHEMA_ID_V2,
     Annotation,
     InternalGraph,
     Internals,
     NodeType,
+    Review,
     Trace,
 )
 
@@ -206,6 +206,12 @@ class CompareAnswersRequest(BaseModel):
     trace_ids: list[str] = Field(min_length=2, max_length=20)
 
 
+class ReviewRequest(BaseModel):
+    verdict: Literal["approved", "rejected"]
+    reviewer: str = Field(max_length=120)
+    remark: str = Field("", max_length=2000)
+
+
 class NodePatch(BaseModel):
     type: NodeType | None = None
     annotations: list[Annotation] | None = None
@@ -337,7 +343,7 @@ def create_app(
         internals = trace.internals or Internals()
         internals.graphs.append(item)
         trace.internals = internals
-        trace.schema_ = SCHEMA_ID_V2
+        trace.update_schema()
         return {
             "trace": view(req.trace_id, trace),
             **graph_view(f"{req.trace_id}:{len(internals.graphs) - 1}", item, redact=True),
@@ -409,7 +415,7 @@ def create_app(
             internals.graphs.append(item)
             internals.step_influence[req.node_id] = shares
             trace.internals = internals
-            trace.schema_ = SCHEMA_ID_V2
+            trace.update_schema()
             return "influence", {
                 "trace": view(req.trace_id, trace),
                 "node_id": req.node_id,
@@ -542,10 +548,32 @@ def create_app(
         node = next((n for n in trace.nodes if n.id == node_id), None)
         if node is None:
             raise HTTPException(404, "node not found")
+        before = node.model_copy()
         if patch.type is not None:
             node.type = patch.type
         if patch.annotations is not None:
             node.annotations = patch.annotations
+        if node != before:
+            trace.steps_changed()
+        return view(trace_id, trace)
+
+    @app.put("/api/traces/{trace_id}/review")
+    def set_review(trace_id: str, req: ReviewRequest) -> dict[str, Any]:
+        """K1: approve or reject the analysis. The date is the clock of this computer."""
+        trace = store.get(trace_id)
+        reviewer = " ".join(req.reviewer.split())
+        if not reviewer:
+            raise HTTPException(422, "vul de naam van de beoordelaar in")
+        trace.review = Review(verdict=req.verdict, reviewer=reviewer, remark=req.remark.strip())
+        trace.update_schema()
+        return view(trace_id, trace)
+
+    @app.delete("/api/traces/{trace_id}/review")
+    def withdraw_review(trace_id: str) -> dict[str, Any]:
+        """K1: withdraw the review; the name goes with it (GDPR)."""
+        trace = store.get(trace_id)
+        trace.review = None
+        trace.update_schema()
         return view(trace_id, trace)
 
     @app.post("/api/traces/{trace_id}/summaries")
@@ -575,6 +603,8 @@ def create_app(
             for i, node in enumerate(trace.nodes):
                 yield _sse("progress", {"done": i, "total": len(trace.nodes)})
                 found[node.id] = summarise(trace.raw_text(node.id))
+            if any((n.summary, n.summary_source) != found[n.id] for n in trace.nodes):
+                trace.steps_changed()
             for node in trace.nodes:
                 node.summary, node.summary_source = found[node.id]
             yield _sse("trace", view(trace_id, trace))

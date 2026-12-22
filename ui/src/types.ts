@@ -29,6 +29,10 @@ export interface Signal {
 export type FigureOrigin =
   | "question" | "calculated" | "answer_calculated" | "miscalculated" | "tainted" | "stated" | "answer";
 export interface Figure { value: string; origin: FigureOrigin; node_id: string | null }
+/** A person's judgement of the whole analysis (spec-fase5 K1). */
+export interface Review {
+  verdict: "approved" | "rejected"; reviewer: string; remark: string; date: string; outdated: boolean;
+}
 export interface TraceEdge { source: string; target: string; type: EdgeType }
 export interface TraceView {
   id: string;
@@ -44,6 +48,7 @@ export interface TraceView {
   signals_complete?: boolean;
   /** Absent when the raw text is missing. ``unused``: figures of the question that never come back. */
   figures?: { answer: Figure[]; unused: string[] };
+  review?: Review;
   /** mapme.trace/2 (spec-fase2 §5); token text is hidden by the server (N3). */
   internals?: {
     graphs: unknown[];
