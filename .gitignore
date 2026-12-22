@@ -15,6 +15,7 @@ exports/
 .claude/settings.local.json
 ui/node_modules/
 ui/e2e-results/
+smoke-results/
 ui/test-results/
 ui/playwright-report/
 src/mapme/ui/

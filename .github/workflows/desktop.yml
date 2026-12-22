@@ -67,11 +67,82 @@ jobs:
             desktop/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.AppImage
             desktop/src-tauri/target/${{ matrix.target }}/release/bundle/**/*.dmg
           if-no-files-found: error
+      # macOS has no WebDriver for apps: test a second build of the same code with a test hook.
+      - name: Smoke test (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          (cd desktop && npx tauri build --no-bundle --target ${{ matrix.target }} --features smoke-test)
+          node desktop/smoke/smoke.mjs desktop/src-tauri/target/${{ matrix.target }}/release/mapme-desktop
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: runner.os == 'macOS' && !cancelled()
+        with:
+          name: smoke-macos-arm64
+          path: smoke-results
+
+  # Install each installer as a user would, cut the app off from the internet and use it.
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+          - name: windows-arm64
+            os: windows-11-arm
+          - name: linux-x64
+            os: ubuntu-22.04
+    name: smoke ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: mapme-${{ matrix.name }}
+          path: installers
+      - name: Install and use the app without internet (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm ci --prefix ui
+          if ($LASTEXITCODE) { exit 1 }
+          $setup = Get-ChildItem installers -Recurse -Filter *-setup.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $dir = Join-Path $env:LOCALAPPDATA 'MapMe'
+          Get-ChildItem $dir
+          # The firewall leaves the runner itself online; traffic within the computer is not filtered.
+          $webview = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView" -Recurse -Filter msedgewebview2.exe
+          foreach ($exe in @(Get-ChildItem $dir -Filter *.exe) + @($webview)) {
+            New-NetFirewallRule -DisplayName "offline $($exe.FullName)" -Direction Outbound -Action Block -Program $exe.FullName | Out-Null
+          }
+          Set-NetFirewallProfile -All -Enabled True
+          node desktop/smoke/smoke.mjs (Join-Path $dir 'mapme-desktop.exe') --offline
+      - name: Install and use the app without internet (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb webkit2gtk-driver $(find "$PWD/installers" -name '*.deb')
+          mkdir -p "$RUNNER_TEMP/bin" "$HOME/Downloads"
+          printf '#!/bin/sh\necho "$@" >> "$SMOKE_BROWSER_LOG"\n' > "$RUNNER_TEMP/bin/xdg-open"
+          chmod +x "$RUNNER_TEMP/bin/xdg-open"
+          # A network namespace with only the loopback interface: no internet at all.
+          sudo unshare -n sh -c "ip link set lo up && exec sudo -u $USER env \
+            PATH='$RUNNER_TEMP/bin:$PATH' HOME='$HOME' SMOKE_BROWSER_LOG='$RUNNER_TEMP/browser.log' \
+            xvfb-run -a '$(command -v node)' desktop/smoke/smoke.mjs /usr/bin/mapme-desktop --offline"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: "!cancelled()"
+        with:
+          name: smoke-${{ matrix.name }}
+          path: smoke-results
 
   # On a version tag: publish the installers as a GitHub pre-release.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -81,6 +152,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: mapme-*
           path: dist
       # Signed proof that these installers were built here from this commit. Users check it with
       # `gh attestation verify <file> --repo stijnmollemans/mapme`.

@@ -12,6 +12,10 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-shell = "2"
 
+[features]
+# Lets desktop/smoke/smoke.mjs drive the window where no WebDriver exists (macOS). Never in a release.
+smoke-test = []
+
 [profile.release]
 strip = true
 lto = true

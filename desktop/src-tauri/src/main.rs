@@ -10,6 +10,9 @@ use tauri::{Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_shell::process::CommandChild;
 use tauri_plugin_shell::ShellExt;
 
+#[cfg(feature = "smoke-test")]
+mod smoke;
+
 struct Sidecar(Mutex<Option<CommandChild>>);
 
 fn free_port() -> u16 {
@@ -57,6 +60,8 @@ fn main() {
                 .inner_size(1400.0, 900.0)
                 .min_inner_size(900.0, 600.0)
                 .build()?;
+            #[cfg(feature = "smoke-test")]
+            smoke::listen(window.clone());
 
             std::thread::spawn(move || {
                 if wait_until_listening(port, Duration::from_secs(60)) {
