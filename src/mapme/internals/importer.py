@@ -47,6 +47,8 @@ def parse_graph(text: str, filename: str | None = None) -> AttributionGraph:
         data = json.loads(stripped)
     except json.JSONDecodeError as e:
         raise GraphImportError(f"ongeldige JSON: {e.msg} (regel {e.lineno})") from None
+    except RecursionError:
+        raise GraphImportError("JSON is te diep genest") from None
     try:
         return AttributionGraph.model_validate(data)
     except ValidationError as e:

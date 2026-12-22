@@ -17,18 +17,21 @@ from math import prod
 # Possessive quantifiers (++, *+): a number is never cut in half and matching stays linear.
 NUMBER = r"\d++(?:[.,]\d++)*+"
 _WS = r"[ \t]*+"
-_AMOUNT = rf"(?:[€$£][ ]?)?{NUMBER}(?:[ ]?%)?+(?:[ ]?(?:euro?\b|€))?+"
+_AMOUNT = rf"(?:[€$£][ ]?)?{NUMBER}(?:[ ]?\\?%)?+(?:[ ]?(?:euro?\b|€))?+"
 _OP = r"(?:\\times|\\cdot|\\div|[x×*·+\-−/÷])"
 _CALCULATION = re.compile(
-    rf"(?<![\d.,])(?P<left>{_AMOUNT}(?:{_WS}{_OP}{_WS}{_AMOUNT}){{1,12}}+)"
-    rf"{_WS}(?P<eq>=|≈){_WS}\**(?:[€$£][ ]?)?(?P<right>-?{NUMBER}(?:[ ]?%)?+)"
+    rf"(?<![\d.,])(?!0x)(?P<left>{_AMOUNT}(?:{_WS}{_OP}{_WS}{_AMOUNT}){{1,12}}+)"
+    rf"{_WS}(?P<eq>=|≈){_WS}\**(?:[€$£][ ]?)?(?P<right>-?{NUMBER}(?:[ ]?\\?%)?+)"
     # What follows must not continue the formula, glue a unit to it, ask or cut it off.
     rf"(?!{_WS}{_OP}{_WS}[\d(a-z\\]|{_WS}[\d(^²³?…]|[a-z]|[.,]…"
     rf"|{_WS}(?:mod|million|miljoen|miljard|billion|thousand|duizend"
     r"|km|kg|kwh|kb|mb|gb|uur|hours?|h|min|minuten|minutes)\b)",
     re.I,
 )
-_TOKEN = re.compile(rf"(?P<num>{NUMBER})(?P<pct>[ ]?%)?|(?P<op>{_OP})", re.I)
+_TOKEN = re.compile(rf"(?P<num>{NUMBER})(?P<pct>[ ]?\\?%)?|(?P<op>{_OP})", re.I)
+# Thousands written as 1 200 with a no-break or thin space, 1\\,200 (LaTeX) or 1'200.
+_GROUPED = re.compile(r"(?<![\d.,])\d{1,3}(?:(?:\\,|[\u00a0\u2007\u2009\u202f'’])\d{3})+(?!\d)")
+_SPECIAL_SPACE = re.compile(r"[\u00a0\u2007\u2009\u202f]")
 _OP_SIGN = {
     "\\times": "×", "\\cdot": "×", "x": "×", "*": "×", "·": "×",
     "\\div": "/", "÷": "/", "−": "-",
@@ -70,7 +73,15 @@ def readings(number: str) -> list[Reading]:
     return out
 
 
+def plain_numbers(text: str) -> str:
+    """Write LaTeX separators and grouping spaces in numbers in the way ``readings`` knows."""
+    text = text.replace("{,}", ",")
+    text = _GROUPED.sub(lambda m: re.sub(r"\D", "", m[0]), text)
+    return _SPECIAL_SPACE.sub(" ", text)
+
+
 def wrong_calculations(text: str) -> Iterator[WrongCalculation]:
+    text = plain_numbers(text)
     for m in _CALCULATION.finditer(text):
         if not _is_fragment(text[: m.start()]):
             wrong = _check(m["left"], m["eq"], m["right"])
@@ -82,6 +93,10 @@ def _is_fragment(before: str) -> bool:
     """True when the match seems to start halfway a formula ("x + 3 × 4 = 20")."""
     if before[-1:].isalnum():
         return True  # glued to a word or variable
+    if re.search(r"\d(?::|[ \t]+:[ \t]*)$", before[-40:]):
+        return True  # a time (17:30) or a division written as 100 : 4
+    if before.endswith("-"):
+        return True  # the minus sign of the first number; a list item has a space
     before = before[-40:].rstrip(" \t$")
     if re.search(r"(?:^|\n)[ \t]*[-*+•]$", before):
         return False  # a list item, not a minus sign

@@ -3,7 +3,7 @@ import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { graphExportUrl, importGraph } from "../api";
 import { type Lang, translator } from "../i18n";
 import {
-  featureIndex, filterGraph, layeredPositions, nodeLabel, strongest, tokenAt,
+  featureIndex, filterGraph, layeredPositions, maxWeight, nodeLabel, strongest, tokenAt,
 } from "../internals";
 import type { AttrNode, InternalGraphView, TraceView } from "../types";
 import { LabelsButton } from "./LabelsButton";
@@ -85,7 +85,7 @@ export function InternalsView({ view, lang, onGraph, onError }: Props) {
   useEffect(() => {
     if (asTable || !container.current) return;
     const pos = layeredPositions(shown);
-    const max = Math.max(1e-9, ...shown.links.map((l) => Math.abs(l.weight)));
+    const max = Math.max(1e-9, maxWeight(shown.links));
     const instance = cytoscape({
       container: container.current,
       layout: { name: "preset", fit: true, padding: 30 },

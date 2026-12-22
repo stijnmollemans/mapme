@@ -5,9 +5,13 @@ export function layerIndex(layer: string): number {
   return layer === "E" ? -1 : Number(layer);
 }
 
+/** Largest |weight|. A loop: spreading over 100,000 links into Math.max overflows the stack. */
+export const maxWeight = (links: AttrLink[]): number =>
+  links.reduce((max, l) => Math.max(max, Math.abs(l.weight)), 0);
+
 /** Strongest links first; keep those with |weight| >= threshold × the largest |weight|. */
 export function filterGraph(graph: AttributionGraph, threshold: number): AttributionGraph {
-  const max = Math.max(0, ...graph.links.map((l) => Math.abs(l.weight)));
+  const max = maxWeight(graph.links);
   const links = graph.links.filter((l) => max > 0 && Math.abs(l.weight) >= threshold * max);
   const used = new Set(links.flatMap((l) => [l.source, l.target]));
   const nodes = graph.nodes.filter(

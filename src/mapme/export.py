@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import zipfile
 from pathlib import Path
 from typing import Literal
@@ -19,6 +20,7 @@ from mapme.trace import Trace
 
 Format = Literal["json", "csv", "graphml", "markdown", "pdf"]
 GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
+_NOT_XML = re.compile("[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -125,7 +127,7 @@ def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
         )
         _data(el, "e_type", e.type.value)
     ET.indent(root)
-    return ET.tostring(root, encoding="unicode", xml_declaration=True)
+    return xml_text(root)
 
 
 def to_csv_zip(trace: Trace, *, include_raw: bool = False) -> bytes:
@@ -161,6 +163,11 @@ def export(trace: Trace, fmt: Format, path: str | Path, *, include_raw: bool = F
 
 def _span(span: tuple[int, int], include_raw: bool) -> tuple[int, int]:
     return span if include_raw else (0, 0)
+
+
+def xml_text(root: ET.Element) -> str:
+    """XML as text. Control characters are not allowed in XML, so they become U+FFFD."""
+    return _NOT_XML.sub("\ufffd", ET.tostring(root, encoding="unicode", xml_declaration=True))
 
 
 def _safe_cell(value: object) -> object:
