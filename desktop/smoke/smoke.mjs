@@ -99,9 +99,21 @@ async function hookDriver() {
   };
   const el = (xpath) => `const el = document.evaluate(${JSON.stringify(xpath)}, document, null,
     XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue; if (!el) throw new Error("not found");`;
+  // WebView2 blocks a second download without a real key press or click, as Edge does.
+  const pressEnter = async (x) => {
+    await run(`${el(x)} el.focus(); window.smokeKey = false;
+      addEventListener("keydown", () => { window.smokeKey = true; }, { once: true, capture: true });
+      return true`);
+    spawnSync("powershell", ["-NoProfile", "-Command", `$w = New-Object -ComObject WScript.Shell;
+      if ($w.AppActivate(${child.pid})) { Start-Sleep -Milliseconds 300; $w.SendKeys('{ENTER}') }`]);
+    await sleep(300);
+    if (!(await run("return window.smokeKey"))) throw new Error("the key did not reach the app");
+    return true;
+  };
   return {
     url: () => run("return location.href"),
-    click: (x) => until(x, () => run(`${el(x)} el.click(); return true`), 15),
+    click: (x) => until(x, () => process.platform === "win32" ? pressEnter(x)
+      : run(`${el(x)} el.click(); return true`), 30),
     // React only notices a value that is set through the prototype.
     fill: (x, text) => run(`${el(x)} Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,
       "value").set.call(el, ${JSON.stringify(text)});
