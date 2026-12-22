@@ -10,7 +10,7 @@
     {"status": 403, "meaning": "A remote server or cloud model without consent, or a request from another website.", "action": "Use a local model, or ask the user before setting allow_remote."},
     {"status": 404, "meaning": "Unknown trace, step, graph or model.", "action": "Import the trace again. Traces are kept in memory only while MapMe runs."},
     {"status": 415, "meaning": "The request body is not JSON.", "action": "Send content-type application/json."},
-    {"status": 422, "meaning": "The input could not be read, or the raw text it needs is missing.", "action": "Check the format against the input formats in llms.txt."},
+    {"status": 422, "meaning": "The input could not be read, the raw text or question it needs is missing, or the model has a chat format that cannot reason on from a step.", "action": "Check the format against the input formats in llms.txt. To change a step, use Qwen3 or DeepSeek-R1."},
     {"status": 501, "meaning": "The extension for attribution graphs is not installed.", "action": "pip install \"mapme[internals]\""},
     {"status": 502, "meaning": "The model server cannot be reached or gave an unexpected reply.", "action": "Start Ollama or the server and check its address."}
   ]
