@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from mapme.server import create_app
+from mapme.summarise import prompt_for
 
 TEXT = "<think>Wait, first 17 + 25.\n\nSo it is 42.</think>42"
 
@@ -87,3 +88,16 @@ def test_needs_the_raw_text():
     trace_id = client.post("/api/import", json={"text": exported}).json()["id"]
     assert client.post(f"/api/traces/{trace_id}/summaries", json={}).status_code == 422
     assert client.post("/api/traces/nope/summaries", json={}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("step", "start"),
+    [
+        ("Dus het totaal is 7,50 + 0,45 = 7,95 euro.", "Vat"),
+        ("So the total is 7.50 + 0.45 = 7.95 euros.", "Summarise"),
+        ("等等，我再想想。", "Summarise"),
+    ],
+)
+def test_the_instruction_is_in_the_language_of_the_step(step, start):
+    prompt = prompt_for(step)
+    assert prompt.startswith(start) and prompt.endswith(step)

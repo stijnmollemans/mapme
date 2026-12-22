@@ -70,11 +70,13 @@ def test_real_reasoning_becomes_a_graph(model, name):
     assert view["thinking"] == ""
 
 
-def test_real_model_rewrites_the_summaries(model):
+@pytest.mark.parametrize(
+    "name", ["live/deepseek_r1_1.5b_receipt", "live_errors/deepseek_r1_1.5b_receipt_wrong_answer"]
+)
+def test_real_model_rewrites_the_summaries(model, name):
     """H10. Prints both versions: whether they are good summaries is for a reader to judge."""
     client = TestClient(create_app(), base_url="http://localhost")
-    fixtures = Path(__file__).parent / "fixtures" / "live"
-    text = (fixtures / "deepseek_r1_1.5b_receipt.json").read_text(encoding="utf-8")
+    text = (Path(__file__).parent / "fixtures" / f"{name}.json").read_text(encoding="utf-8")
     before = client.post("/api/import", json={"text": text}).json()
     t0 = time.perf_counter()
     response = client.post(f"/api/traces/{before['id']}/summaries", json={"model": model})
