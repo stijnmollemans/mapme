@@ -1,0 +1,20 @@
+name: Voorstel / Feature request
+description: Een idee voor MapMe. / An idea for MapMe.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welk probleem lost het op? / Which problem does it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Wat stelt u voor? / What do you suggest?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Wat doet u nu? / What do you do today?

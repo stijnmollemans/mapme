@@ -1,5 +1,11 @@
 # MapMe (MMai)
 
+[![CI](https://github.com/stijnmollemans/mapme/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/stijnmollemans/mapme/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/stijnmollemans/mapme/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/stijnmollemans/mapme/actions/workflows/codeql.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+
+[Website en demo](https://stijnmollemans.github.io/mapme/) · [Bijdragen / Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
 MapMe maakt de gedachtengang van een AI-model visueel en doorklikbaar, zodat een gebruiker die kan bekijken,
 interpreteren en exporteren voor verdere analyse. De focus ligt op **open-weight modellen**.
 
@@ -63,3 +69,8 @@ cd ui && npm ci && npm run build && cd ..   # UI bouwen naar src/mapme/ui
 uv run mapme serve            # open http://127.0.0.1:8765
 ```
 Tijdens UI-ontwikkeling: `uv run mapme serve` in één terminal en `npm run dev` in `ui/` (proxy naar de API).
+
+## Bijdragen en beveiliging
+
+Fouten en voorstellen zijn welkom, zie [CONTRIBUTING.md](CONTRIBUTING.md). Een kwetsbaarheid meldt u privé, zie
+[SECURITY.md](SECURITY.md). MapMe valt onder de [GPL-3.0](LICENSE).
