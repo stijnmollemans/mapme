@@ -21,7 +21,7 @@ from mapme.trace import Trace
 Format = Literal["json", "csv", "graphml", "markdown", "pdf"]
 GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
 _NOT_XML = re.compile("[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
-_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r", "\n")
 
 
 def to_json(trace: Trace, *, include_raw: bool = False) -> str:
