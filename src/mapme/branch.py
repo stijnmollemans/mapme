@@ -31,10 +31,13 @@ class UnsupportedFormatError(ValueError):
 
 def chat_prompt(template: str, system: str, question: str) -> str:
     """The prompt up to and including ``<think>``, in the chat format of an Ollama template."""
-    if "<think>" in template and "<|im_start|>" in template:  # ChatML: Qwen3, QwQ
+    # Ollama shows its own template or, in newer versions, the model's; DeepSeek's only strips
+    # earlier reasoning, so it names the closing tag alone.
+    thinks = "<think>" in template or "</think>" in template
+    if thinks and "<|im_start|>" in template:  # ChatML: Qwen3, QwQ
         intro = f"<|im_start|>system\n{system}<|im_end|>\n" if system else ""
         return f"{intro}<|im_start|>user\n{question}<|im_end|>\n<|im_start|>assistant\n<think>\n"
-    if "<think>" in template and "<｜Assistant｜>" in template:  # DeepSeek-R1 and its distills
+    if thinks and "<｜Assistant｜>" in template:  # DeepSeek-R1 and its distills
         return f"{system}<｜User｜>{question}<｜Assistant｜><think>\n"
     raise UnsupportedFormatError(
         "dit model heeft een chatformaat dat MapMe niet kan voortzetten; "

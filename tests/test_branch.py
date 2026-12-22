@@ -147,6 +147,16 @@ def test_unknown_chat_format_is_refused_not_guessed():
         chat_prompt("{{ .Prompt }}", "", "x")
 
 
+def test_the_models_own_template_as_newer_ollama_versions_show_it():
+    """Seen in Ollama 0.40 (workflow Live models): it holds the closing tag only."""
+    template = (
+        "{{bos_token}}{{'<｜User｜>' + message['content']}}{% if '</think>' in content %}"
+        "{% set content = content.split('</think>')[-1] %}{% endif %}"
+        "{{'<｜Assistant｜>' + content}}"
+    )
+    assert chat_prompt(template, "", "x") == "<｜User｜>x<｜Assistant｜><think>\n"
+
+
 def test_a_question_and_raw_text_are_needed():
     client, view = start(FakeOllama(), prompt="")
     assert branch(client, view).status_code == 422

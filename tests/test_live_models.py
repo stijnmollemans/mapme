@@ -112,7 +112,7 @@ def test_two_real_runs_are_compared(model):
 
 
 def test_real_model_reasons_on_from_a_corrected_step(model):
-    """J4, J5. The wrong trace says 7,50 + 0,45 = 8,00; whether the model recovers is printed."""
+    """J4, J5. A reader judges from the printed steps whether the model follows the correction."""
     client = TestClient(create_app(), base_url="http://localhost")
     shown = ollama("/api/show", {"model": model})
     print("\n  show:", {k: v for k, v in shown.items() if k in ("template", "system", "parser",
