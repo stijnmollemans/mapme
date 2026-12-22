@@ -70,6 +70,17 @@ def readings(number: str) -> list[Reading]:
     return out
 
 
+def same_number(a: str, b: str) -> bool:
+    """Equal in some reading, or equal after rounding to the shorter of the two."""
+    for x in readings(a.lstrip("-")):
+        for y in readings(b.lstrip("-")):
+            if abs(x.value - y.value) < Fraction(1, 10 ** min(x.decimals, y.decimals)) and (
+                x.value == y.value or x.decimals != y.decimals
+            ):
+                return True
+    return False
+
+
 def wrong_calculations(text: str) -> Iterator[WrongCalculation]:
     text = text.replace("{,}", ",").replace("\\%", "%")  # LaTeX for a plain comma and percent
     for m in _CALCULATION.finditer(text):

@@ -44,6 +44,12 @@ export function compareTraces(a: TraceView, b: TraceView): Comparison {
   };
 }
 
+/** Other runs of the same question by the same model, oldest first (H11). */
+export function sameQuestion(history: TraceView[], t: TraceView): TraceView[] {
+  if (!norm(t.prompt)) return [];
+  return history.filter((h) => norm(h.prompt) === norm(t.prompt) && h.meta.model === t.meta.model);
+}
+
 /** Short label to pick a trace from the session history. */
 export function traceLabel(t: TraceView, index: number): string {
   const model = t.meta.model && t.meta.model !== "unknown" ? t.meta.model : t.meta.adapter;

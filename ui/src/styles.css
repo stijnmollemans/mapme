@@ -99,3 +99,5 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 .session li { margin-bottom: .3rem; }
 .model-summaries { margin: .75rem 0; }
 .model-summaries form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.runs li button { margin-left: .35rem; }
+.runs button[aria-current="true"] { font-weight: 700; }

@@ -15,6 +15,7 @@ import threading
 import uuid
 from collections import OrderedDict
 from collections.abc import Callable, Generator
+from dataclasses import asdict
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
@@ -30,6 +31,7 @@ from pydantic import BaseModel, Field
 
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
+from mapme.consistency import compare_answers
 from mapme.export import to_csv_zip, to_graphml, to_json
 from mapme.internals import attribute as attribution
 from mapme.internals import labels, registry, step_influence
@@ -176,6 +178,10 @@ class RunRequest(BaseModel):
 
 class SummariesRequest(BaseModel):
     model: str | None = Field(None, max_length=200, description="None: the default summaries")
+
+
+class CompareAnswersRequest(BaseModel):
+    trace_ids: list[str] = Field(min_length=2, max_length=20)
 
 
 class NodePatch(BaseModel):
@@ -461,6 +467,13 @@ def create_app(
             }
             for trace_id, t in reversed(store.items())
         ]
+
+    @app.post("/api/compare-answers")
+    def compare_runs(req: CompareAnswersRequest) -> dict[str, Any]:
+        """H11: do several runs of one question reach the same outcome?"""
+        ids = list(dict.fromkeys(req.trace_ids))
+        groups, unclear = compare_answers([(i, store.get(i)) for i in ids])
+        return {"groups": [asdict(g) for g in groups], "unclear": unclear}
 
     @app.delete("/api/traces/{trace_id}")
     def delete_trace(trace_id: str) -> dict[str, str]:

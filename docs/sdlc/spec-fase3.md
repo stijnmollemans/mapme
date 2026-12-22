@@ -28,6 +28,7 @@ Alle bestaande tests waren groen. Een praktijktest met een kassabon (6% en 21% b
 | H8 | **Stoppen**: een lopende run afbreken sluit ook de verbinding met het model. |
 | H9 | **Antwoord narekenen**: H1 geldt ook voor de antwoordtekst, ook als er geen redenering is. Zo'n signaal hoort bij het antwoord en niet bij een stap. |
 | H10 | **Samenvattingen door een model**: op verzoek herschrijft een model in Ollama op deze computer de samenvattingen, met voortgang, stopknop en een knop om de standaard terug te zetten. Mislukt een stap, of noemt het model een getal dat niet in de stap staat, dan blijft daar de standaardsamenvatting staan. Een andere server of een cloudmodel van Ollama wordt geweigerd, want de ruwe tekst gaat naar het model (N1, N3). |
+| H11 | **Meermaals draaien**: dezelfde vraag 1 tot 5 keer na elkaar stellen. MapMe leest de uitkomst uit elk antwoord en groepeert gelijke uitkomsten. Is een uitkomst niet betrouwbaar te bepalen, dan zegt MapMe dat. |
 
 ## 3. Niet-functionele requirements
 - **Precisie boven volledigheid**: bij twijfel geen signaal. Een berekening wordt alleen gemeld als geen enkele lezing van de getallen klopt (`1.200` is 1200 of 1,2). Berekeningen met haakjes, onbekenden, machten of eenheden worden overgeslagen.
@@ -64,4 +65,4 @@ Workflow **Live models** op een GitHub-runner zonder GPU, 4 vragen per model:
   test in `tests/fixtures/live_errors/`.
 
 ## 6. Open voorstellen
-- Dezelfde vraag meermaals draaien en de antwoorden en stappen vergelijken (zelfconsistentie).
+- De meerderheid van meerdere runs automatisch als antwoord voorstellen (nu bewust niet: een meerderheid kan fout zijn).
