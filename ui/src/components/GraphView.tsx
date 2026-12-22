@@ -61,7 +61,7 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
       elements,
       layout: { name: "preset", fit: true, padding: 40 },
       wheelSensitivity: 0.3,
-      minZoom: 0.2,
+      minZoom: 0.02,
       maxZoom: 2.5,
       style: [
         {

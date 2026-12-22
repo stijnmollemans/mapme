@@ -27,6 +27,11 @@ _LEADING_MARKER = re.compile(
     r"[\s,:;.!—\-，：、]*",
     re.I,
 )
+_FILLER = re.compile(
+    r"^\s*(?:oké|let'?s see|let me (?:see|think)|even (?:denken|kijken)|laten we (?:eens )?kijken)"
+    r"\s*[.,!…]+\s+(?=\S)",
+    re.I,
+)
 _MARKDOWN = re.compile(r"[*_`#>]+")
 _LIST_MARKER = re.compile(r"^\s*(?:\d{1,3}[.)]|[-•])\s+")
 _SENTENCE_END = re.compile(r"(?<=[.!?。！？])\s|(?<=[。！？])")
@@ -74,6 +79,8 @@ class HeuristicSummariser:
         stripped = clean
         while (shorter := _LEADING_MARKER.sub("", stripped, count=1)) not in ("", stripped):
             stripped = shorter  # "Wait, let me check: …" loses both markers
+        while (shorter := _FILLER.sub("", stripped, count=1)) != stripped:
+            stripped = shorter  # "Let's see. The customer …" starts at the customer
         first = first_sentence(stripped) or stripped
         return shorten(first[:1].upper() + first[1:]), "heuristic"
 

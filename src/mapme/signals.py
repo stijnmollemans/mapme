@@ -133,7 +133,10 @@ def _conclusions(trace: Trace, texts: list[str]) -> Iterator[Signal]:
             ),
             None,
         )
-        if later is not None and len(about) >= 2:
+        # A result that is still used after a correction was confirmed, not revised.
+        first_fix = next((c for c in corrections if c > i), len(texts))
+        still_used = any(_same(result, n) for t in texts[first_fix:] for n in re.findall(NUMBER, t))
+        if later is not None and len(about) >= 2 and not still_used:
             yield Signal(SignalKind.REVISED, node.id, related=later.id, expected=result)
     last_i, last, outcome, _ = results[-1]
     # Only when it is the last conclusion of all: a later one without a number may differ.
