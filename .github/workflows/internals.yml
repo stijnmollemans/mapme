@@ -24,9 +24,9 @@ jobs:
       MAPME_INTERNALS_OUT: internals-out
       HF_HUB_DISABLE_TELEMETRY: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --locked
       # CPU build of torch (the default Linux wheel bundles CUDA and is several GB)
       - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install "circuit-tracer~=0.5.5"
@@ -40,7 +40,7 @@ jobs:
             echo "MAPME-GRAPH $(basename "$f") $(gzip -9c "$f" | base64 -w0)"
           done
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: internals-graphs
           path: internals-out/

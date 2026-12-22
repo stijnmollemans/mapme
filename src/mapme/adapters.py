@@ -178,6 +178,13 @@ class OpenAICompatAdapter(_Base):
     reasoning_effort: Literal["low", "medium", "high"] | None = None
     name = "openai"
 
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self.api_key = (self.api_key or "").strip() or None
+        # http.client would quote the whole key in its own error message.
+        if self.api_key and not (self.api_key.isascii() and self.api_key.isprintable()):
+            raise ValueError("the API key contains characters that are not allowed")
+
     def params(self) -> dict[str, Any]:
         return {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}
 

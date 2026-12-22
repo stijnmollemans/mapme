@@ -12,6 +12,7 @@ then loads those instead of pickled ``.bin`` files. circuit-tracer itself only f
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -21,6 +22,9 @@ from mapme.internals import registry
 from mapme.internals.graph import AttributionGraph
 from mapme.internals.importer import target_of, unexplained_share
 from mapme.trace import AttributionTarget, InternalGraph
+
+# Read when huggingface_hub is imported, which only happens inside the functions below (N1, M4).
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 Progress = Callable[[str], None]
 STAGES = ("check", "load", "attribute", "prune", "build")

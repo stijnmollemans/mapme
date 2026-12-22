@@ -117,9 +117,9 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
     ]
     for n in trace.nodes:
         label = _mermaid_label(f"{index[n.id]}. {TYPE_NL[n.type.value]}: {n.summary}")
-        out.append(f'  {n.id}["{label}"]')
+        out.append(f'  n{index[n.id]}["{label}"]')  # an imported id can be any text
     for e in trace.edges:  # reading order: earlier step -> later step
-        out.append(f"  {e.target} -->|{EDGE_FLOW_NL[e.type.value]}| {e.source}")
+        out.append(f"  n{index[e.target]} -->|{EDGE_FLOW_NL[e.type.value]}| n{index[e.source]}")
     out += ["```", "", "## Stappen", ""]
     for n in trace.nodes:
         out.append(f"### {index[n.id]}. {TYPE_NL[n.type.value]}{_labels(n)}")
@@ -196,7 +196,8 @@ def _internals_markdown(trace: Trace, *, include_raw: bool) -> list[str]:
         out += ["", "| Feature | Laag | Positie | Sterkte |", "|---|---|---|---|"]
         for f in top_features(item):
             label = md_escape(str(f["label"]))
-            out.append(f"| {label} | {f['layer']} | {f['position']} | {f['strength']} |")
+            layer = md_escape(str(f["layer"]))
+            out.append(f"| {label} | {layer} | {f['position']} | {f['strength']} |")
         out.append("")
     if rows := _influence_rows(trace):
         out += ["### Interne invloed per stap", ""]

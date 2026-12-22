@@ -35,6 +35,17 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Een serveradres zonder `http://` (`localhost:11434`) werkt en geldt niet langer als extern.
 - De pagina past op een scherm van 320 pixels en bij 400% zoom (WCAG 1.4.10).
 
+### Beveiliging
+- Een doorverwijzing van een modelserver wordt geweigerd; ze gaf de API-sleutel door aan een andere server.
+- Vragen aan een lokaal model lopen nooit meer via een ingestelde proxy.
+- Andere websites en andere lokale webapps kunnen de API van MapMe niet aanspreken en de app niet inkaderen.
+- Foutmeldingen tonen geen API-sleutel en geen ruwe redeneertekst meer.
+- De browser bewaart geen antwoorden van de API op schijf; de app laadt niets meer van een extern CDN.
+- Grafen zonder ruwe tekst bevatten ook geen token-id's meer, want die zijn terug te rekenen naar tekst.
+- Een geïmporteerde trace kan geen afbeeldingen of links meer in het Markdown-rapport smokkelen.
+- Toestemming voor een externe server vervalt zodra het adres wijzigt.
+- Controle op bekende kwetsbaarheden in CI; bouwstappen vastgezet op een vaste versie.
+
 ## [0.1.0] - 2026-12-21
 
 Eerste versie (v1 uit `docs/sdlc/spec.md`). Pre-release: de acceptatietests door de product owner
