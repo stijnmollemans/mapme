@@ -63,6 +63,8 @@ _REFERENCE = re.compile(
     r"|\b(?:19|20)\d{2}\b(?![.,]\d|[ ]?(?:€|euro?\b|%))",  # a year
     re.I | re.M,
 )
+_LATEX_WORDS = re.compile(r"\\(?:text|mathrm|textrm)\{[^{}]*+\}|\\,")
+_FRACTION = re.compile(r"\\[dt]?frac\{([^{}]*+)\}\{([^{}]*+)\}")
 _WORDS = {
     word: str(i)
     for i, words in enumerate(
@@ -89,6 +91,23 @@ class _Number:
 def _number(text: str, percent: bool) -> _Number | None:
     values = tuple((float(r.value), r.decimals) for r in readings(text))
     return _Number(text, percent, values) if values else None
+
+
+def _without_units(text: str) -> str:
+    r"""LaTeX without its words: ``24 \text{ h} \times 60 = 1440`` and ``\frac{a}{b}`` as a / b."""
+    return _FRACTION.sub(r"\1 / \2", _LATEX_WORDS.sub("", text))
+
+
+def _all_calculations(text: str) -> Iterator[tuple[str, str, bool]]:
+    """Both sides and whether it is wrong. Without its units a conversion ("2 h + 30 min = 150
+    min") can look wrong, so there only right calculations count."""
+    for left, right, mistake in calculations(text):
+        yield left, right, mistake is not None
+    bare = _without_units(text)
+    if bare != text:
+        for left, right, mistake in calculations(bare):
+            if mistake is None:
+                yield left, right, False
 
 
 def _numbers(pattern: re.Pattern[str], text: str) -> Iterator[_Number]:
@@ -161,7 +180,7 @@ def _sources(trace: Trace) -> list[_Source]:
     good, bad = list(question), []
     calculated: list[_Source] = []
     for node_id, text in [*steps, (None, trace.answer)]:
-        for left, right, mistake in calculations(text):
+        for left, right, mistake in _all_calculations(text):
             inputs = _numbers(_LOOSE, left)
             if mistake:
                 origin: Origin = "miscalculated"

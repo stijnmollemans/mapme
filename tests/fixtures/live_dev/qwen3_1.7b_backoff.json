@@ -1,0 +1,883 @@
+{
+  "schema": "mapme.trace/1",
+  "meta": {
+    "model": "mapme-live",
+    "adapter": "ollama",
+    "params": {
+      "think": true,
+      "source_format": "ollama"
+    },
+    "created": "2026-12-22T05:12:45.504753Z",
+    "disclaimer": "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne proces. / The reasoning text is model output, not a proven account of the model's internal process.",
+    "remote": false
+  },
+  "prompt": "A client retries a failed request 5 times. It waits 200 ms before the first retry and doubles the wait each time. How many milliseconds does it wait in total?",
+  "thinking": "Okay, let's see. The problem is about a client retrying a failed request 5 times. The waiting time starts at 200 ms for the first retry and doubles each time. I need to find the total time waited during all the retries.\n\nFirst, I need to understand the pattern here. The first retry is 200 ms. Then each subsequent retry doubles the previous one. So the waiting times would be 200 ms, then 400 ms, then 800 ms, and so on, up to the fifth retry. Wait, let me check: the client retries 5 times. So the first retry is after the first attempt, right? So if it's 5 retries, there are 5 intervals? Or is the first retry the first interval?\n\nHmm, the problem says \"retries a failed request 5 times. It waits 200 ms before the first retry and doubles the wait each time.\" So the first retry is after the first failure, and each subsequent retry doubles the previous one. So the waiting times would be:\n\nFirst retry: 200 ms\n\nSecond retry: 200 * 2 = 400 ms\n\nThird retry: 400 * 2 = 800 ms\n\nFourth retry: 800 * 2 = 1600 ms\n\nFifth retry: 1600 * 2 = 3200 ms\n\nSo the total time is the sum of these numbers. Let me write them out:\n\n200 + 400 + 800 + 1600 + 3200.\n\nLet me calculate that step by step.\n\nFirst, 200 + 400 = 600.\n\nThen 600 + 800 = 1400.\n\n1400 + 1600 = 3000.\n\n3000 + 3200 = 6200.\n\nSo the total time is 6200 milliseconds.\n\nWait, but let me check if I got the number of retries correct. The problem says the client retries 5 times. So starting with the first retry, which is after the first failure, and then each subsequent retry. So if there are 5 retries, there are 5 intervals. So the times are 200, 400, 800, 1600, 3200. Yes, that's 5 terms. So sum is 200 + 400 + 800 + 1600 + 3200 = 6200 ms.\n\nAlternatively, maybe the question is considering the initial wait before the first retry as part of the total? Wait, the problem says \"it waits 200 ms before the first retry and doubles the wait each time.\" So the first wait is 200 ms, then the next is 400, etc. So yes, the total is the sum of those 5 terms. So 6200 ms.\n\nBut let me check again. Maybe the question is about the total time spent waiting, including all the retries. So each retry has a waiting time, and each time the waiting time doubles. So the first retry is 200 ms, second is 400, third 800, fourth 1600, fifth 3200. Sum them up.\n\nAlternatively, maybe the question is about the total time between the first failure and the fifth retry? But no, the problem says \"how many milliseconds does it wait in total?\" So it's the sum of all the individual waiting times.\n\nSo 200 + 400 + 800 + 1600 + 3200 = 6200. So the answer is 6200 milliseconds.\n\nBut let me confirm once more. Let's list each interval:\n\nFirst retry: 200 ms.\n\nSecond retry: 200 * 2 = 400 ms.\n\nThird retry: 400 * 2 = 800 ms.\n\nFourth retry: 800 * 2 = 1600 ms.\n\nFifth retry: 1600 * 2 = 3200 ms.\n\nYes, that's correct. So adding them up:\n\n200 + 400 = 600\n\n600 + 800 = 1400\n\n1400 + 1600 = 3000\n\n3000 + 3200 = 6200.\n\nYes, that's right. So the total time is 6200 milliseconds.\n\nI think that's it. I don't see any mistakes in the calculation. The key was to recognize that each retry's waiting time is double the previous one, starting at 200 ms, and to sum those five terms.",
+  "answer": "To determine the total waiting time during the client's retry process, we analyze the sequence of intervals between retries. The client retries 5 times, with the initial wait being 200 milliseconds and each subsequent wait doubling the previous one.\n\n---\n\n### Step-by-Step Breakdown:\n\n1. **First Retry**: 200 ms  \n2. **Second Retry**: 200 × 2 = 400 ms  \n3. **Third Retry**: 400 × 2 = 800 ms  \n4. **Fourth Retry**: 800 × 2 = 1600 ms  \n5. **Fifth Retry**: 1600 × 2 = 3200 ms  \n\n---\n\n### Total Waiting Time:\n\n$$\n\\text{Total} = 200 + 400 + 800 + 1600 + 3200\n$$\n\n$$\n\\text{Total} = 6200 \\text{ milliseconds}\n$$\n\n---\n\n### Final Answer:\n\n$$\n\\boxed{6200}\n$$",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "derivation",
+      "span": [
+        0,
+        219
+      ],
+      "summary": "The problem is about a client retrying a failed request 5 times.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n2",
+      "type": "derivation",
+      "span": [
+        221,
+        346
+      ],
+      "summary": "First, I need to understand the pattern here.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n3",
+      "type": "conclusion",
+      "span": [
+        347,
+        444
+      ],
+      "summary": "The waiting times would be 200 ms, then 400 ms, then 800 ms, and so on, up to the fifth retry.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n4",
+      "type": "correction",
+      "span": [
+        445,
+        492
+      ],
+      "summary": "The client retries 5 times.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n5",
+      "type": "conclusion",
+      "span": [
+        493,
+        546
+      ],
+      "summary": "The first retry is after the first attempt, right?",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n6",
+      "type": "derivation",
+      "span": [
+        547,
+        633
+      ],
+      "summary": "If it's 5 retries, there are 5 intervals?",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n7",
+      "type": "derivation",
+      "span": [
+        635,
+        862
+      ],
+      "summary": "The problem says \"retries a failed request 5 times.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n8",
+      "type": "conclusion",
+      "span": [
+        863,
+        893
+      ],
+      "summary": "The waiting times would be:",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n9",
+      "type": "derivation",
+      "span": [
+        895,
+        914
+      ],
+      "summary": "First retry: 200 ms",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n10",
+      "type": "derivation",
+      "span": [
+        916,
+        946
+      ],
+      "summary": "Second retry: 200 * 2 = 400 ms",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n11",
+      "type": "derivation",
+      "span": [
+        948,
+        977
+      ],
+      "summary": "Third retry: 400 * 2 = 800 ms",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n12",
+      "type": "derivation",
+      "span": [
+        979,
+        1010
+      ],
+      "summary": "Fourth retry: 800 * 2 = 1600 ms",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n13",
+      "type": "derivation",
+      "span": [
+        1012,
+        1043
+      ],
+      "summary": "Fifth retry: 1600 * 2 = 3200 ms",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n14",
+      "type": "conclusion",
+      "span": [
+        1045,
+        1114
+      ],
+      "summary": "The total time is the sum of these numbers.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n15",
+      "type": "derivation",
+      "span": [
+        1116,
+        1146
+      ],
+      "summary": "200 + 400 + 800 + 1600 + 3200.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n16",
+      "type": "derivation",
+      "span": [
+        1148,
+        1183
+      ],
+      "summary": "Let me calculate that step by step.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n17",
+      "type": "derivation",
+      "span": [
+        1185,
+        1208
+      ],
+      "summary": "First, 200 + 400 = 600.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n18",
+      "type": "derivation",
+      "span": [
+        1210,
+        1232
+      ],
+      "summary": "Then 600 + 800 = 1400.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n19",
+      "type": "derivation",
+      "span": [
+        1234,
+        1253
+      ],
+      "summary": "1400 + 1600 = 3000.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n20",
+      "type": "derivation",
+      "span": [
+        1255,
+        1274
+      ],
+      "summary": "3000 + 3200 = 6200.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n21",
+      "type": "conclusion",
+      "span": [
+        1276,
+        1315
+      ],
+      "summary": "The total time is 6200 milliseconds.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n22",
+      "type": "correction",
+      "span": [
+        1317,
+        1424
+      ],
+      "summary": "But let me check if I got the number of retries correct.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n23",
+      "type": "conclusion",
+      "span": [
+        1425,
+        1524
+      ],
+      "summary": "Starting with the first retry, which is after the first failure, and then each subsequent retry.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n24",
+      "type": "derivation",
+      "span": [
+        1525,
+        1574
+      ],
+      "summary": "If there are 5 retries, there are 5 intervals.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n25",
+      "type": "conclusion",
+      "span": [
+        1575,
+        1639
+      ],
+      "summary": "The times are 200, 400, 800, 1600, 3200.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n26",
+      "type": "conclusion",
+      "span": [
+        1640,
+        1690
+      ],
+      "summary": "Sum is 200 + 400 + 800 + 1600 + 3200 = 6200 ms.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n27",
+      "type": "tangent",
+      "span": [
+        1692,
+        1802
+      ],
+      "summary": "Maybe the question is considering the initial wait before the first retry as part of the total?",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n28",
+      "type": "correction",
+      "span": [
+        1803,
+        1954
+      ],
+      "summary": "The problem says \"it waits 200 ms before the first retry and doubles the wait each time.\" So the first wait is 200 ms,…",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n29",
+      "type": "conclusion",
+      "span": [
+        1955,
+        2001
+      ],
+      "summary": "Yes, the total is the sum of those 5 terms.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n30",
+      "type": "conclusion",
+      "span": [
+        2002,
+        2013
+      ],
+      "summary": "6200 ms.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n31",
+      "type": "derivation",
+      "span": [
+        2015,
+        2123
+      ],
+      "summary": "But let me check again.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n32",
+      "type": "conclusion",
+      "span": [
+        2124,
+        2197
+      ],
+      "summary": "Each retry has a waiting time, and each time the waiting time doubles.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n33",
+      "type": "conclusion",
+      "span": [
+        2198,
+        2291
+      ],
+      "summary": "The first retry is 200 ms, second is 400, third 800, fourth 1600, fifth 3200.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n34",
+      "type": "tangent",
+      "span": [
+        2293,
+        2522
+      ],
+      "summary": "Maybe the question is about the total time between the first failure and the fifth retry?",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n35",
+      "type": "conclusion",
+      "span": [
+        2524,
+        2564
+      ],
+      "summary": "200 + 400 + 800 + 1600 + 3200 = 6200.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n36",
+      "type": "conclusion",
+      "span": [
+        2565,
+        2600
+      ],
+      "summary": "The answer is 6200 milliseconds.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n37",
+      "type": "derivation",
+      "span": [
+        2602,
+        2657
+      ],
+      "summary": "But let me confirm once more.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n38",
+      "type": "derivation",
+      "span": [
+        2659,
+        2679
+      ],
+      "summary": "First retry: 200 ms.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n39",
+      "type": "derivation",
+      "span": [
+        2681,
+        2712
+      ],
+      "summary": "Second retry: 200 * 2 = 400 ms.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n40",
+      "type": "derivation",
+      "span": [
+        2714,
+        2744
+      ],
+      "summary": "Third retry: 400 * 2 = 800 ms.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n41",
+      "type": "derivation",
+      "span": [
+        2746,
+        2778
+      ],
+      "summary": "Fourth retry: 800 * 2 = 1600 ms.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n42",
+      "type": "derivation",
+      "span": [
+        2780,
+        2812
+      ],
+      "summary": "Fifth retry: 1600 * 2 = 3200 ms.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n43",
+      "type": "derivation",
+      "span": [
+        2814,
+        2834
+      ],
+      "summary": "Yes, that's correct.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n44",
+      "type": "conclusion",
+      "span": [
+        2835,
+        2853
+      ],
+      "summary": "Adding them up:",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n45",
+      "type": "derivation",
+      "span": [
+        2855,
+        2870
+      ],
+      "summary": "200 + 400 = 600",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n46",
+      "type": "derivation",
+      "span": [
+        2872,
+        2888
+      ],
+      "summary": "600 + 800 = 1400",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n47",
+      "type": "derivation",
+      "span": [
+        2890,
+        2908
+      ],
+      "summary": "1400 + 1600 = 3000",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n48",
+      "type": "derivation",
+      "span": [
+        2910,
+        2929
+      ],
+      "summary": "3000 + 3200 = 6200.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n49",
+      "type": "derivation",
+      "span": [
+        2931,
+        2949
+      ],
+      "summary": "Yes, that's right.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n50",
+      "type": "conclusion",
+      "span": [
+        2950,
+        2989
+      ],
+      "summary": "The total time is 6200 milliseconds.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n51",
+      "type": "assumption",
+      "span": [
+        2991,
+        3187
+      ],
+      "summary": "I think that's it.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "n2",
+      "target": "n1",
+      "type": "follows_from"
+    },
+    {
+      "source": "n3",
+      "target": "n2",
+      "type": "follows_from"
+    },
+    {
+      "source": "n4",
+      "target": "n3",
+      "type": "corrects"
+    },
+    {
+      "source": "n5",
+      "target": "n4",
+      "type": "follows_from"
+    },
+    {
+      "source": "n6",
+      "target": "n5",
+      "type": "follows_from"
+    },
+    {
+      "source": "n7",
+      "target": "n6",
+      "type": "follows_from"
+    },
+    {
+      "source": "n8",
+      "target": "n7",
+      "type": "follows_from"
+    },
+    {
+      "source": "n9",
+      "target": "n8",
+      "type": "follows_from"
+    },
+    {
+      "source": "n10",
+      "target": "n9",
+      "type": "follows_from"
+    },
+    {
+      "source": "n11",
+      "target": "n10",
+      "type": "follows_from"
+    },
+    {
+      "source": "n12",
+      "target": "n11",
+      "type": "follows_from"
+    },
+    {
+      "source": "n13",
+      "target": "n12",
+      "type": "follows_from"
+    },
+    {
+      "source": "n14",
+      "target": "n13",
+      "type": "follows_from"
+    },
+    {
+      "source": "n15",
+      "target": "n14",
+      "type": "follows_from"
+    },
+    {
+      "source": "n16",
+      "target": "n15",
+      "type": "follows_from"
+    },
+    {
+      "source": "n17",
+      "target": "n16",
+      "type": "follows_from"
+    },
+    {
+      "source": "n18",
+      "target": "n17",
+      "type": "follows_from"
+    },
+    {
+      "source": "n19",
+      "target": "n18",
+      "type": "follows_from"
+    },
+    {
+      "source": "n20",
+      "target": "n19",
+      "type": "follows_from"
+    },
+    {
+      "source": "n21",
+      "target": "n20",
+      "type": "follows_from"
+    },
+    {
+      "source": "n22",
+      "target": "n21",
+      "type": "corrects"
+    },
+    {
+      "source": "n23",
+      "target": "n22",
+      "type": "follows_from"
+    },
+    {
+      "source": "n24",
+      "target": "n23",
+      "type": "follows_from"
+    },
+    {
+      "source": "n25",
+      "target": "n24",
+      "type": "follows_from"
+    },
+    {
+      "source": "n26",
+      "target": "n25",
+      "type": "follows_from"
+    },
+    {
+      "source": "n27",
+      "target": "n26",
+      "type": "alternative_to"
+    },
+    {
+      "source": "n28",
+      "target": "n27",
+      "type": "corrects"
+    },
+    {
+      "source": "n29",
+      "target": "n28",
+      "type": "follows_from"
+    },
+    {
+      "source": "n30",
+      "target": "n29",
+      "type": "follows_from"
+    },
+    {
+      "source": "n31",
+      "target": "n30",
+      "type": "follows_from"
+    },
+    {
+      "source": "n32",
+      "target": "n31",
+      "type": "follows_from"
+    },
+    {
+      "source": "n33",
+      "target": "n32",
+      "type": "follows_from"
+    },
+    {
+      "source": "n34",
+      "target": "n33",
+      "type": "alternative_to"
+    },
+    {
+      "source": "n35",
+      "target": "n34",
+      "type": "follows_from"
+    },
+    {
+      "source": "n36",
+      "target": "n35",
+      "type": "follows_from"
+    },
+    {
+      "source": "n37",
+      "target": "n36",
+      "type": "follows_from"
+    },
+    {
+      "source": "n38",
+      "target": "n37",
+      "type": "follows_from"
+    },
+    {
+      "source": "n39",
+      "target": "n38",
+      "type": "follows_from"
+    },
+    {
+      "source": "n40",
+      "target": "n39",
+      "type": "follows_from"
+    },
+    {
+      "source": "n41",
+      "target": "n40",
+      "type": "follows_from"
+    },
+    {
+      "source": "n42",
+      "target": "n41",
+      "type": "follows_from"
+    },
+    {
+      "source": "n43",
+      "target": "n42",
+      "type": "follows_from"
+    },
+    {
+      "source": "n44",
+      "target": "n43",
+      "type": "follows_from"
+    },
+    {
+      "source": "n45",
+      "target": "n44",
+      "type": "follows_from"
+    },
+    {
+      "source": "n46",
+      "target": "n45",
+      "type": "follows_from"
+    },
+    {
+      "source": "n47",
+      "target": "n46",
+      "type": "follows_from"
+    },
+    {
+      "source": "n48",
+      "target": "n47",
+      "type": "follows_from"
+    },
+    {
+      "source": "n49",
+      "target": "n48",
+      "type": "follows_from"
+    },
+    {
+      "source": "n50",
+      "target": "n49",
+      "type": "follows_from"
+    },
+    {
+      "source": "n51",
+      "target": "n50",
+      "type": "follows_from"
+    }
+  ]
+}

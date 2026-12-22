@@ -86,7 +86,7 @@ def same_number(a: str, b: str) -> bool:
 
 def plain_numbers(text: str) -> str:
     """Write LaTeX separators and grouping spaces in numbers in the way ``readings`` knows."""
-    text = text.replace("{,}", ",")
+    text = text.replace("{,}", ",").replace("\\!", "")
     text = _GROUPED.sub(lambda m: re.sub(r"\D", "", m[0]), text)
     return _SPECIAL_SPACE.sub(" ", text)
 

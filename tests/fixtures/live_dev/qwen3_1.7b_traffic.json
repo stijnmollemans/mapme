@@ -1,0 +1,441 @@
+{
+  "schema": "mapme.trace/1",
+  "meta": {
+    "model": "mapme-live",
+    "adapter": "ollama",
+    "params": {
+      "think": true,
+      "source_format": "ollama"
+    },
+    "created": "2026-12-22T05:11:45.548769Z",
+    "disclaimer": "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne proces. / The reasoning text is model output, not a proven account of the model's internal process.",
+    "remote": false
+  },
+  "prompt": "An API gets 250 requests per second. Each response is 12 KB. How many GB does it send per day? Use 1 GB = 1,000,000 KB.",
+  "thinking": "Okay, let's see. The problem is about calculating how many gigabytes an API sends per day, given that it gets 250 requests per second and each response is 12 KB. They also mentioned that 1 GB is 1,000,000 KB. Alright, let's break this down step by step.\n\nFirst, I need to figure out the total amount of data sent in a day. Since there are 24 hours in a day, and each hour has 60 minutes, and each minute has 60 seconds, I should calculate the total number of seconds in a day. Let me do that multiplication: 24 hours * 60 minutes/hour * 60 seconds/minute. Let me compute that. 24*60 is 1440, then 1440*60 is 86,400 seconds per day. So, 86,400 seconds in a day.\n\nNow, the API gets 250 requests per second. So, in a day, it would get 250 requests/second * 86,400 seconds/day. Let me calculate that. 250 * 86,400. Hmm, 250 times 86,400. Let me think. 250 is the same as 25 * 10, so maybe 25 * 86,400 * 10. Wait, 25 * 86,400 is 2,160,000, then times 10 is 21,600,000 requests per day. So, 21,600,000 requests per day. Okay, that seems right.\n\nNow, each response is 12 KB. So, the total data sent per day would be 21,600,000 requests * 12 KB/request. Let me compute that. 21,600,000 * 12. Let's break it down. 20,000,000 * 12 is 240,000,000, and 1,600,000 * 12 is 19,200,000. So adding those together, 240,000,000 + 19,200,000 = 259,200,000 KB per day. So, 259,200,000 KB.\n\nBut the question asks for GB, and 1 GB is 1,000,000 KB. So, to convert KB to GB, we divide by 1,000,000. So, 259,200,000 KB divided by 1,000,000 KB/GB. Let me compute that. 259,200,000 divided by 1,000,000 is 259.2 GB. So, 259.2 GB per day.\n\nWait, let me check my calculations again to make sure I didn't make any errors. Starting with the number of seconds in a day: 24*60*60 is indeed 86,400. Then 250 requests/sec * 86,400 sec/day is 250*86,400. Let me compute 250*86,400 again. 86,400 * 200 is 17,280,000, and 86,400 * 50 is 4,320,000. Adding those together gives 17,280,000 + 4,320,000 = 21,600,000 requests per day. That's correct.\n\nThen, 21,600,000 requests * 12 KB/request. 21,600,000 * 12. Let me do 21,600,000 * 10 = 216,000,000 and 21,600,000 * 2 = 43,200,000. Adding those gives 259,200,000 KB. Divided by 1,000,000 gives 259.2 GB. Yep, that seems right.\n\nBut let me check if there's another way to approach this. Maybe convert the rate to KB per second first, then multiply by seconds in a day. Let's try that.\n\nThe API sends 250 requests per second, each 12 KB. So, per second, it sends 250 * 12 KB = 3,000 KB/sec. Then, over a day, that's 3,000 KB/sec * 86,400 sec/day. Let's compute that. 3,000 * 86,400 = 259,200,000 KB/day. Which is the same as before. Then divide by 1,000,000 to get GB: 259,200,000 / 1,000,000 = 259.2 GB. Yep, same answer. So that's consistent.\n\nSo, the answer is 259.2 GB per day. I think that's correct. Let me just check if there's any possible mistake here. For example, did I miscount the number of seconds in a day? 24*60*60 is 86,400. Yes. 250 requests/sec * 86,400 sec/day is 21,600,000 requests. Then 21,600,000 * 12 is 259,200,000 KB. Divided by 1 million is 259.2. All steps seem correct. So I think that's the right answer.\n\n**Final Answer**\nThe API sends \\boxed{259.2} GB per day.",
+  "answer": "To determine how many gigabytes (GB) the API sends per day, we follow a systematic approach based on the given data:\n\n---\n\n### **Step 1: Total number of seconds in a day**\n\nThere are 24 hours in a day, 60 minutes in an hour, and 60 seconds in a minute:\n\n$$\n24 \\text{ hours/day} \\times 60 \\text{ minutes/hour} \\times 60 \\text{ seconds/minute} = 86,400 \\text{ seconds/day}\n$$\n\n---\n\n### **Step 2: Total number of requests per day**\n\nThe API receives 250 requests per second. Therefore, in a day, it receives:\n\n$$\n250 \\text{ requests/sec} \\times 86,400 \\text{ sec/day} = 21,600,000 \\text{ requests/day}\n$$\n\n---\n\n### **Step 3: Total data sent per day in KB**\n\nEach request is 12 KB. So, the total data sent per day is:\n\n$$\n21,600,000 \\text{ requests/day} \\times 12 \\text{ KB/request} = 259,200,000 \\text{ KB/day}\n$$\n\n---\n\n### **Step 4: Convert KB to GB**\n\nWe are given that 1 GB = 1,000,000 KB. Therefore:\n\n$$\n\\frac{259,200,000 \\text{ KB}}{1,000,000 \\text{ KB/GB}} = 259.2 \\text{ GB}\n$$\n\n---\n\n### **Final Answer**\n\n$$\n\\boxed{259.2}\n$$",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "derivation",
+      "span": [
+        0,
+        253
+      ],
+      "summary": "The problem is about calculating how many gigabytes an API sends per day, given that it gets 250 requests per second an…",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n2",
+      "type": "derivation",
+      "span": [
+        255,
+        631
+      ],
+      "summary": "First, I need to figure out the total amount of data sent in a day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n3",
+      "type": "derivation",
+      "span": [
+        632,
+        660
+      ],
+      "summary": "86,400 seconds in a day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n4",
+      "type": "derivation",
+      "span": [
+        662,
+        704
+      ],
+      "summary": "Now, the API gets 250 requests per second.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n5",
+      "type": "derivation",
+      "span": [
+        705,
+        810
+      ],
+      "summary": "In a day, it would get 250 requests/second * 86,400 seconds/day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n6",
+      "type": "derivation",
+      "span": [
+        811,
+        902
+      ],
+      "summary": "250 times 86,400.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n7",
+      "type": "correction",
+      "span": [
+        903,
+        980
+      ],
+      "summary": "25 * 86,400 is 2,160,000, then times 10 is 21,600,000 requests per day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n8",
+      "type": "derivation",
+      "span": [
+        981,
+        1037
+      ],
+      "summary": "21,600,000 requests per day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n9",
+      "type": "derivation",
+      "span": [
+        1039,
+        1067
+      ],
+      "summary": "Now, each response is 12 KB.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n10",
+      "type": "derivation",
+      "span": [
+        1068,
+        1270
+      ],
+      "summary": "The total data sent per day would be 21,600,000 requests * 12 KB/request.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n11",
+      "type": "conclusion",
+      "span": [
+        1271,
+        1347
+      ],
+      "summary": "Adding those together, 240,000,000 + 19,200,000 = 259,200,000 KB per day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n12",
+      "type": "derivation",
+      "span": [
+        1348,
+        1367
+      ],
+      "summary": "259,200,000 KB.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n13",
+      "type": "derivation",
+      "span": [
+        1369,
+        1424
+      ],
+      "summary": "But the question asks for GB, and 1 GB is 1,000,000 KB.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n14",
+      "type": "derivation",
+      "span": [
+        1425,
+        1473
+      ],
+      "summary": "To convert KB to GB, we divide by 1,000,000.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n15",
+      "type": "derivation",
+      "span": [
+        1474,
+        1587
+      ],
+      "summary": "259,200,000 KB divided by 1,000,000 KB/GB.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n16",
+      "type": "derivation",
+      "span": [
+        1588,
+        1609
+      ],
+      "summary": "259.2 GB per day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n17",
+      "type": "correction",
+      "span": [
+        1611,
+        2006
+      ],
+      "summary": "My calculations again to make sure I didn't make any errors.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n18",
+      "type": "derivation",
+      "span": [
+        2008,
+        2235
+      ],
+      "summary": "Then, 21,600,000 requests * 12 KB/request. 21,600,000 * 12.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n19",
+      "type": "derivation",
+      "span": [
+        2237,
+        2392
+      ],
+      "summary": "But let me check if there's another way to approach this.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n20",
+      "type": "derivation",
+      "span": [
+        2394,
+        2444
+      ],
+      "summary": "The API sends 250 requests per second, each 12 KB.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n21",
+      "type": "derivation",
+      "span": [
+        2445,
+        2729
+      ],
+      "summary": "Per second, it sends 250 * 12 KB = 3,000 KB/sec.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n22",
+      "type": "derivation",
+      "span": [
+        2730,
+        2751
+      ],
+      "summary": "So that's consistent.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n23",
+      "type": "conclusion",
+      "span": [
+        2753,
+        3106
+      ],
+      "summary": "The answer is 259.2 GB per day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n24",
+      "type": "conclusion",
+      "span": [
+        3107,
+        3142
+      ],
+      "summary": "I think that's the right answer.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n25",
+      "type": "conclusion",
+      "span": [
+        3144,
+        3200
+      ],
+      "summary": "Final Answer The API sends \\boxed{259.2} GB per day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "n2",
+      "target": "n1",
+      "type": "follows_from"
+    },
+    {
+      "source": "n3",
+      "target": "n2",
+      "type": "follows_from"
+    },
+    {
+      "source": "n4",
+      "target": "n3",
+      "type": "follows_from"
+    },
+    {
+      "source": "n5",
+      "target": "n4",
+      "type": "follows_from"
+    },
+    {
+      "source": "n6",
+      "target": "n5",
+      "type": "follows_from"
+    },
+    {
+      "source": "n7",
+      "target": "n6",
+      "type": "corrects"
+    },
+    {
+      "source": "n8",
+      "target": "n7",
+      "type": "follows_from"
+    },
+    {
+      "source": "n9",
+      "target": "n8",
+      "type": "follows_from"
+    },
+    {
+      "source": "n10",
+      "target": "n9",
+      "type": "follows_from"
+    },
+    {
+      "source": "n11",
+      "target": "n10",
+      "type": "follows_from"
+    },
+    {
+      "source": "n12",
+      "target": "n11",
+      "type": "follows_from"
+    },
+    {
+      "source": "n13",
+      "target": "n12",
+      "type": "follows_from"
+    },
+    {
+      "source": "n14",
+      "target": "n13",
+      "type": "follows_from"
+    },
+    {
+      "source": "n15",
+      "target": "n14",
+      "type": "follows_from"
+    },
+    {
+      "source": "n16",
+      "target": "n15",
+      "type": "follows_from"
+    },
+    {
+      "source": "n17",
+      "target": "n16",
+      "type": "corrects"
+    },
+    {
+      "source": "n18",
+      "target": "n17",
+      "type": "follows_from"
+    },
+    {
+      "source": "n19",
+      "target": "n18",
+      "type": "follows_from"
+    },
+    {
+      "source": "n20",
+      "target": "n19",
+      "type": "follows_from"
+    },
+    {
+      "source": "n21",
+      "target": "n20",
+      "type": "follows_from"
+    },
+    {
+      "source": "n22",
+      "target": "n21",
+      "type": "follows_from"
+    },
+    {
+      "source": "n23",
+      "target": "n22",
+      "type": "follows_from"
+    },
+    {
+      "source": "n24",
+      "target": "n23",
+      "type": "follows_from"
+    },
+    {
+      "source": "n25",
+      "target": "n24",
+      "type": "follows_from"
+    }
+  ]
+}
