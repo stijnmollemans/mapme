@@ -27,7 +27,7 @@ Alle bestaande tests waren groen. Een praktijktest met een kassabon (6% en 21% b
 | H7 | **Zoeken en filteren** op tekst, staptype, signaal en notitie; plaats en geschat tokenaantal per stap. |
 | H8 | **Stoppen**: een lopende run afbreken sluit ook de verbinding met het model. |
 | H9 | **Antwoord narekenen**: H1 geldt ook voor de antwoordtekst, ook als er geen redenering is. Zo'n signaal hoort bij het antwoord en niet bij een stap. |
-| H10 | **Samenvattingen door een model**: op verzoek herschrijft een model in Ollama op deze computer de samenvattingen, met voortgang, stopknop en een knop om de standaard terug te zetten. Mislukt een stap, dan blijft daar de standaardsamenvatting staan. Een andere server of een cloudmodel van Ollama wordt geweigerd, want de ruwe tekst gaat naar het model (N1, N3). |
+| H10 | **Samenvattingen door een model**: op verzoek herschrijft een model in Ollama op deze computer de samenvattingen, met voortgang, stopknop en een knop om de standaard terug te zetten. Mislukt een stap, of noemt het model een getal dat niet in de stap staat, dan blijft daar de standaardsamenvatting staan. Een andere server of een cloudmodel van Ollama wordt geweigerd, want de ruwe tekst gaat naar het model (N1, N3). |
 
 ## 3. Niet-functionele requirements
 - **Precisie boven volledigheid**: bij twijfel geen signaal. Een berekening wordt alleen gemeld als geen enkele lezing van de getallen klopt (`1.200` is 1200 of 1,2). Berekeningen met haakjes, onbekenden, machten of eenheden worden overgeslagen.

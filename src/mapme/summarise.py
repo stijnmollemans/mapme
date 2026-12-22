@@ -13,6 +13,7 @@ import json
 import re
 from typing import Literal, Protocol
 
+from mapme.arithmetic import NUMBER, readings
 from mapme.net import (
     RemoteNotAllowedError,
     Transport,
@@ -158,7 +159,7 @@ class OllamaSummariser:
                 "prompt": prompt_for(text),
                 "stream": False,
                 "think": False,
-                "options": {"temperature": 0, "num_predict": 300},  # no endless replies,
+                "options": {"temperature": 0, "num_predict": 800},  # no endless replies,
             }
         ).encode()
         try:
@@ -169,4 +170,22 @@ class OllamaSummariser:
             summary = shorten(answer.strip().strip('"'))
         except Exception:  # noqa: BLE001 - any failure falls back to the offline heuristic
             return self._fallback(text)
-        return (summary, "model") if summary else self._fallback(text)
+        if not summary or reply.get("done_reason") == "length" or _invents_numbers(summary, text):
+            return self._fallback(text)
+        return summary, "model"
+
+
+_AMOUNT = re.compile(rf"({NUMBER})([ ]?%)?")
+
+
+def _invents_numbers(summary: str, step: str) -> bool:
+    """True for an amount or percentage that is not in the step: small models make them up.
+
+    Small whole numbers may differ: "splits 17 into 10 and 7" is a fair description.
+    """
+    known = {r.value for n in re.findall(NUMBER, step) for r in readings(n)}
+    return any(
+        known.isdisjoint(r.value for r in readings(n))
+        for n, percent in _AMOUNT.findall(summary.removesuffix("…"))
+        if percent or len(n) > 2
+    )
