@@ -23,7 +23,7 @@ jobs:
           $setup = Get-ChildItem installers -Recurse -Filter *-setup.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList '/S' -Wait
           $exe = Join-Path $env:LOCALAPPDATA 'MapMe\mapme-desktop.exe'
-          function Try($what) {
+          function Probe($what) {
             Write-Host "=== $what"
             $p = Start-Process $exe -PassThru
             Start-Sleep 15
@@ -34,11 +34,11 @@ jobs:
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
             Start-Sleep 4
           }
-          Try 'plain'
+          Probe 'plain'
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
-          Try 'env'
+          Probe 'env'
           $env:WEBVIEW2_USER_DATA_FOLDER = "$env:RUNNER_TEMP\wv2"
-          Try 'env + folder'
+          Probe 'env + folder'
           New-Item -Force -Path 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' | Out-Null
           Set-ItemProperty 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Name 'mapme-desktop.exe' -Value '--remote-debugging-port=9222'
-          Try 'policy'
+          Probe 'policy'

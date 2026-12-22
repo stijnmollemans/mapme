@@ -71,6 +71,17 @@ fn tell_where_exports_go<'a, R: tauri::Runtime, M: Manager<R>>(
         };
         match event {
             DownloadEvent::Requested { url, destination } => {
+                // Linux without configured user folders: wry would use the working directory.
+                if webview.path().download_dir().is_err() {
+                    if let Some(free) = webview
+                        .path()
+                        .home_dir()
+                        .ok()
+                        .and_then(|home| free_path(&home.join("Downloads"), destination))
+                    {
+                        *destination = free;
+                    }
+                }
                 paths.insert(url, destination.display().to_string());
             }
             DownloadEvent::Finished { url, success, .. } => {
@@ -84,6 +95,21 @@ fn tell_where_exports_go<'a, R: tauri::Runtime, M: Manager<R>>(
         }
         true
     })
+}
+
+/// A path in `folder` for this file that does not exist yet.
+#[cfg(not(windows))]
+fn free_path(folder: &std::path::Path, file: &std::path::Path) -> Option<std::path::PathBuf> {
+    std::fs::create_dir_all(folder).ok()?;
+    let name = file.file_name()?.to_str()?;
+    // "mapme-1.analysis.json" becomes "mapme-1 (1).analysis.json".
+    let (stem, extension) = name.split_once('.').unwrap_or((name, ""));
+    (0..)
+        .map(|i| match i {
+            0 => folder.join(name),
+            _ => folder.join(format!("{stem} ({i}).{extension}")),
+        })
+        .find(|path| !path.exists())
 }
 
 fn main() {
