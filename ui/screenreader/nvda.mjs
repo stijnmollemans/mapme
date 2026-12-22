@@ -59,8 +59,9 @@ async function main() {
   expect("the list says what it is", said, /Lijst/, /list/i);
   said = await hear("arrow down", press("ArrowDown"));
   expect("a step is read with its type and place", said, /Afleiding/, /2 of 6/);
+  expect("only the step is read, not all details", said, /^(?!.*(Interne invloed|Samenvatting door))/);
   said = await hear("arrow down again", press("ArrowDown"));
-  expect("a step with a signal says so", said, /waarschuwing|signaal/i);
+  expect("a step with a signal says so", said, /warning/i);
 
   await hear("graph tab", focus("tab", "Graaf"));
   await hear("open the graph", press("Enter"));
@@ -71,7 +72,8 @@ async function main() {
 
   await hear("next step button", focus("button", "Volgende stap"));
   said = await hear("next step", press("Enter"));
-  expect("the chosen step is read", said, /2\/6/);
+  expect("the chosen step is read", said, /Stap 4 van 6, Conclusie/, /430 euro/, /later herzien/);
+  expect("only the step is read, not all details", said, /^(?!.*(Interne invloed|Samenvatting door))/);
 
   said = await hear("export button", focus("button", "Exporteren"));
   expect("the menu says it is closed", said, /Exporteren/, /collapsed/i);
