@@ -11,6 +11,7 @@ for (const width of [320, 390, 1024]) {
     const overflow = () =>
       page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     for (let i = 0; i < 2; i++) {
+      if (i > 0) await page.getByRole("button", { name: "Nieuwe analyse" }).click();
       await page.getByLabel(/Plak modeluitvoer/).fill(TRACE);
       await page.getByRole("button", { name: "Inlezen" }).click();
       await expect(page.getByLabel(/Plak modeluitvoer/)).toHaveValue("");

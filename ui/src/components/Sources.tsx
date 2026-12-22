@@ -1,15 +1,18 @@
 import { useRef, useState, type FormEvent } from "react";
 import { importTrace, runModel, type RunParams } from "../api";
 import { type Lang, translator } from "../i18n";
+import { SAMPLE } from "../sample";
 import type { TraceView } from "../types";
 
 interface Props {
   lang: Lang;
   onTrace: (t: TraceView) => void;
   onError: (msg: string) => void;
+  /** Called once when the work is finished and at least one trace is open. */
+  onDone?: () => void;
 }
 
-export function ImportForm({ lang, onTrace, onError }: Props) {
+export function ImportForm({ lang, onTrace, onError, onDone }: Props) {
   const t = translator(lang);
   const [text, setText] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -21,6 +24,7 @@ export function ImportForm({ lang, onTrace, onError }: Props) {
     try {
       onTrace(await importTrace(text, prompt));
       setText(""); // don't keep the pasted raw reasoning on screen (spec N3)
+      onDone?.();
     } catch (err) {
       onError((err as Error).message);
     } finally {
@@ -30,17 +34,45 @@ export function ImportForm({ lang, onTrace, onError }: Props) {
 
   return (
     <form onSubmit={submit} className="panel">
-      <h2>{t("import")}</h2>
+      <div>
+        <h2>{t("import")}</h2>
+        <p className="note">{t("importTitleHint")}</p>
+      </div>
       <label>
-        {t("prompt")}
+        {t("importPrompt")}
         <input value={prompt} onChange={(e) => setPrompt(e.target.value)} />
       </label>
       <label>
         {t("importHint")}
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} required />
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} required />
       </label>
-      <button type="submit" disabled={busy || !text.trim()}>{t("importButton")}</button>
+      <button type="submit" className="primary" disabled={busy || !text.trim()}>{t("importButton")}</button>
     </form>
+  );
+}
+
+/** Opens the built-in example, so that a first look needs no model and no text. */
+export function SampleButton({ lang, onTrace, onError, onDone }: Props) {
+  const t = translator(lang);
+  const [busy, setBusy] = useState(false);
+
+  async function open() {
+    setBusy(true);
+    try {
+      onTrace(await importTrace(SAMPLE[lang].text, SAMPLE[lang].prompt));
+      onDone?.();
+    } catch (err) {
+      onError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="sample">
+      <button type="button" disabled={busy} onClick={open}>{t("sampleButton")}</button>
+      <span className="note">{t("sampleHint")}</span>
+    </div>
   );
 }
 
@@ -53,7 +85,7 @@ function withScheme(address: string): string {
 /** Ollama forwards cloud models to its own servers, also from localhost (N1). */
 const isCloud = (model: string) => /[:-]cloud$/i.test(model.trim());
 
-export function RunForm({ lang, onTrace, onError }: Props) {
+export function RunForm({ lang, onTrace, onError, onDone }: Props) {
   const t = translator(lang);
   const [adapter, setAdapter] = useState<RunParams["adapter"]>("ollama");
   const [baseUrl, setBaseUrl] = useState("");
@@ -88,6 +120,7 @@ export function RunForm({ lang, onTrace, onError }: Props) {
       allow_remote: allowRemote,
       api_key: apiKey || undefined,
     };
+    let opened = false;
     try {
       let failed = false;
       for (let i = 1; i <= runs && !failed && !controller.signal.aborted; i += 1) {
@@ -98,7 +131,10 @@ export function RunForm({ lang, onTrace, onError }: Props) {
           // Reasoning is counted, not shown (spec N3); the answer streams in.
           if (ev.event === "thinking") setReceived((n) => (n ?? 0) + ev.data.text.length);
           else if (ev.event === "answer") setAnswer((a) => a + ev.data.text);
-          else if (ev.event === "trace") onTrace(ev.data);
+          else if (ev.event === "trace") {
+            opened = true;
+            onTrace(ev.data);
+          }
           else if (ev.event === "error") {
             failed = true;
             onError(ev.data.message);
@@ -109,27 +145,70 @@ export function RunForm({ lang, onTrace, onError }: Props) {
       if (!controller.signal.aborted) onError((err as Error).message);
     } finally {
       setReceived(null);
+      if (opened) onDone?.();
     }
   }
 
   return (
     <form onSubmit={submit} className="panel">
-      <h2>{t("run")}</h2>
+      <div>
+        <h2>{t("run")}</h2>
+        <p className="note">{t("runHint")}</p>
+      </div>
       <label>
-        {t("adapter")}
-        <select value={adapter} onChange={(e) => setAdapter(e.target.value as RunParams["adapter"])}>
-          <option value="ollama">Ollama</option>
-          <option value="openai">OpenAI-compatible (vLLM, llama.cpp, LM Studio)</option>
-        </select>
+        {t("prompt")}
+        <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} required />
       </label>
       <label>
-        {t("server")}
-        <input value={baseUrl} onChange={(e) => {
-          setBaseUrl(e.target.value);
-          setAllowRemote(false); // consent is per server (N1)
-        }} placeholder={
-          adapter === "ollama" ? "http://localhost:11434" : "http://localhost:8000/v1"} />
+        {t("model")}
+        <input value={model} required onChange={(e) => {
+          setModel(e.target.value);
+          if (isCloud(e.target.value)) setAllowRemote(false); // consent is per cloud model (N1)
+        }} />
       </label>
+      <details className="more">
+        <summary>{t("moreOptions")}</summary>
+        <div className="more-grid">
+          <label>
+            {t("adapter")}
+            <select value={adapter} onChange={(e) => setAdapter(e.target.value as RunParams["adapter"])}>
+              <option value="ollama">Ollama</option>
+              <option value="openai">OpenAI-compatible (vLLM, llama.cpp, LM Studio)</option>
+            </select>
+          </label>
+          <label>
+            {t("server")}
+            <input value={baseUrl} onChange={(e) => {
+              setBaseUrl(e.target.value);
+              setAllowRemote(false); // consent is per server (N1)
+            }} placeholder={
+              adapter === "ollama" ? "http://localhost:11434" : "http://localhost:8000/v1"} />
+          </label>
+          {adapter === "openai" && (
+            <label>
+              {t("apiKey")}
+              <input type="password" autoComplete="off" value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)} />
+            </label>
+          )}
+          {adapter === "ollama" && (
+            <label>
+              {t("thinking")}
+              <select value={think} onChange={(e) => setThink(e.target.value)}>
+                {(["true", "false", "low", "medium", "high"] as const).map((v) => (
+                  <option key={v} value={v}>{t(`think_${v}`)}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label>
+            {t("runs")}
+            <select value={runs} onChange={(e) => setRuns(Number(e.target.value))}>
+              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        </div>
+      </details>
       {isRemote && (
         <div className="warning" role="alert">
           <p>{t("remoteWarning")}</p>
@@ -140,43 +219,7 @@ export function RunForm({ lang, onTrace, onError }: Props) {
           </label>
         </div>
       )}
-      {adapter === "openai" && (
-        <label>
-          {t("apiKey")}
-          <input type="password" autoComplete="off" value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)} />
-        </label>
-      )}
-      <label>
-        {t("model")}
-        <input value={model} required onChange={(e) => {
-          setModel(e.target.value);
-          if (isCloud(e.target.value)) setAllowRemote(false); // consent is per cloud model (N1)
-        }} />
-      </label>
-      {adapter === "ollama" && (
-        <label>
-          {t("thinking")}
-          <select value={think} onChange={(e) => setThink(e.target.value)}>
-            <option value="true">on</option>
-            <option value="false">off</option>
-            <option value="low">low</option>
-            <option value="medium">medium</option>
-            <option value="high">high</option>
-          </select>
-        </label>
-      )}
-      <label>
-        {t("prompt")}
-        <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} required />
-      </label>
-      <label>
-        {t("runs")}
-        <select value={runs} onChange={(e) => setRuns(Number(e.target.value))}>
-          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
-        </select>
-      </label>
-      <button type="submit" disabled={received !== null || (isRemote && !allowRemote)}>
+      <button type="submit" className="primary" disabled={received !== null || (isRemote && !allowRemote)}>
         {t("runButton")}
       </button>
       {received !== null && (

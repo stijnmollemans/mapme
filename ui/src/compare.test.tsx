@@ -67,6 +67,7 @@ it("compares two imported traces side by side", async () => {
   await user.click(screen.getByRole("button", { name: "Read" }));
   expect(await screen.findByRole("tab", { name: "Compare" })).toBeDisabled();
 
+  await user.click(screen.getByRole("button", { name: "New analysis" }));
   await user.type(screen.getByLabelText(/Paste model output/), "<think>b</think>41");
   await user.click(screen.getByRole("button", { name: "Read" }));
   const tab = screen.getByRole("tab", { name: "Compare" });

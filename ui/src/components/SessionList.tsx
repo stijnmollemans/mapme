@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { deleteTrace, getTrace, listTraces, type TraceSummary } from "../api";
-import { type Lang, translator } from "../i18n";
+import { type Lang, modelName, translator } from "../i18n";
 import type { TraceView } from "../types";
+import { useDismiss } from "../useDismiss";
+import { Icon } from "./Icon";
 
 /** Reopen or erase traces that are still in the memory of the local server (spec-fase3 H6). */
 export function SessionList({ lang, onTrace, onDeleted, onError }: {
@@ -12,6 +14,9 @@ export function SessionList({ lang, onTrace, onDeleted, onError }: {
 }) {
   const t = translator(lang);
   const [items, setItems] = useState<TraceSummary[] | null>(null);
+
+  const root = useRef<HTMLElement>(null);
+  useDismiss(root, items !== null, useCallback(() => setItems(null), []));
 
   async function attempt(action: () => Promise<void>) {
     try {
@@ -32,22 +37,24 @@ export function SessionList({ lang, onTrace, onDeleted, onError }: {
   });
 
   return (
-    <section className="session">
-      <button type="button" aria-expanded={items !== null} onClick={toggle}>{t("session")}</button>
+    <section className="session menu" ref={root}>
+      <button type="button" aria-expanded={items !== null} onClick={toggle}>
+        <Icon name="history" />{t("session")}
+      </button>
       {items && (
-        <div className="panel">
+        <div className="menu-panel">
           <p className="note">{t("sessionNote")}</p>
           {items.length === 0 ? <p>{t("sessionEmpty")}</p> : (
             <ul>
               {items.map((x) => (
                 <li key={x.id}>
-                  <button type="button" className="link" onClick={() => open(x.id)}>
+                  <button type="button" className="link session-open" onClick={() => open(x.id)}>
                     {x.prompt || t("noPrompt")}
                   </button>{" "}
                   <span className="note">
-                    {x.model} · {x.steps} {t("steps")} · {new Date(x.created).toLocaleString(lang)}
+                    {modelName(x.model, lang)} · {x.steps} {t("steps")} · {new Date(x.created).toLocaleString(lang)}
                   </span>{" "}
-                  <button type="button" onClick={() => erase(x.id)}
+                  <button type="button" className="quiet" onClick={() => erase(x.id)}
                     aria-label={`${t("erase")}: ${x.prompt || x.id}`}>{t("erase")}</button>
                 </li>
               ))}

@@ -65,6 +65,7 @@ test("stopping a run closes the connection to the model", async ({ page }) => {
   await new Promise<void>((ok) => ollama.listen(0, "127.0.0.1", ok));
   try {
     await page.goto("/");
+    await page.getByText("Meer opties").click();
     await page.getByLabel(/Server-URL/).fill(`http://127.0.0.1:${(ollama.address() as AddressInfo).port}`);
     await page.getByLabel("Vraag").first().fill("Oneindig?");
     await page.getByRole("button", { name: "Start" }).click();

@@ -27,8 +27,7 @@ const nl = {
   details: "Details",
   selectNode: "Kies een stap in de graaf of de lijst.",
   type: "Type",
-  summary: "Samenvatting",
-  summarySource: "Samenvatting gemaakt door",
+  summarySource: "Samenvatting door",
   heuristic: "heuristiek (ingekorte eerste zin)",
   modelSource: "lokaal model",
   relations: "Relaties",
@@ -141,7 +140,6 @@ const nl = {
   ofReasoning: "van de redenering",
   search: "Zoeken",
   searchHint: "in samenvattingen en notities",
-  filterType: "Staptype",
   filterOnly: "Alleen",
   all: "alles",
   withSignal: "met signaal",
@@ -165,6 +163,34 @@ const nl = {
   summariesReset: "Standaard terugzetten",
   summariesBusy: "Bezig met stap",
   summariesDone: "samenvattingen door het model",
+  newAnalysis: "Nieuwe analyse",
+  startTitle: "Zie hoe een model tot zijn antwoord komt",
+  startText: "Stel een vraag aan een model op je computer, of plak uitvoer die je al hebt. MapMe zet elke redeneerstap in een diagram en rekent berekeningen na.",
+  sampleButton: "Voorbeeld bekijken",
+  sampleHint: "Een kassabon met een rekenfout. Geen model nodig.",
+  moreOptions: "Meer opties",
+  think_true: "Aan",
+  think_false: "Uit",
+  think_low: "Laag",
+  think_medium: "Gemiddeld",
+  think_high: "Hoog",
+  runHint: "Vraag het aan een model op deze computer.",
+  importTitleHint: "Voor uitvoer die je al hebt.",
+  importPrompt: "Vraag (optioneel)",
+  internalsHint: "Voor gevorderden: bekijk welke interne kenmerken een woord veroorzaakten.",
+  legend: "Staptypes",
+  zoomIn: "Inzoomen",
+  zoomOut: "Uitzoomen",
+  zoomFit: "Passend maken",
+  previousStep: "Vorige stap",
+  nextStep: "Volgende stap",
+  dismiss: "Melding sluiten",
+  unknownModel: "model onbekend",
+  export_pdf: "rapport om te delen",
+  export_markdown: "rapport als tekst",
+  export_csv: "tabellen voor Excel",
+  export_json: "volledig, opnieuw in te lezen",
+  export_graphml: "voor graafsoftware",
 } as const;
 
 export type Key = keyof typeof nl;
@@ -194,8 +220,7 @@ const en: Record<Key, string> = {
   details: "Details",
   selectNode: "Pick a step in the graph or the list.",
   type: "Type",
-  summary: "Summary",
-  summarySource: "Summary made by",
+  summarySource: "Summary by",
   heuristic: "heuristic (shortened first sentence)",
   modelSource: "local model",
   relations: "Relations",
@@ -308,7 +333,6 @@ const en: Record<Key, string> = {
   ofReasoning: "into the reasoning",
   search: "Search",
   searchHint: "in summaries and notes",
-  filterType: "Step type",
   filterOnly: "Only",
   all: "all",
   withSignal: "with a signal",
@@ -332,6 +356,34 @@ const en: Record<Key, string> = {
   summariesReset: "Restore default",
   summariesBusy: "Working on step",
   summariesDone: "summaries by the model",
+  newAnalysis: "New analysis",
+  startTitle: "See how a model reaches its answer",
+  startText: "Ask a model on your computer, or paste output you already have. MapMe puts every reasoning step in a diagram and checks the calculations.",
+  sampleButton: "View an example",
+  sampleHint: "A receipt with a calculation error. No model needed.",
+  moreOptions: "More options",
+  think_true: "On",
+  think_false: "Off",
+  think_low: "Low",
+  think_medium: "Medium",
+  think_high: "High",
+  runHint: "Ask a model on this computer.",
+  importTitleHint: "For output you already have.",
+  importPrompt: "Question (optional)",
+  internalsHint: "Advanced: see which internal features caused a word.",
+  legend: "Step types",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  zoomFit: "Fit to view",
+  previousStep: "Previous step",
+  nextStep: "Next step",
+  dismiss: "Dismiss message",
+  unknownModel: "unknown model",
+  export_pdf: "report to share",
+  export_markdown: "report as text",
+  export_csv: "tables for Excel",
+  export_json: "complete, can be imported again",
+  export_graphml: "for graph software",
 };
 
 export const NODE_LABELS: Record<Lang, Record<NodeType, string>> = {
@@ -355,6 +407,16 @@ export const LABEL_NAMES: Record<Lang, Record<"error" | "crucial" | "doubtful", 
 
 export const STRINGS: Record<Lang, Record<Key, string>> = { nl, en };
 
+/** Imported text often does not say which model wrote it; the core then stores "unknown". */
+export const modelName = (model: string, lang: Lang) =>
+  model && model !== "unknown" ? model : STRINGS[lang].unknownModel;
+
 export function translator(lang: Lang) {
   return (key: Key) => STRINGS[lang][key];
+}
+
+/** The server sends a disclaimer as "Dutch / English"; show the part in the chosen language. */
+export function inLanguage(text: string, lang: Lang): string {
+  const parts = text.split(" / ");
+  return parts.length === 2 ? parts[lang === "nl" ? 0 : 1]! : text;
 }

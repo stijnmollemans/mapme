@@ -8,6 +8,7 @@ test("compare two traces of the same question", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Taal").selectOption("en");
   for (const name of ["deepseek_r1_tags.txt", "qwen3_open_template.txt"]) {
+    if (name.startsWith("qwen3")) await page.getByRole("button", { name: "New analysis" }).click();
     await page.getByLabel("Question").last().fill("What is 17 + 25?");
     await page.getByLabel(/Paste model output/).fill(fixture(name));
     await page.getByRole("button", { name: "Read" }).click();

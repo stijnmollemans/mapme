@@ -13,6 +13,7 @@ test("one question, three runs: the odd answer stands out", async ({ page }) => 
   try {
     await page.goto("/");
     const form = page.locator("form").filter({ hasText: "Model draaien" });
+    await form.getByText("Meer opties").click();
     await form.getByLabel(/Server-URL/).fill(`http://127.0.0.1:${(model.address() as AddressInfo).port}`);
     await form.getByLabel("Vraag").fill("17 + 25?");
     await form.getByLabel("Aantal keer").selectOption("3");

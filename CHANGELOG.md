@@ -16,6 +16,13 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Knop om een run te stoppen; de verbinding met het model wordt dan ook gesloten.
 - Fase 2: attributiegrafen inlezen, lokaal berekenen en exporteren, stapinvloed en Neuronpedia-labels.
 
+### Gewijzigd
+- **Nieuwe interface**: vraag, antwoord, signalen, diagram en gekozen stap staan samen op één scherm. De invoer klapt
+  dicht zodra een analyse open is, en de exports staan in één menu.
+- Startscherm met een ingebouwd voorbeeld; technische instellingen staan onder "Meer opties".
+- Legenda die op staptype filtert, zoomknoppen, en vorige en volgende stap.
+- Een gekozen stap in een lange trace komt leesbaar dichtbij.
+
 ### Hersteld
 - Samenvattingen kapten woorden af die op een marker lijken ("Some" werd "Me").
 - Tussenstappen zoals "So far…" en "Dus eerst…" kregen het type Conclusie.

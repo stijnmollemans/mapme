@@ -1,4 +1,5 @@
 import type { ElementDefinition } from "cytoscape";
+import type { CSSProperties } from "react";
 import type { Lang } from "./i18n";
 import { LABEL_NAMES, NODE_LABELS } from "./i18n";
 import type { NodeType, TraceView } from "./types";
@@ -25,6 +26,10 @@ export const NODE_BORDERS: Record<NodeType, string> = {
   tangent: "#7c3aed",
   conclusion: "#15803d",
 };
+
+/** CSS variables that colour a step in the list and in the details. */
+export const typeStyle = (type: NodeType) =>
+  ({ "--fill": NODE_COLORS[type], "--edge": NODE_BORDERS[type] }) as CSSProperties;
 
 export function toElements(trace: TraceView, lang: Lang): ElementDefinition[] {
   const flagged = new Set((trace.signals ?? []).map((s) => s.node_id));

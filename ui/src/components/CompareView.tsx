@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { compareTraces, traceLabel } from "../compare";
-import { flags, NODE_COLORS } from "../graph";
+import { flags, typeStyle } from "../graph";
 import { NODE_LABELS, type Lang, translator } from "../i18n";
 import type { TraceView } from "../types";
 
@@ -37,8 +37,9 @@ export function CompareView({ history, currentId, lang }: Props) {
         {Object.keys(tv.meta.params).length > 0 &&
           ` · ${Object.entries(tv.meta.params).map(([k, v]) => `${k}: ${String(v)}`).join(", ")}`}</p>
       <ol className="steps compare-steps">
-        {tv.nodes.map((n) => (
-          <li key={n.id} style={{ borderLeftColor: NODE_COLORS[n.type] }}>
+        {tv.nodes.map((n, i) => (
+          <li key={n.id} style={typeStyle(n.type)}>
+            <span className="step-number">{i + 1}</span>
             <strong>{NODE_LABELS[lang][n.type]}{flags(n.annotations, lang)}</strong> {n.summary}
           </li>
         ))}
