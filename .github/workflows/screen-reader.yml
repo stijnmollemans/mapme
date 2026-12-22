@@ -1,0 +1,37 @@
+name: Screen reader
+
+# Uses the interface with NVDA on Windows and checks what it says out loud.
+# Weekly and on request; start it by hand after changing ui/.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+  push:
+    branches: [claude/project-thread-f1by24]
+
+permissions:
+  contents: read
+
+jobs:
+  nvda:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - name: Build UI
+        working-directory: ui
+        run: npm ci && npm run build
+      - name: Set up NVDA
+        working-directory: ui
+        run: |
+          npm install --no-save @guidepup/guidepup@0.41.1 @guidepup/setup@0.30.0
+          npx @guidepup/setup setup --ci
+          npx @guidepup/setup install nvda
+      - name: Use MapMe with NVDA
+        working-directory: ui
+        run: node screenreader/nvda.mjs
