@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MapMe</title>
+<meta name="claude:search" content="Website van MapMe, een programma dat de redenering van een open-weight AI-model als een doorklikbaar diagram toont. De bezoeker klikt door een voorbeeld met een kassabon, opent de demo en leest wat MapMe controleert. In het Nederlands, Engels en Frans.">
+<meta name="description" content="MapMe tekent de redenering van een AI-model als een diagram en rekent de berekeningen na. Het draait op uw eigen computer.">
+<meta property="og:title" content="MapMe: zie hoe een AI-model tot zijn antwoord komt">
+<meta property="og:description" content="MapMe tekent de redenering van een AI-model als een diagram en rekent de berekeningen na.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://stijnmollemans.github.io/mapme/">
+<meta property="og:image" content="https://stijnmollemans.github.io/mapme/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://stijnmollemans.github.io/mapme/">
+<link rel="alternate" hreflang="nl" href="https://stijnmollemans.github.io/mapme/?lang=nl">
+<link rel="alternate" hreflang="en" href="https://stijnmollemans.github.io/mapme/?lang=en">
+<link rel="alternate" hreflang="fr" href="https://stijnmollemans.github.io/mapme/?lang=fr">
+<link rel="alternate" hreflang="x-default" href="https://stijnmollemans.github.io/mapme/">
+<meta name="author" content="Stijn Mollemans">
+<link rel="alternate" type="text/plain" title="MapMe for language models" href="llms.txt">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 16V5M16 16l10-4M16 16l7 9M16 16l-7 9M16 16 6 12' stroke='%2394a3c4' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%231e3a8a'/%3E%3Ccircle cx='16' cy='5' r='3.5' fill='%232563eb'/%3E%3Ccircle cx='26' cy='12' r='3.5' fill='%236b7280'/%3E%3Ccircle cx='23' cy='25' r='3.5' fill='%23dc2626'/%3E%3Ccircle cx='9' cy='25' r='3.5' fill='%23d97706'/%3E%3Ccircle cx='6' cy='12' r='3.5' fill='%2315803d'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfbfa,#0e1118);--surface:light-dark(#fff,#181c26);--surface-2:light-dark(#f1f3f8,#212634);
+  --ink:light-dark(#16203a,#eceff6);--ink-2:light-dark(#4d5870,#a8b1c6);--line:light-dark(#dfe3ec,#2d3444);
+  --brand:light-dark(#1e3a8a,#3b62d6);--link:light-dark(#1d4ed8,#93b4ff);--soft:light-dark(#e8edfa,#1c2745);
+  --warn:light-dark(#8a3d0c,#f5c26b);--warn-line:light-dark(#d9a13b,#8a6420);--warn-soft:light-dark(#fff6e2,#2e2412);
+  --code:#0f172a;--code-ink:#e2e8f0;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip}
+/* Stijn Mollemans' logo as a watermark, as on the AXL site */
+body::before{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;opacity:.05;
+  background:url(img/logo-watermark.webp) center 55%/min(82vw,660px) no-repeat}
+a{color:var(--link);text-underline-offset:2px}
+h1,h2,h3,p,ul,ol,dl,dd,pre{margin:0}
+.wrap{max-width:1140px;margin:0 auto;padding:0 max(16px,2vw)}
+:is(a,button,summary,[tabindex]):focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;z-index:9;background:var(--surface);padding:8px 12px}
+/* top bar */
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;height:60px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;color:var(--ink);text-decoration:none}
+.logo svg{width:30px;height:30px}
+.links{display:flex;gap:18px;margin-left:auto;font-size:15px;white-space:nowrap}
+.links a{color:var(--ink-2);text-decoration:none}.links a:hover{color:var(--ink)}
+.lang{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.lang button{border:0;background:none;color:var(--ink-2);font:600 13px system-ui;padding:0 12px;min-height:36px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--brand);color:#fff}
+.lang button:focus-visible{outline-offset:-3px}
+.menu{display:none;position:relative;margin-left:auto}
+.menu summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-weight:600;font-size:15px;background:var(--surface)}
+.menu summary::-webkit-details-marker{display:none}
+.menu div{position:absolute;right:0;top:46px;width:230px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;box-shadow:0 12px 32px rgb(0 0 0/.16)}
+.menu div a{padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none}.menu div a:hover{background:var(--surface-2)}
+@media(max-width:980px){.links{display:none}.menu{display:block}}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px;align-items:center;padding-block:52px 60px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);padding-block:32px 44px;gap:32px}}
+.state{font-weight:600;font-size:14px;color:var(--link);background:var(--soft);padding:5px 12px;border-radius:99px;display:inline-block}
+h1{font-size:clamp(34px,4.6vw,52px);line-height:1.07;letter-spacing:-.025em;margin:18px 0;text-wrap:balance}
+.lead{font-size:18px;color:var(--ink-2);max-width:54ch}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:26px 0 18px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:var(--surface)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.small{font-size:14px;color:var(--ink-2)}
+/* clickable example */
+.map{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 18px 44px -22px rgb(22 32 58/.35)}
+.map svg{display:block;width:100%;height:auto;margin-bottom:12px}
+.node{cursor:pointer}.node:focus{outline:none}
+.node rect{stroke-width:2}.node[aria-pressed=true] rect{stroke:var(--link);stroke-width:4}
+.node:focus-visible rect{stroke:var(--link);stroke-width:5}
+.node text{text-anchor:middle;font:600 15px system-ui;fill:var(--ink)}.node .v{font:16px system-ui}
+.info{border-top:1px solid var(--line);padding-top:14px;min-height:172px}
+.info header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.info h2{font-size:17px;line-height:1.3;margin:0 auto 0 0;letter-spacing:0}
+.info header button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:18px;cursor:pointer}
+.flag{margin-top:10px;padding:9px 12px;border:1px solid var(--warn-line);background:var(--warn-soft);border-radius:10px;font-size:15px}
+/* sections */
+section{padding:68px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(28px,3.3vw,38px);letter-spacing:-.02em;line-height:1.15;margin-bottom:16px;text-wrap:balance}
+section p{max-width:68ch}section p+p{margin-top:14px}
+.sub{color:var(--ink-2);margin-bottom:28px;font-size:17.5px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}.split.top{align-items:start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px}.cols p+p{margin:0}
+@media(max-width:860px){.split,.cols{grid-template-columns:minmax(0,1fr);gap:32px}.cols{gap:16px}}
+.shot{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:14px}.sub+.shot{margin-bottom:28px}
+.types{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;padding:0;margin:12px 0 28px}
+.types li{display:flex;align-items:center;gap:9px}
+.types i{width:16px;height:16px;border-radius:4px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,transparent)}
+.sum{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.sum div{padding:18px 24px}.sum div+div{border-top:1px solid var(--line)}.sum .bad{background:var(--warn-soft)}
+.sum dt{color:var(--ink-2)}.sum dd{font-size:clamp(27px,3.2vw,36px);font-weight:700;line-height:1.25;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rows{margin-bottom:24px;max-width:960px}
+.rows div{display:grid;grid-template-columns:250px minmax(0,1fr);gap:6px 32px;align-items:baseline;padding:18px 0;border-top:1px solid var(--line)}
+.rows div:first-child{border-top:0}
+.rows dt{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.15;color:var(--link)}
+.rows.text{margin-bottom:0}.rows.text dt{font-size:17px;letter-spacing:0;color:var(--ink);line-height:1.5}
+@media(max-width:700px){.rows div{grid-template-columns:minmax(0,1fr)}}
+.plain{padding-left:20px}.plain li+li{margin-top:10px}
+.code{position:relative}.code button{position:absolute;top:10px;right:10px;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font:600 14px system-ui;cursor:pointer}
+pre{overflow-x:auto;background:var(--code);color:var(--code-ink);border-radius:12px;padding:20px;font:14.5px/1.75 var(--mono)}
+.code pre{padding-top:58px}
+pre.out{background:var(--surface-2);color:var(--ink);margin-top:10px}
+code{font:.92em var(--mono);overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display:grid;gap:8px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,body::before{display:none}}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main" data-t="skip">Naar de inhoud</a>
+<nav aria-label="MapMe"><div class="wrap">
+  <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16V5M16 16l10-4M16 16l7 9M16 16l-7 9M16 16 6 12" stroke="#94a3c4" stroke-width="2"/><circle cx="16" cy="16" r="6" fill="var(--brand)"/><circle cx="16" cy="5" r="3.5" fill="#2563eb"/><circle cx="26" cy="12" r="3.5" fill="#6b7280"/><circle cx="23" cy="25" r="3.5" fill="#dc2626"/><circle cx="9" cy="25" r="3.5" fill="#d97706"/><circle cx="6" cy="12" r="3.5" fill="#15803d"/></svg>MapMe</a>
+  <div class="links" id="links">
+    <a href="#problem" data-t="n1">Probleem</a><a href="#see" data-t="n2">Wat u ziet</a><a href="#proof" data-t="n3">Metingen</a><a href="#uses" data-t="n4">Voor wie</a><a href="#privacy" data-t="n5">Privacy</a><a href="#dev" data-t="n6">Ontwikkelaars</a><a href="#ai" data-t="n7">Voor AI</a>
+  </div>
+  <details class="menu" id="menu"><summary>Menu</summary><div></div></details>
+  <div class="lang" id="lang"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="nl" aria-label="Nederlands">NL</button><button type="button" data-l="fr" aria-label="Français">FR</button></div>
+</div></nav>
+
+<main id="main">
+<header class="wrap hero">
+  <div>
+    <span class="state" data-t="state">Versie 0.1.0, in test</span>
+    <h1 data-t="h1">Zie hoe een AI&#8209;model tot zijn antwoord komt</h1>
+    <p class="lead" data-t="lead">MapMe is een programma voor wie AI-antwoorden moet nakijken. Het tekent de redenering van een model als een diagram en rekent de berekeningen na. U klikt op een stap en ziet wat er gebeurde.</p>
+    <div class="cta"><a class="btn primary" href="demo.html" data-t="cta1">Open de demo</a><a href="#dev" data-t="cta2">Voor ontwikkelaars</a></div>
+    <p class="small" data-t="credit">De demo toont tien vooraf berekende redeneringen. MapMe werkt met modellen die u zelf kunt draaien, zoals Qwen3 en DeepSeek-R1.</p>
+  </div>
+  <div class="map">
+    <svg id="map" viewBox="0 0 480 440" role="group"></svg>
+    <div class="info">
+      <header><h2 id="it"></h2><button type="button" id="prev">←</button><button type="button" id="next">→</button></header>
+      <div aria-live="polite"><p id="ix"></p><p class="flag" id="if"></p></div>
+    </div>
+    <p class="small" style="margin-top:12px" data-t="mapnote">Een zelfgemaakt voorbeeld. Het model verbetert zijn rekenfout in stap 5, maar antwoordt toch met het foute bedrag.</p>
+  </div>
+</header>
+
+<section id="problem"><div class="wrap split">
+  <div>
+    <h2 data-t="p0">Het probleem</h2>
+    <p data-t="p1">Sommige AI-modellen schrijven eerst een redenering en dan pas hun antwoord. Voor een kassabon met twee regels schreef Qwen3 1.7B 4.141 tekens. Bijna niemand leest dat na.</p>
+    <p data-t="p2">Zo blijft een fout staan. DeepSeek-R1 1.5B kreeg dezelfde kassabon. In zijn redenering kwam het juiste bedrag uit, in zijn antwoord stond een ander.</p>
+    <p data-t="p3">MapMe gaf daar twee signalen: het antwoord wijkt af van de redenering, en de optelling klopt niet. Deze run staat in de demo.</p>
+  </div>
+  <dl class="sum">
+    <div><dt data-t="p4">Redenering</dt><dd data-n>€ 25,374</dd></div>
+    <div class="bad"><dt data-t="p5">Antwoord</dt><dd data-n>€ 25,424</dd></div>
+    <div class="bad"><dt data-t="p6">De fout, met 7,95 als juiste uitkomst</dt><dd data-n>7,50 + 0,45 = 8,00</dd></div>
+  </dl>
+</div></section>
+
+<section id="see"><div class="wrap">
+  <h2 data-t="s0">Wat u ziet</h2>
+  <p class="sub" data-t="s1">Links staan het antwoord en de signalen. In het midden staat het diagram, met de vraag in het hart. Rechts leest u de stap die u aanklikt.</p>
+  <img class="shot" id="work" src="img/work-nl.webp" width="1920" height="1336" alt="">
+  <p data-t="s2">Elke stap krijgt een kleur volgens zijn type:</p>
+  <ul class="types" id="types"></ul>
+  <div class="cols">
+    <p data-t="s3">Een signaal verschijnt bij een foute berekening, een antwoord dat afwijkt van de conclusie, een herziene conclusie, herhaling, een open twijfel of een ontbrekend antwoord. Vaste regels bepalen dat. Zonder signaal kan er nog altijd iets fout zijn.</p>
+    <p data-t="s4">U kunt notities toevoegen, twee modellen vergelijken en dezelfde vraag tot vijf keer stellen. Bewaren kan als PDF, Markdown, CSV, GraphML of JSON.</p>
+  </div>
+</div></section>
+
+<section id="proof"><div class="wrap">
+  <h2 data-t="m0">Wat er vandaag werkt</h2>
+  <p class="sub" data-t="m1">Gemeten op 22 december 2026 op vier echte runs van Qwen3 1.7B en DeepSeek-R1 1.5B. Dat is een kleine steekproef.</p>
+  <dl class="rows">
+    <div><dt data-t="m2">70 van 74</dt><dd data-t="m3">fouten gevonden. We veranderden telkens één cijfer in een juiste uitkomst en keken of MapMe het merkte.</dd></div>
+    <div><dt data-t="m4">0 van 4</dt><dd data-t="m5">runs met een vals alarm. Alle berekeningen in deze runs zijn met de hand nagekeken en juist.</dd></div>
+    <div><dt data-n>3,3 ms</dt><dd data-t="m6">om één run in te lezen en na te rekenen, zonder de tijd van het model zelf. Dit is de mediaan van 50 rondes op een server met 4 processorkernen.</dd></div>
+  </dl>
+  <p data-t="m7">MapMe rekent alleen na wat met een gelijkheidsteken geschreven is. Een berekening in woorden slaat het over. <a href="data/results.json">Alle metingen en de methode</a></p>
+</div></section>
+
+<section id="inside"><div class="wrap split">
+  <img class="shot" src="img/inside.webp" width="1320" height="1252" alt="" id="insideimg" loading="lazy">
+  <div>
+    <h2 data-t="i0">In het model kijken</h2>
+    <p data-t="i1">Wat een model opschrijft, hoeft niet te kloppen met wat het vanbinnen doet. Daarom toont MapMe ook een attributiegraaf. Die laat zien welke interne onderdelen meetelden voor het volgende woord.</p>
+    <p data-t="i2">Hier kreeg Qwen3 0.6B de tekst “The capital of Belgium is”. Het gaf 91% kans aan “Brussels”.</p>
+    <p data-t="i3">Deze methode benadert het model en verklaart niet alles. In dit voorbeeld blijft 33% onverklaard, en dat staat ook in het scherm. De graaf wordt berekend met circuit-tracer, een bestaand open-sourcepakket.</p>
+  </div>
+</div></section>
+
+<section id="uses"><div class="wrap">
+  <h2 data-t="u0">Voor wie</h2>
+  <dl class="rows text">
+    <div><dt data-t="u1">Boekhouders</dt><dd data-t="u2">Nakijken welk btw-tarief en welke berekening een model gebruikte, voor het bedrag in een dossier komt. De demo heeft een voorbeeld over een supermarkt en een over een levering binnen de EU.</dd></div>
+    <div><dt data-t="u3">Wie een model kiest</dt><dd data-t="u4">Twee modellen dezelfde vraag geven en de redeneringen naast elkaar leggen.</dd></div>
+    <div><dt data-t="u5">Onderzoekers en lesgevers</dt><dd data-t="u6">Tonen waar een model van gedachte verandert, en de graaf meenemen naar eigen software.</dd></div>
+    <div><dt data-t="u7">Ontwikkelaars</dt><dd data-t="u8">Een map vol redeneringen in één keer controleren vanuit een script.</dd></div>
+  </dl>
+</div></section>
+
+<section id="other"><div class="wrap">
+  <h2 data-t="o0">Verschil met andere tools</h2>
+  <dl class="rows text">
+    <div><dt>ReasonGraph</dt><dd data-t="o1">Tekent ook redeneringen. Het haalt ze op bij online aanbieders zoals OpenAI, Anthropic en Google. Het artikel erover vermeldt geen automatische controle van berekeningen. <a href="https://arxiv.org/abs/2503.03979v1">Artikel van ReasonGraph</a></dd></div>
+    <div><dt>Neuronpedia</dt><dd data-t="o2">Maakt en bewaart attributiegrafen online. Het toont het binnenste van een model en niet de stappen van een geschreven redenering. <a href="https://www.neuronpedia.org/blog/circuit-tracer">Uitleg van Neuronpedia</a></dd></div>
+    <div><dt>MapMe</dt><dd data-t="o3">Toont beide, rekent na en draait op uw eigen computer.</dd></div>
+  </dl>
+</div></section>
+
+<section id="privacy"><div class="wrap split top">
+  <div>
+    <h2 data-t="v0">Uw gegevens</h2>
+    <p data-t="v1">Het model en MapMe draaien op uw computer. Een server buiten uw computer werkt pas nadat u toestemming geeft, en krijgt dan een label.</p>
+    <p data-t="v2">U ziet samenvattingen. De volledige redeneertekst verschijnt pas als u ze opvraagt, en gaat alleen mee in een export als u dat aanvinkt.</p>
+    <p data-t="v3">Verwerkt u persoonsgegevens, dan geldt de AVG ook als alles lokaal draait.</p>
+  </div>
+  <div id="open">
+    <h2 data-t="l0">Wat nog niet af is</h2>
+    <ul class="plain" data-t="l1"><li>Er is nog geen installatiebestand om te downloaden. Wie met code werkt, kan MapMe al starten.</li><li>Het is nog niet getest met gebruikers. De volgende stap is een test met vijf vragen waarin de testpersoon de fout moet vinden.</li><li>Hoeveel tijd MapMe bespaart, is nog niet gemeten.</li><li>MapMe leest het formaat van gpt-oss, maar een run met het echte model moet nog gebeuren.</li><li>De app bestaat in het Nederlands en het Engels, nog niet in het Frans.</li></ul>
+  </div>
+</div></section>
+
+<section id="dev"><div class="wrap">
+  <h2 data-t="d0">Voor ontwikkelaars</h2>
+  <p class="sub" data-t="d1">Geef MapMe een bestand met uitvoer van een model. U krijgt de signalen terug. U hebt git en uv nodig.</p>
+  <div class="code"><button type="button" id="copy"></button><pre tabindex="0" id="cmd">git clone https://github.com/stijnmollemans/mapme &amp;&amp; cd mapme
+echo '&lt;think&gt;De btw is 14,40 × 0,21 = 3,24 euro.&lt;/think&gt;De btw is 3,24 euro.' > btw.txt
+uv run mapme analyse btw.txt</pre></div>
+  <pre tabindex="0" class="out">btw.txt: 1 stappen, 1 signalen
+  stap 1: Berekening klopt niet: 14,40 × 0,21 = 3,24 (verwacht 3,024)</pre>
+  <div class="cols" style="margin-top:24px">
+    <p data-t="d2">MapMe is geschreven in Python en TypeScript. Modellen draaien via Ollama, of via een server met de API van OpenAI, zoals vLLM, llama.cpp of LM Studio. <a href="https://github.com/stijnmollemans/mapme">Code</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/tests">tests</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/docs/sdlc">documentatie</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/LICENSE">licentie GPL-3.0</a></p>
+    <p data-t="d3">Met <code>--fail-on-signals</code> stopt het commando met code 3 zodra er een signaal is. <code>--format csv</code> of <code>json</code> geeft een lijst voor andere programma's.</p>
+  </div>
+</div></section>
+
+<section id="ai"><div class="wrap">
+  <h2 data-t="a0">Voor AI</h2>
+  <p class="sub" data-t="a1">Deze bestanden kan een AI-model rechtstreeks lezen. Ze zijn in het Engels.</p>
+  <dl class="rows text">
+    <div><dt><a href="llms.txt">llms.txt</a></dt><dd data-t="a2">Wat MapMe is, wat het kan en wat het niet kan.</dd></div>
+    <div><dt><a href="data/trace.schema.json">trace.schema.json</a></dt><dd data-t="a3">Het formaat van een redenering in MapMe.</dd></div>
+    <div><dt><a href="data/errors.json">errors.json</a></dt><dd data-t="a4">Foutcodes, en wat u dan doet.</dd></div>
+    <div><dt><a href="data/results.json">results.json</a></dt><dd data-t="a5">De metingen van deze pagina, met de methode.</dd></div>
+  </dl>
+</div></section>
+</main>
+
+<footer><div class="wrap small">
+  <p data-t="f1">Bedacht door Stijn Mollemans en gebouwd met hulp van AI.</p>
+  <p><a href="https://github.com/stijnmollemans/mapme/issues" data-t="f3">Een fout gevonden? Meld ze op GitHub</a></p>
+  <p><a href="https://stijnmollemans.github.io/axl/" data-t="f2">AXL, een ander project van Stijn</a></p>
+</div></footer>
+<script src="text.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

@@ -27,5 +27,11 @@ Nooit standaard tonen of exporteren. Alleen achter een expliciete opt-in (`inclu
 - Privacy: modelinvoer en -uitvoer kunnen persoonsgegevens bevatten (GDPR). Standaard lokaal verwerken,
   niets naar externe diensten sturen zonder expliciete keuze van de gebruiker.
 
+## Website (`site/`)
+- Lees `docs/site-instructies.md` van de product owner vóór elke wijziging aan de site. Aanspreekvorm: "u".
+- Verandert het product, pas dan in dezelfde PR de site aan, in drie talen, samen met `llms.txt` en `site/data/`.
+- Cijfers alleen uit `uv run python scripts/site_data.py`. Demo: `uv run python scripts/build_demo.py site/demo.html`.
+- Na een merge naar `main` zet de workflow "Site" de site en de demo op GitHub Pages.
+
 ## Veelgemaakte fouten
 (nog leeg)

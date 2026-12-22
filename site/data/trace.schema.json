@@ -1,0 +1,615 @@
+{
+  "$defs": {
+    "Annotation": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "enum": [
+                "error",
+                "crucial",
+                "doubtful"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "title": "Annotation",
+      "type": "object"
+    },
+    "AttributionGraph": {
+      "additionalProperties": true,
+      "properties": {
+        "metadata": {
+          "$ref": "#/$defs/GraphMetadata"
+        },
+        "qParams": {
+          "$ref": "#/$defs/QParams"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/GraphNode"
+          },
+          "maxItems": 50000,
+          "title": "Nodes",
+          "type": "array"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/GraphLink"
+          },
+          "maxItems": 500000,
+          "title": "Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "metadata",
+        "nodes",
+        "links"
+      ],
+      "title": "AttributionGraph",
+      "type": "object"
+    },
+    "AttributionTarget": {
+      "additionalProperties": false,
+      "description": "What a graph explains (G3): a token at a context position, optionally a step's last token.",
+      "properties": {
+        "token": {
+          "title": "Token",
+          "type": "string"
+        },
+        "position": {
+          "minimum": 0,
+          "title": "Position",
+          "type": "integer"
+        },
+        "step_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reasoning step whose last token is the target",
+          "title": "Step Id"
+        }
+      },
+      "required": [
+        "token",
+        "position"
+      ],
+      "title": "AttributionTarget",
+      "type": "object"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/EdgeType"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "type"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "EdgeType": {
+      "enum": [
+        "follows_from",
+        "corrects",
+        "rejects",
+        "alternative_to",
+        "refers_to"
+      ],
+      "title": "EdgeType",
+      "type": "string"
+    },
+    "GraphLink": {
+      "additionalProperties": true,
+      "properties": {
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "weight": {
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "weight"
+      ],
+      "title": "GraphLink",
+      "type": "object"
+    },
+    "GraphMetadata": {
+      "additionalProperties": true,
+      "properties": {
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "scan": {
+          "title": "Scan",
+          "type": "string"
+        },
+        "transcoder_list": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Transcoder List",
+          "type": "array"
+        },
+        "prompt_tokens": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Prompt Tokens",
+          "type": "array"
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string"
+        },
+        "node_threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Node Threshold"
+        },
+        "schema_version": {
+          "anyOf": [
+            {
+              "const": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1,
+          "title": "Schema Version"
+        }
+      },
+      "required": [
+        "slug",
+        "scan",
+        "prompt_tokens",
+        "prompt"
+      ],
+      "title": "GraphMetadata",
+      "type": "object"
+    },
+    "GraphNode": {
+      "additionalProperties": true,
+      "properties": {
+        "node_id": {
+          "title": "Node Id",
+          "type": "string"
+        },
+        "feature": {
+          "title": "Feature",
+          "type": "integer"
+        },
+        "layer": {
+          "title": "Layer",
+          "type": "string"
+        },
+        "ctx_idx": {
+          "minimum": 0,
+          "title": "Ctx Idx",
+          "type": "integer"
+        },
+        "feature_type": {
+          "enum": [
+            "cross layer transcoder",
+            "mlp reconstruction error",
+            "embedding",
+            "logit"
+          ],
+          "title": "Feature Type",
+          "type": "string"
+        },
+        "token_prob": {
+          "default": 0.0,
+          "title": "Token Prob",
+          "type": "number"
+        },
+        "is_target_logit": {
+          "default": false,
+          "title": "Is Target Logit",
+          "type": "boolean"
+        },
+        "run_idx": {
+          "default": 0,
+          "title": "Run Idx",
+          "type": "integer"
+        },
+        "reverse_ctx_idx": {
+          "default": 0,
+          "title": "Reverse Ctx Idx",
+          "type": "integer"
+        },
+        "jsNodeId": {
+          "title": "Jsnodeid",
+          "type": "string"
+        },
+        "clerp": {
+          "default": "",
+          "title": "Clerp",
+          "type": "string"
+        },
+        "influence": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Influence"
+        },
+        "activation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Activation"
+        }
+      },
+      "required": [
+        "node_id",
+        "feature",
+        "layer",
+        "ctx_idx",
+        "feature_type",
+        "jsNodeId"
+      ],
+      "title": "GraphNode",
+      "type": "object"
+    },
+    "InternalGraph": {
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/AttributionTarget"
+        },
+        "unexplained": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share of influence on error nodes (M5)",
+          "title": "Unexplained"
+        },
+        "graph": {
+          "$ref": "#/$defs/AttributionGraph"
+        }
+      },
+      "required": [
+        "target",
+        "graph"
+      ],
+      "title": "InternalGraph",
+      "type": "object"
+    },
+    "Internals": {
+      "additionalProperties": false,
+      "properties": {
+        "graphs": {
+          "items": {
+            "$ref": "#/$defs/InternalGraph"
+          },
+          "title": "Graphs",
+          "type": "array"
+        },
+        "step_influence": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/StepShare"
+            },
+            "type": "array"
+          },
+          "description": "Per step id: internal influence of earlier steps (G5)",
+          "title": "Step Influence",
+          "type": "object"
+        }
+      },
+      "title": "Internals",
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/NodeType"
+        },
+        "span": {
+          "description": "Character offsets [start, end) in Trace.thinking",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Span",
+          "type": "array"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "summary_source": {
+          "default": "heuristic",
+          "enum": [
+            "heuristic",
+            "model"
+          ],
+          "title": "Summary Source",
+          "type": "string"
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens"
+        },
+        "annotations": {
+          "items": {
+            "$ref": "#/$defs/Annotation"
+          },
+          "title": "Annotations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "span",
+        "summary"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "NodeType": {
+      "enum": [
+        "rephrase",
+        "assumption",
+        "derivation",
+        "check",
+        "correction",
+        "tangent",
+        "conclusion"
+      ],
+      "title": "NodeType",
+      "type": "string"
+    },
+    "QParams": {
+      "additionalProperties": true,
+      "properties": {
+        "pinnedIds": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Pinnedids",
+          "type": "array"
+        },
+        "supernodes": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Supernodes",
+          "type": "array"
+        },
+        "linkType": {
+          "default": "both",
+          "title": "Linktype",
+          "type": "string"
+        },
+        "clickedId": {
+          "default": "",
+          "title": "Clickedid",
+          "type": "string"
+        },
+        "sg_pos": {
+          "default": "",
+          "title": "Sg Pos",
+          "type": "string"
+        }
+      },
+      "title": "QParams",
+      "type": "object"
+    },
+    "StepShare": {
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "title": "Step",
+          "type": "string"
+        },
+        "share": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Share",
+          "type": "number"
+        }
+      },
+      "required": [
+        "step",
+        "share"
+      ],
+      "title": "StepShare",
+      "type": "object"
+    },
+    "TraceMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "adapter": {
+          "title": "Adapter",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "disclaimer": {
+          "default": "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne proces. / The reasoning text is model output, not a proven account of the model's internal process.",
+          "title": "Disclaimer",
+          "type": "string"
+        },
+        "remote": {
+          "default": false,
+          "description": "True if inference ran on a non-local server (N1)",
+          "title": "Remote",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "model",
+        "adapter"
+      ],
+      "title": "TraceMeta",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "default": "mapme.trace/1",
+      "enum": [
+        "mapme.trace/1",
+        "mapme.trace/2"
+      ],
+      "title": "Schema",
+      "type": "string"
+    },
+    "meta": {
+      "$ref": "#/$defs/TraceMeta"
+    },
+    "prompt": {
+      "title": "Prompt",
+      "type": "string"
+    },
+    "thinking": {
+      "title": "Thinking",
+      "type": "string"
+    },
+    "answer": {
+      "title": "Answer",
+      "type": "string"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/Edge"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "internals": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Internals"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "meta",
+    "prompt",
+    "thinking",
+    "answer"
+  ],
+  "title": "Trace",
+  "type": "object"
+}
