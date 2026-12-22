@@ -14,6 +14,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { connect } from "node:net";
+import { fileURLToPath } from "node:url";
 
 const app = resolve(process.argv[2] ?? "");
 const offline = process.argv.includes("--offline");
@@ -104,8 +105,9 @@ async function hookDriver() {
     await run(`${el(x)} el.focus(); window.smokeKey = false;
       addEventListener("keydown", () => { window.smokeKey = true; }, { once: true, capture: true });
       return true`);
-    spawnSync("powershell", ["-NoProfile", "-Command", `$w = New-Object -ComObject WScript.Shell;
-      if ($w.AppActivate(${child.pid})) { Start-Sleep -Milliseconds 300; $w.SendKeys('{ENTER}') }`]);
+    spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+      fileURLToPath(new URL("press-enter.ps1", import.meta.url)), String(child.pid)],
+      { stdio: "inherit" });
     await sleep(300);
     if (!(await run("return window.smokeKey"))) throw new Error("the key did not reach the app");
     return true;

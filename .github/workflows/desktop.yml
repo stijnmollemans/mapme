@@ -162,11 +162,17 @@ jobs:
           $setup = Get-ChildItem installers -Recurse -Filter *-setup.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList '/S' -Wait
           Use (Join-Path $env:LOCALAPPDATA 'MapMe')
+          # The uninstaller goes on in the background, and the MSI would reuse its folder.
           Start-Process (Join-Path $env:LOCALAPPDATA 'MapMe\uninstall.exe') -ArgumentList '/S' -Wait
+          for ($i = 0; $i -lt 30 -and (Test-Path (Join-Path $env:LOCALAPPDATA 'MapMe')); $i++) { Start-Sleep 1 }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'MapMe')) { Write-Host 'FAIL the uninstaller leaves files'; exit 1 }
           $msi = Get-ChildItem installers -Recurse -Filter *.msi | Select-Object -First 1
           $p = Start-Process msiexec -ArgumentList '/i', "`"$($msi.FullName)`"", '/qn' -Wait -PassThru
           if ($p.ExitCode) { Write-Host "msiexec: $($p.ExitCode)"; exit 1 }
-          Use (Join-Path $env:ProgramFiles 'MapMe')
+          $dir = @($env:ProgramFiles, $env:LOCALAPPDATA) | ForEach-Object { Join-Path $_ 'MapMe' } |
+            Where-Object { Test-Path (Join-Path $_ 'mapme-desktop.exe') } | Select-Object -First 1
+          if (-not $dir) { Write-Host 'FAIL the MSI installs nothing'; exit 1 }
+          Use $dir
       - name: Install and use the app without internet (Linux)
         if: runner.os == 'Linux'
         run: |
