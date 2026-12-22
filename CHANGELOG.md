@@ -17,6 +17,8 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Samenvattingen kapten woorden af die op een marker lijken ("Some" werd "Me").
 - Tussenstappen zoals "So far…" en "Dus eerst…" kregen het type Conclusie.
 - `mapme convert` leest nu ook MapMe-exports en UTF-16-bestanden van Windows PowerShell.
+- Samenvattingen slaan nietszeggende openingszinnen over ("Let's see.").
+- Lange traces passen nu volledig in de graaf; de buitenste stappen vielen buiten beeld.
 - De stapinvloed staat nu ook in Markdown- en PDF-rapporten.
 
 ## [0.1.0] - 2026-12-21
