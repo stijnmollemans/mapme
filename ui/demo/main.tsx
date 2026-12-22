@@ -62,6 +62,8 @@ function Demo() {
       <div style={{ background: "#fff7e0", borderBottom: "1px solid #e5c46b", padding: "8px 16px", fontSize: 14 }}>
         <strong>Demo van MapMe, stand {DATA.built}.</strong> Vooraf berekend door de echte kern; er draait
         hier geen model. Eigen tekst inlezen kan alleen in de lokale app.
+        <details>
+        <summary>Kies een ander voorbeeld</summary>
         <div style={row}>
           <span>Voorbeelden:</span>
           {DATA.samples.map((s, i) => (
@@ -74,6 +76,7 @@ function Demo() {
             <button type="button" key={g.label} onClick={() => openGraph(i)}>{g.label}</button>
           ))}
         </div>
+        </details>
       </div>
       <App initialLang="nl" />
       <dialog ref={dialog} style={{ width: "min(900px, 95vw)", maxHeight: "85vh" }}>
