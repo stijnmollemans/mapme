@@ -25,8 +25,13 @@ jobs:
   sc1:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [transformerlens, nnsight]
     env:
       MAPME_PO_SIM: sc1
+      MAPME_PO_BACKEND: ${{ matrix.backend }}
     steps: &heavy
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

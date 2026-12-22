@@ -81,8 +81,24 @@ def emit(kind: str, **data: object) -> None:
 # --- SC1: run time of one attribution graph ------------------------------------------------
 
 
+@pytest.fixture
+def backend(monkeypatch):
+    """Experiment: load through another circuit-tracer backend (MAPME_PO_BACKEND)."""
+    name = os.environ.get("MAPME_PO_BACKEND", "transformerlens")
+    if name != "transformerlens":
+        import circuit_tracer
+
+        original = circuit_tracer.ReplacementModel.from_pretrained
+
+        def from_pretrained(*args, **kwargs):
+            return original(*args, backend=name, **kwargs)
+
+        monkeypatch.setattr(circuit_tracer.ReplacementModel, "from_pretrained", from_pretrained)
+    return name
+
+
 @pytest.mark.skipif(SIM != "sc1", reason="PO simulation workflow only")
-def test_sc1_runtime():
+def test_sc1_runtime(backend):
     stages: list[tuple[str, float]] = []
     start = time.monotonic()
     item = attribution.compute(
@@ -97,6 +113,7 @@ def test_sc1_runtime():
     second = round(time.monotonic() - start, 1)
     emit(
         "sc1",
+        backend=backend,
         first_run_s=first,
         second_run_s=second,
         stages=stages,
