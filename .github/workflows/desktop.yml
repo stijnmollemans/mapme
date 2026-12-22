@@ -71,8 +71,13 @@ jobs:
       - name: Smoke test (macOS)
         if: runner.os == 'macOS'
         run: |
-          (cd desktop && npx tauri build --no-bundle --target ${{ matrix.target }} --features smoke-test)
-          node desktop/smoke/smoke.mjs desktop/src-tauri/target/${{ matrix.target }}/release/mapme-desktop
+          # The real installer: complete, with a seal that is right (or macOS calls it "damaged").
+          bundle=desktop/src-tauri/target/${{ matrix.target }}/release/bundle
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/dmg" "$bundle"/dmg/*.dmg
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/dmg/MapMe.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          (cd desktop && npx tauri build --bundles app --target ${{ matrix.target }} --features smoke-test)
+          node desktop/smoke/smoke.mjs "$bundle/macos/MapMe.app/Contents/MacOS/mapme-desktop"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: runner.os == 'macOS' && !cancelled()
         with:
@@ -110,17 +115,26 @@ jobs:
         run: |
           npm ci --prefix ui
           if ($LASTEXITCODE) { exit 1 }
+          # The firewall leaves the runner itself online; traffic within the computer is not filtered.
+          Set-NetFirewallProfile -All -Enabled True
+          function Block($exe) {
+            New-NetFirewallRule -DisplayName "offline $exe" -Direction Outbound -Action Block -Program $exe | Out-Null
+          }
+          Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView" -Recurse -Filter msedgewebview2.exe |
+            ForEach-Object { Block $_.FullName }
+          function Use($dir) {
+            Get-ChildItem $dir -Filter *.exe | ForEach-Object { Write-Host $_.FullName; Block $_.FullName }
+            node desktop/smoke/smoke.mjs (Join-Path $dir 'mapme-desktop.exe') --offline
+            if ($LASTEXITCODE) { exit 1 }
+          }
           $setup = Get-ChildItem installers -Recurse -Filter *-setup.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList '/S' -Wait
-          $dir = Join-Path $env:LOCALAPPDATA 'MapMe'
-          Get-ChildItem $dir
-          # The firewall leaves the runner itself online; traffic within the computer is not filtered.
-          $webview = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView" -Recurse -Filter msedgewebview2.exe
-          foreach ($exe in @(Get-ChildItem $dir -Filter *.exe) + @($webview)) {
-            New-NetFirewallRule -DisplayName "offline $($exe.FullName)" -Direction Outbound -Action Block -Program $exe.FullName | Out-Null
-          }
-          Set-NetFirewallProfile -All -Enabled True
-          node desktop/smoke/smoke.mjs (Join-Path $dir 'mapme-desktop.exe') --offline
+          Use (Join-Path $env:LOCALAPPDATA 'MapMe')
+          Start-Process (Join-Path $env:LOCALAPPDATA 'MapMe\uninstall.exe') -ArgumentList '/S' -Wait
+          $msi = Get-ChildItem installers -Recurse -Filter *.msi | Select-Object -First 1
+          $p = Start-Process msiexec -ArgumentList '/i', "`"$($msi.FullName)`"", '/qn' -Wait -PassThru
+          if ($p.ExitCode) { Write-Host "msiexec: $($p.ExitCode)"; exit 1 }
+          Use (Join-Path $env:ProgramFiles 'MapMe')
       - name: Install and use the app without internet (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -129,10 +143,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin" "$HOME/Downloads"
           printf '#!/bin/sh\necho "$@" >> "$SMOKE_BROWSER_LOG"\n' > "$RUNNER_TEMP/bin/xdg-open"
           chmod +x "$RUNNER_TEMP/bin/xdg-open"
+          appimage=$(find "$PWD/installers" -name '*.AppImage')
+          chmod +x "$appimage"
           # A network namespace with only the loopback interface: no internet at all.
-          sudo unshare -n sh -c "ip link set lo up && exec sudo -u $USER env \
-            PATH='$RUNNER_TEMP/bin:$PATH' HOME='$HOME' SMOKE_BROWSER_LOG='$RUNNER_TEMP/browser.log' \
-            xvfb-run -a '$(command -v node)' desktop/smoke/smoke.mjs /usr/bin/mapme-desktop --offline"
+          for app in /usr/bin/mapme-desktop "$appimage"; do
+            echo "== $app"
+            sudo unshare -n sh -c "ip link set lo up && exec sudo -u $USER env \
+              PATH='$RUNNER_TEMP/bin:$PATH' HOME='$HOME' SMOKE_BROWSER_LOG='$RUNNER_TEMP/browser.log' \
+              APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a '$(command -v node)' desktop/smoke/smoke.mjs '$app' --offline"
+            rm -f "$RUNNER_TEMP/browser.log"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: "!cancelled()"
         with:

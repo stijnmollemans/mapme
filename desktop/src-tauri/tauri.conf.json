@@ -25,6 +25,10 @@
     ],
     "license": "GPL-3.0-or-later",
     "shortDescription": "De gedachtengang van open-weight AI-modellen, doorklikbaar",
-    "category": "DeveloperTool"
+    "category": "DeveloperTool",
+    "macOS": {
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    }
   }
 }

@@ -13,18 +13,9 @@ process.on("exit", () => server.kill());
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const failed = [];
-/** Do something and return all that NVDA says until it has been silent for a moment. */
+/** Do something and return all that NVDA says until it falls silent. */
 async function hear(what, action) {
-  await nvda.clearSpokenPhraseLog();
-  await action();
-  let log = [];
-  for (let quiet = 0; quiet < 3; ) {
-    await sleep(400);
-    const now = await nvda.spokenPhraseLog();
-    quiet = now.length === log.length ? quiet + 1 : 0;
-    log = now;
-  }
-  const said = log.join(" | ");
+  const said = (await nvda.capture(action)).spokenPhrase;
   console.log(`\n# ${what}\n  ${said || "(nothing)"}`);
   return said;
 }

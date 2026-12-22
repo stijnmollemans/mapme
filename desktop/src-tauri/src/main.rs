@@ -55,9 +55,8 @@ fn start_core(port: u16) -> Result<Child, Box<dyn std::error::Error>> {
     Ok(command.spawn()?)
 }
 
-/// macOS drops a download without a handler, and neither macOS nor Linux shows the user where the
-/// file went. The interface shows the message (ui/src/components/SavedNotice.tsx). WebView2 on
-/// Windows has its own list of downloads.
+/// macOS and Linux save an export without telling the user where. The interface shows the message
+/// (ui/src/components/SavedNotice.tsx). WebView2 on Windows has its own list of downloads.
 #[cfg(not(windows))]
 fn tell_where_exports_go<'a, R: tauri::Runtime, M: Manager<R>>(
     window: WebviewWindowBuilder<'a, R, M>,
