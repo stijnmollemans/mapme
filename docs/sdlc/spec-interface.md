@@ -19,7 +19,7 @@ Status: IN UITVOERING op opdracht van de PO (2026-12-22: "herwerk de interface, 
 | U2 | De **vraag** is de titel van de analyse, met het model en het aantal stappen eronder. |
 | U3 | De invoer klapt dicht zodra een analyse open is. **Nieuwe analyse** opent ze weer. Bij meerdere runs blijft ze open tot de laatste run klaar is, zodat stoppen mogelijk blijft. |
 | U4 | Het startscherm toont alleen de vraag en het model. Server, bron, redeneren en aantal keer staan onder **Meer opties**. Een waarschuwing over een externe server staat altijd in beeld (N1). |
-| U5 | **Voorbeeld bekijken** opent een ingebouwde kassabon met een rekenfout, zonder model. |
+| U5 | **Voorbeeld bekijken** opent een ingebouwd voorbeeld met een rekenfout (sinds spec-export.md: de kost van API-aanroepen), zonder model. |
 | U6 | De **legenda** toont elk aanwezig staptype met kleur, naam en aantal. Een klik filtert op dat type. |
 | U7 | Knoppen voor **inzoomen, uitzoomen en passend maken**; **vorige en volgende stap** in het detailpaneel. |
 | U8 | De exports staan in één menu, samen met de keuze om ruwe tekst mee te nemen en de waarschuwing daarbij. |

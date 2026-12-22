@@ -1,9 +1,9 @@
 {
   "traces": [
     {
-      "label": "Kassabon met rekenfout (voorbeeld)",
-      "prompt": "Wat is het totaal van deze kassabon, met 6% en 21% btw?",
-      "text": "<think>\nDe gebruiker vraagt het totaal van een kassabon met 6% en 21% btw.\n\nEerst de voeding: 3 × 2,50 = 7,50 euro. De btw daarop is 7,50 × 0,06 = 0,45 euro.\n\nDan de frisdrank: 12 × 1,20 = 14,40 euro. De btw is 14,40 * 0,21 = 3,24 euro.\n\nDus het totaal is 21,90 + 0,45 + 3,24 = 25,59 euro.\n\nWacht, ik moet de btw op frisdrank nakijken. 14,40 × 0,21 = 3,02 euro.\n\nDus het totaal is 21,90 + 0,45 + 3,02 = 25,37 euro.\n</think>\nHet totaal is 25,59 euro."
+      "label": "Kost van API-aanroepen, met rekenfout (voorbeeld)",
+      "prompt": "Wat kosten 40.000 API-aanroepen met elk 1.500 tokens invoer en 400 tokens uitvoer, aan 3 en 15 euro per miljoen tokens?",
+      "text": "<think>\nDe gebruiker vraagt wat 40.000 API-aanroepen kosten.\n\nEerst de invoer: 40.000 × 1.500 = 60.000.000 tokens, dus 60 × 3 = 180 euro.\n\nDan de uitvoer: 40.000 × 400 = 16.000.000 tokens, dus 16 × 15 = 250 euro.\n\nDus het totaal is 180 + 250 = 430 euro.\n\nWacht, ik moet de uitvoer nakijken. 16 × 15 = 240 euro.\n\nDus het totaal is 180 + 240 = 420 euro.\n</think>\nDe aanroepen kosten 430 euro."
     },
     {
       "label": "Echte run: Qwen3-1.7B, kassabon",

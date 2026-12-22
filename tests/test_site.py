@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from mapme import __version__
+from mapme.analysis import analysis_schema
 from mapme.trace import Trace
 
 SITE = Path(__file__).resolve().parents[1] / "site"
@@ -38,6 +39,11 @@ def test_numbers_on_the_page_are_the_measured_ones():
 def test_trace_schema_is_current():
     schema = json.loads((SITE / "data" / "trace.schema.json").read_text(encoding="utf-8"))
     assert schema == Trace.model_json_schema(by_alias=True)
+
+
+def test_analysis_schema_is_current():
+    text = (SITE / "data" / "analysis.schema.json").read_text(encoding="utf-8")
+    assert json.loads(text) == analysis_schema()
 
 
 def test_local_links_exist():

@@ -34,9 +34,10 @@ from pydantic import BaseModel, Field
 
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
+from mapme.analysis import analysis_schema, to_analysis
 from mapme.branch import Branch
 from mapme.consistency import compare_answers
-from mapme.export import to_csv_zip, to_graphml, to_json
+from mapme.export import Format, to_csv_zip, to_graphml, to_json
 from mapme.figures import trace_figures
 from mapme.internals import attribute as attribution
 from mapme.internals import labels, registry, step_influence
@@ -642,15 +643,23 @@ def create_app(
 
         return ClosingStream(events())
 
+    @app.get("/api/schema/analysis")
+    def schema() -> dict[str, Any]:
+        """JSON Schema of the analysis export, also available offline."""
+        return analysis_schema()
+
     @app.get("/api/traces/{trace_id}/export")
     def export(
         trace_id: str,
-        format: Literal["json", "csv", "graphml", "markdown", "pdf"],
+        format: Format,
         include_raw: bool = False,
     ) -> Response:
         trace = store.get(trace_id)
         name = f"mapme-{trace_id}"
-        if format == "json":
+        if format == "analysis":
+            body, media = to_analysis(trace, include_raw=include_raw), "application/json"
+            ext = "analysis.json"
+        elif format == "json":
             body, media, ext = to_json(trace, include_raw=include_raw), "application/json", "json"
         elif format == "graphml":
             body, media, ext = (

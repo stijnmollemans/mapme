@@ -1,4 +1,4 @@
-"""Write the data files of the website: measurements (results.json) and the trace schema.
+"""Write the data files of the website: measurements (results.json) and the schemas.
 
 Usage: uv run python scripts/site_data.py
 Uses the real model runs in tests/fixtures/live (every calculation in them was checked by hand and
@@ -17,6 +17,7 @@ from datetime import date
 from pathlib import Path
 
 from mapme import __version__
+from mapme.analysis import analysis_schema
 from mapme.load import load_trace, read_trace
 from mapme.signals import SignalKind, find_signals
 from mapme.trace import Trace
@@ -117,6 +118,7 @@ def main() -> None:
     }  # fmt: skip
     write("results.json", results)
     write("trace.schema.json", trace_schema())
+    write("analysis.schema.json", analysis_schema())
 
 
 if __name__ == "__main__":

@@ -2,7 +2,8 @@
 
 Every export carries the trace metadata (model, adapter, parameters, creation time, remote flag)
 and the disclaimer (N2). Raw reasoning text is only included with ``include_raw=True`` (N3).
-Markdown and PDF reports live in ``mapme.report``.
+Markdown and PDF reports live in ``mapme.report``, the export for code and AI models in
+``mapme.analysis``.
 """
 
 from __future__ import annotations
@@ -13,13 +14,15 @@ import json
 import re
 import zipfile
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 from xml.etree import ElementTree as ET
 
+from mapme.analysis import to_analysis
 from mapme.figures import trace_figures
 from mapme.trace import Trace
 
-Format = Literal["json", "csv", "graphml", "markdown", "pdf"]
+Format = Literal["analysis", "json", "csv", "graphml", "markdown", "pdf"]
+FORMATS: tuple[Format, ...] = get_args(Format)
 GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
 _NOT_XML = re.compile("[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r", "\n")
@@ -157,7 +160,9 @@ def to_csv_zip(trace: Trace, *, include_raw: bool = False) -> bytes:
 def export(trace: Trace, fmt: Format, path: str | Path, *, include_raw: bool = False) -> Path:
     """Write an export to ``path``. CSV is written as a .zip with meta/nodes/edges tables."""
     path = Path(path)
-    if fmt == "json":
+    if fmt == "analysis":
+        path.write_text(to_analysis(trace, include_raw=include_raw), encoding="utf-8")
+    elif fmt == "json":
         path.write_text(to_json(trace, include_raw=include_raw), encoding="utf-8")
     elif fmt == "graphml":
         path.write_text(to_graphml(trace, include_raw=include_raw), encoding="utf-8")

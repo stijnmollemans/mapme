@@ -33,7 +33,7 @@ def sample(client: TestClient, item: dict) -> dict:
     url = f"/api/traces/{view['id']}"
     exports = {}
     for raw in (0, 1):
-        for fmt in ("json", "graphml", "markdown"):
+        for fmt in ("analysis", "json", "graphml", "markdown"):
             query = f"{url}/export?format={fmt}&include_raw={bool(raw)}"
             exports[f"{fmt}:{raw}"] = client.get(query).text
         tables = to_csv(load_trace(item["text"], prompt=item["prompt"]), include_raw=bool(raw))

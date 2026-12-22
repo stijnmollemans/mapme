@@ -20,7 +20,7 @@ test("the example fits one screen: question, answer, signals, graph and step", a
   await page.getByRole("button", { name: "Voorbeeld bekijken" }).click();
 
   const parts = [
-    page.getByRole("heading", { name: /Wat is het totaal van deze kassabon/ }),
+    page.getByRole("heading", { name: /Wat kosten 40.000 API-aanroepen/ }),
     page.locator("#answer"),
     page.getByRole("region", { name: "Signalen" }),
     page.getByRole("img", { name: "Graaf" }),
