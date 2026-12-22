@@ -18,7 +18,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from mapme.net import Transport, check_url, http_transport, is_remote
+from mapme.net import Transport, check_cloud_model, check_url, http_transport, is_remote
 from mapme.parsers import parse_ollama, parse_openai
 from mapme.segment import build_trace
 from mapme.summarise import Summariser
@@ -131,6 +131,14 @@ class OllamaAdapter(_Base):
     base_url: str = "http://localhost:11434"
     think: Think = True
     name = "ollama"
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self._cloud = check_cloud_model(self.model, allow_remote=self.allow_remote)
+
+    @property
+    def remote(self) -> bool:
+        return self._cloud or super().remote
 
     def params(self) -> dict[str, Any]:
         return {"think": self.think}

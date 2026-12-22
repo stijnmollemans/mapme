@@ -21,6 +21,16 @@ def is_remote(url: str) -> bool:
     return urlparse(url).hostname not in LOCAL_HOSTS
 
 
+def check_cloud_model(model: str, *, allow_remote: bool) -> bool:
+    """True for a model that Ollama forwards to its own servers, even from localhost (N1)."""
+    cloud = model.strip().lower().endswith((":cloud", "-cloud"))
+    if cloud and not allow_remote:
+        raise RemoteNotAllowedError(
+            f"{model.strip()} draait op de servers van Ollama, niet op deze computer (N1)"
+        )
+    return cloud
+
+
 def check_url(url: str, *, allow_remote: bool) -> str:
     """Validate an inference URL. Non-local hosts need the user's explicit consent (N1)."""
     parsed = urlparse(url)

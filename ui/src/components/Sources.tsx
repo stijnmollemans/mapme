@@ -50,6 +50,9 @@ function withScheme(address: string): string {
   return a === "" || a.includes("://") ? a : `http://${a}`;
 }
 
+/** Ollama forwards cloud models to its own servers, also from localhost (N1). */
+const isCloud = (model: string) => /[:-]cloud$/i.test(model.trim());
+
 export function RunForm({ lang, onTrace, onError }: Props) {
   const t = translator(lang);
   const [adapter, setAdapter] = useState<RunParams["adapter"]>("ollama");
@@ -64,7 +67,7 @@ export function RunForm({ lang, onTrace, onError }: Props) {
   const abort = useRef<AbortController | null>(null);
 
   const server = withScheme(baseUrl);
-  const isRemote = (() => {
+  const isRemote = (adapter === "ollama" && isCloud(model)) || (() => {
     try {
       return server !== "" && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(server).hostname);
     } catch {
@@ -137,7 +140,10 @@ export function RunForm({ lang, onTrace, onError }: Props) {
       )}
       <label>
         {t("model")}
-        <input value={model} onChange={(e) => setModel(e.target.value)} required />
+        <input value={model} required onChange={(e) => {
+          setModel(e.target.value);
+          if (isCloud(e.target.value)) setAllowRemote(false); // consent is per cloud model (N1)
+        }} />
       </label>
       {adapter === "ollama" && (
         <label>
