@@ -24,9 +24,10 @@ jobs:
       - run: >-
           uv run mapme dataset tests/fixtures/live_dev tests/fixtures/live_errors
           --questions tests/fixtures/live_dev/questions.jsonl --output /tmp/round --include-raw
-      - run: >-
-          uv run --no-project --python 3.12 --torch-backend cpu --with trl==1.20.0 --with torch
-          python scripts/train_check.py /tmp/round
+      - run: |
+          uv venv -q --python 3.12 /tmp/trl
+          uv pip install -q --python /tmp/trl --torch-backend cpu trl==1.20.0 torch
+          /tmp/trl/bin/python scripts/train_check.py /tmp/round
   ollama:
     runs-on: ubuntu-latest
     timeout-minutes: 45
