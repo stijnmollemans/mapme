@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: "0 5 * * 1"
   push:
-    branches: [claude/project-thread-f1by24]
+    branches: [claude/project-thread-f1by24] # temporary
 
 permissions:
   contents: read
