@@ -5,5 +5,5 @@ import { defineConfig } from "vite";
 export default defineConfig({
   root: "demo",
   plugins: [react()],
-  build: { outDir: "../demo-dist", emptyOutDir: true, chunkSizeWarningLimit: 10_000 },
+  build: { outDir: "../demo-dist", emptyOutDir: true, assetsInlineLimit: 1_000_000, chunkSizeWarningLimit: 10_000 },
 });

@@ -24,6 +24,7 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ### Gewijzigd
 - **Nieuwe interface**: vraag, antwoord, signalen, diagram en gekozen stap staan samen op één scherm. De invoer klapt
   dicht zodra een analyse open is, en de exports staan in één menu.
+- Het logo staat als vaag watermerk achter de applicatie, de demo en het opstartscherm van de desktopapp.
 - Startscherm met een ingebouwd voorbeeld; technische instellingen staan onder "Meer opties".
 - Legenda die op staptype filtert, zoomknoppen, en vorige en volgende stap.
 - Een gekozen stap in een lange trace komt leesbaar dichtbij.
