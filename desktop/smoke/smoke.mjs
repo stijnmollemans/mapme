@@ -192,6 +192,12 @@ async function main() {
       failed.push(`export ${NAMES[i]}: ${e.message}`);
     }
   }
+  // WebView2 shows its own list of downloads; elsewhere the interface tells where the file is.
+  if (process.platform !== "win32") {
+    await until("message where the export is", async () =>
+      (await d.text('//div[@class="saved"]//p')).includes(".pdf"), 5)
+      .then(() => ok("the app tells where the export is"), (e) => failed.push(e.message));
+  }
   await d.screenshot(join(shots, `export-${process.platform}-${process.arch}.png`));
   await d.click(exportButton);
 

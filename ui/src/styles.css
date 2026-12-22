@@ -60,6 +60,10 @@ summary { cursor: pointer; font-weight: 600; }
 .warning-inline { color: var(--warn); font-size: .87rem; }
 .error { background: #fdecec; border: 1px solid #d65a5a; border-radius: 10px; padding: .6rem .6rem .6rem 1rem;
          margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.saved { background: #e9f7ee; border: 1px solid #3f8f5b; border-radius: 10px; padding: .6rem .6rem .6rem 1rem;
+         margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.saved p { overflow-wrap: anywhere; }
+.saved button { background: none; border-color: transparent; }
 .error button { background: none; border-color: transparent; }
 .badge { background: #92400e; color: #fff; padding: .05rem .5rem; border-radius: 99px; font-size: .8rem; }
 .tag { padding: 0 .4rem; border-radius: 5px; font-size: .8rem; border: 1px solid #6b7280; }
