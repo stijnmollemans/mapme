@@ -1,0 +1,64 @@
+name: PO simulation
+# Simulated product-owner tests for phase 2 (docs/sdlc/acceptance-report-fase2.md): SC1 run time
+# with Qwen3-1.7B, SC4 step influence on five questions, and Neuronpedia labels for Qwen3-4B.
+# Results are printed as "MAPME-SIM <json>" lines in the job logs. They do not replace the PO's
+# own tests on his computer. Heavy (about an hour of runner time per job): on request only.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model id for SC1"
+        default: qwen3-1.7b
+      sc4_model:
+        description: "Model id for SC4"
+        default: qwen3-0.6b
+permissions:
+  contents: read
+env:
+  MAPME_PO_MODEL: ${{ inputs.model || 'qwen3-1.7b' }}
+  HF_HUB_DISABLE_TELEMETRY: "1"
+jobs:
+  sc1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [transformerlens, nnsight]
+    env:
+      MAPME_PO_SIM: sc1
+      MAPME_PO_BACKEND: ${{ matrix.backend }}
+    steps: &heavy
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --locked
+      - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: uv pip install "circuit-tracer~=0.5.5"
+      - run: nproc && free -h && df -h .
+      # The test logs memory and stops itself before the runner runs out of memory.
+      - run: uv run --no-sync pytest -q -s tests/test_po_simulation.py
+      - if: always()
+        run: du -sh ~/.cache/huggingface/hub/* || true
+  sc4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [hoofdstad, btw_brood, eieren, correctie, eiffel_en]
+    env:
+      MAPME_PO_SIM: sc4
+      # 1.7B does not finish on a 4-core, 16 GB runner; 0.6B is the default local model.
+      MAPME_PO_MODEL: ${{ inputs.sc4_model || 'qwen3-0.6b' }}
+      MAPME_PO_CASE: ${{ matrix.case }}
+    steps: *heavy
+  labels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MAPME_PO_SIM: labels
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --locked
+      - run: uv run pytest -q -s tests/test_po_simulation.py

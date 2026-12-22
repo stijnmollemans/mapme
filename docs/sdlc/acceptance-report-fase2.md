@@ -1,6 +1,6 @@
 # Acceptatietestverslag MapMe fase 2 (attributiegrafen)
 
-**Status:** CONCEPT. Het geautomatiseerde deel is groen, inclusief echte runs met Qwen3-0.6B in CI. Drie onderdelen wachten op een test door de product owner (§4).
+**Status:** CONCEPT. Het geautomatiseerde deel is groen, inclusief echte runs met Qwen3-0.6B in CI. De drie PO-tests zijn op 2026-12-22 **gesimuleerd** op een CI-runner (§6); ze vervangen de test door de product owner niet (§4).
 **Datum:** 2026-12-21 · **Toetst:** `spec-fase2.md` §8 en de succescriteria van `intent-fase2.md` · **Plan:** `plan-fase2.md` stap 10
 
 ## 1. Samenvatting
@@ -9,8 +9,8 @@
 |---|---|---|
 | §8.1 G1, G4 en G8 met minstens 2 echte circuit-tracer-grafen, zonder torch | ✅ | 2 echte Qwen3-0.6B-grafen in `tests/fixtures/internals/real/`; `tests/test_internals_real_fixtures.py` en e2e `real-graph.spec.ts` (§2.2) |
 | §8.2 G2 en G5 met Qwen3-0.6B op CPU in CI | ✅ | Workflow **Internals** (§2.3) |
-| §8.2 Qwen3-1.7B volgens M2 op de pc van de PO | 🟡 Open | PO-test §4.1 |
-| §8.3 Succescriteria 1–5 uit `intent-fase2.md` | 🟡 Deels | SC2, SC3 en SC5 aangetoond; SC1 en SC4 zijn PO-tests (§3) |
+| §8.2 Qwen3-1.7B volgens M2 op de pc van de PO | 🔴 Gesimuleerd: past niet in 16 GB zonder GPU | §6.1; PO-test §4.1 blijft open |
+| §8.3 Succescriteria 1–5 uit `intent-fase2.md` | 🟡 Deels | SC2, SC3 en SC5 aangetoond; SC4 gesimuleerd 5/5 met 0.6B, SC1 gesimuleerd niet gehaald (§3, §6) |
 | §8.4 Een `.pt`-bestand wordt geweigerd | ✅ | `test_malicious_pickle_is_refused_and_never_executed` en e2e (§2.1) |
 
 ## 2. Geautomatiseerde tests
@@ -58,10 +58,10 @@ Uitkomst van de stapinvloed in CI: vraag 38%, stap 1 21%, stap 2 19%.
 
 | SC | Status | Toelichting |
 |---|---|---|
-| 1. Qwen3-1.7B, ≤ 64 tokens: < 5 min zonder GPU, < 1 min met GPU van 16 GB | 🟡 | Qwen3-0.6B haalt de norm ruim op een CI-runner (§2.3). 1.7B op een laptop is PO-test §4.1. |
+| 1. Qwen3-1.7B, ≤ 64 tokens: < 5 min zonder GPU, < 1 min met GPU van 16 GB | 🔴 gesimuleerd | Qwen3-0.6B haalt de norm ruim (§2.3). Qwen3-1.7B loopt op 16 GB zonder GPU uit het geheugen, met beide backends van circuit-tracer (§6.1). Met GPU niet getest. |
 | 2. Elders gemaakte JSON inlezen en tonen zonder model of GPU | ✅ | §2.2, en de live demo met voorbeeldgrafen |
 | 3. Model, transcoders, niet-verklaard deel en aangepaste disclaimer bij elke graaf | ✅ | UI, GraphML, CSV, Markdown en PDF (tests in `test_internals_export.py`) |
-| 4. Voor minstens 3 van 5 testvragen een zinvolle koppeling stap ↔ features | 🟡 | De techniek werkt (§2.3). Het oordeel "zinvol" is een gebruikerstest, PO-test §4.2. |
+| 4. Voor minstens 3 van 5 testvragen een zinvolle koppeling stap ↔ features | 🟢 gesimuleerd | 5 van 5 met Qwen3-0.6B, beoordeeld door Claude (§6.2). Het oordeel van de PO (§4.2) blijft nodig. |
 | 5. Zonder uitbreiding werkt v1 ongewijzigd, ook offline | ✅ | Alle v1-tests groen. Torch zit niet in de basisinstallatie (test). De UI toont de installatie-instructie. |
 
 ## 4. Open: tests door de product owner
@@ -73,7 +73,7 @@ Uitkomst van de stapinvloed in CI: vraag 38%, stap 1 21%, stap 2 19%.
    - Lees vijf traces in, bijvoorbeeld de btw-voorbeelden.
    - Bereken per trace de interne invloed van een conclusiestap.
    - Beoordeel of de tabel en de vlaggen zinvol zijn.
-3. **Neuronpedia-labels (G7)** met Qwen3-4B: controleer of de labels verschijnen. Het JSON-veld kon vanuit de ontwikkelomgeving niet live worden nagekeken.
+3. **Neuronpedia-labels (G7)** met Qwen3-4B: controleer of de labels verschijnen in de UI. Koppeling en JSON-veld zijn intussen live nagekeken (§6.3).
 
 ## 5. Bevindingen en beperkingen
 - **Kleine modellen in het Nederlands.** Qwen3-0.6B voorspelt bij de Nederlandse vraag " een" (10%) in plaats van " Brussel". In het Engels is dat " Brussels" (91%). Voor Nederlandse vragen is 1.7B of groter aan te raden.
@@ -81,3 +81,44 @@ Uitkomst van de stapinvloed in CI: vraag 38%, stap 1 21%, stap 2 19%.
 - **Layout.** In echte grafen zitten de meeste features op de laatste tokenpositie, waardoor die kolom breed wordt. Inzoomen werkt; een compactere layout is een mogelijke verbetering.
 - **Stap 9 (eigen GPU-server, G9)** is uitgesteld. Die stap is optioneel en vraagt een beslissing over hoe een MapMe-server buiten localhost veilig bereikbaar wordt.
 - **Labels.** Er is alleen een koppeling met Neuronpedia voor Qwen3-4B. Voor andere modellen meldt MapMe dat er nog geen labels zijn.
+
+## 6. Gesimuleerde PO-tests (2026-12-22)
+**GESIMULEERD.** Uitgevoerd met de workflow **PO simulation** (`.github/workflows/po-simulation.yml`, alleen op verzoek) op een GitHub-runner: 4 vCPU, 16 GB RAM, 3 GB swap, geen GPU. Resultaten staan als `MAPME-SIM`-regels in de joblogs. Dit is geen pc van de PO en geen gebruikerstest.
+
+### 6.1 SC1: Qwen3-1.7B zonder GPU
+| Poging | Resultaat |
+|---|---|
+| float32 (standaard van circuit-tracer) | Runner valt weg tijdens het laden |
+| bfloat16, backend transformerlens | Piek 14,7 GB bij het omzetten van het model; gestopt |
+| bfloat16, backend nnsight | 10,6 GB na het laden; runner valt weg bij het rekenen |
+
+Gevonden en opgelost (elk eerst met een falende test):
+- **#41** Modellen laadden in float32, terwijl de geheugenschatting van bfloat16 uitging. Nu bfloat16, behalve Qwen3-0.6B.
+- **#49** De batch van 512 backward passes liet ook Qwen3-0.6B bij ~50 tokens tot 15 GB oplopen. De batch krimpt nu met de tekstlengte; de piek is 5,6–6,8 GB.
+
+Conclusie: met circuit-tracer 0.5.5 past Qwen3-1.7B niet in 16 GB zonder GPU. De schatting in de modellijst (10,5 GB) is dus te laag. Aanbeveling: 1.7B op een pc met ≥ 32 GB of een GPU, of via import (G1).
+
+### 6.2 SC4: vijf testvragen
+Model Qwen3-0.6B, 3–4,5 min per vraag. Elke trace heeft een vraag, vier stappen en één afleider die niets met het antwoord te maken heeft. Uitgelegd wordt het laatste token van de conclusie. Aandeel van de interne invloed:
+
+| Vraag | Doel (kans) | Vraag | Stap 1 | Afleider | Stap 3 | Niet verklaard |
+|---|---|---|---|---|---|---|
+| Hoofdstad van België | "el" van Brussel (99,8%) | 22% | 9% | 6% | **21%** ¹ | 29% |
+| Btw op brood | "6" (39%) | 33% | **12%** ¹ | 8% | **34%** ¹ | 44% |
+| Twee dozen eieren | "4" van 24 (13%) | 44% | **13%** ¹ | 9% | **19%** ¹ | 51% |
+| Btw op een boek (met correctie) | "6" (15%) | 36% | 31% ² | 4% | **19%** ¹ | 39% |
+| Eiffel Tower (EN) | " France" (12%) | 39% | **32%** ¹ | 5% | **10%** ¹ | 33% |
+
+¹ stap waar de conclusie in de tekst op steunt. ² verworpen aanname (21%), vlag "intern sterk, niet in de tekst". De rest tot 100% is de conclusiestap zelf.
+
+Oordeel (Claude, niet de PO):
+- In alle vijf vragen krijgt de afleider het kleinste aandeel (4–9%), en krijgen de stappen waar de tekst op steunt meer. Dat is 5 van 5, de norm is 3 van 5.
+- De vraag zelf weegt telkens zwaar (22–44%). Dat is te verwachten.
+- Bij de correctie weegt de verworpen aanname "21 procent" intern nog 31%. MapMe markeert dat. Dat is precies het soort signaal waar de vlag voor bedoeld is.
+- Beperkingen: klein model, korte zelfgeschreven redeneringen, lage kans op het doeltoken bij 4 van 5 vragen, en tot 51% niet verklaard.
+
+### 6.3 Neuronpedia-labels voor Qwen3-4B
+- Opgevraagd: 20 features (lagen 0, 8, 16, 24 en 32, index 0–3). Alleen model-id, laag en featurenummer gingen naar buiten (M4).
+- 16 van 20 kregen een label, bijvoorbeeld "magnitude or importance" (laag 8) en "Musicians" (laag 8).
+- De koppeling `qwen3-4b/{laag}-transcoder-hp` en het veld `explanations[].description` kloppen.
+- Niet getest: labels in de UI bij een echte 4B-graaf, want 4B past niet op de runner.
