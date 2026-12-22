@@ -117,7 +117,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
 <nav aria-label="MapMe"><div class="wrap">
   <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16V5M16 16l10-4M16 16l7 9M16 16l-7 9M16 16 6 12" stroke="#94a3c4" stroke-width="2"/><circle cx="16" cy="16" r="6" fill="var(--brand)"/><circle cx="16" cy="5" r="3.5" fill="#2563eb"/><circle cx="26" cy="12" r="3.5" fill="#6b7280"/><circle cx="23" cy="25" r="3.5" fill="#dc2626"/><circle cx="9" cy="25" r="3.5" fill="#d97706"/><circle cx="6" cy="12" r="3.5" fill="#15803d"/></svg>MapMe</a>
   <div class="links" id="links">
-    <a href="#problem" data-t="n1">Probleem</a><a href="#dev" data-t="n6">Terminal</a><a href="#export" data-t="n8">Export</a><a href="#see" data-t="n2">Wat u ziet</a><a href="#proof" data-t="n3">Metingen</a><a href="#uses" data-t="n4">Toepassingen</a><a href="#privacy" data-t="n5">Privacy</a><a href="#ai" data-t="n7">Voor AI</a>
+    <a href="#problem" data-t="n1">Probleem</a><a href="#dev" data-t="n6">Terminal</a><a href="#export" data-t="n8">Export</a><a href="#test" data-t="n9">Testen</a><a href="#see" data-t="n2">Wat u ziet</a><a href="#proof" data-t="n3">Metingen</a><a href="#uses" data-t="n4">Toepassingen</a><a href="#privacy" data-t="n5">Privacy</a><a href="#ai" data-t="n7">Voor AI</a>
   </div>
   <details class="menu" id="menu"><summary>Menu</summary><div></div></details>
   <div class="lang" id="lang"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="nl" aria-label="Nederlands">NL</button><button type="button" data-l="fr" aria-label="Français">FR</button></div>
@@ -187,6 +187,27 @@ for signal in analysis["signals"]:
   </div>
 </div></section>
 
+<section id="test"><div class="wrap">
+  <h2 data-t="t0">Een model testen en bijtrainen</h2>
+  <p class="sub" data-t="t1">U schrijft vragen op met het juiste antwoord. MapMe stelt ze aan een model op uw computer en beoordeelt elke run.</p>
+  <p style="margin:0 0 10px" data-t="t2">Het bestand met vragen heeft één vraag per regel:</p>
+  <div class="code"><button type="button"></button><pre tabindex="0">{"question": "How many seconds are there in 3 days?", "expected": 259200}
+{"question": "How many bytes are there in 4 KiB?", "expected": 4096, "split": "test"}</pre></div>
+  <p style="margin:24px 0 10px" data-t="t3">Dit commando stelt elke vraag vijf keer:</p>
+  <div class="code"><button type="button"></button><pre tabindex="0">uv run mapme test vragen.jsonl --model qwen3:1.7b --runs 5 --output ronde1</pre></div>
+  <p style="margin:24px 0 10px" data-t="t4">Zonder model kunt u het beoordelen proberen op vier echte runs uit de code. De twee modellen heten daar allebei <code>mapme-live</code>.</p>
+  <div class="code"><button type="button"></button><pre tabindex="0">uv run mapme dataset tests/fixtures/live_dev/*.json \
+  tests/fixtures/live_errors/deepseek_r1_1.5b_backoff_wrong_answer.json \
+  --questions tests/fixtures/live_dev/questions.jsonl --output uit</pre></div>
+  <pre tabindex="0" class="out">mapme-live (test): 2 runs, 2 right, 0 wrong, 0 unknown
+mapme-live (train): 2 runs, 1 right, 1 wrong, 0 unknown
+No training files: they hold raw reasoning. Add --include-raw to write them.</pre>
+  <div class="cols" style="margin-top:24px">
+    <p data-t="t5">Een run is juist, fout of onbekend. Een beoordeling door een persoon telt eerst, dan het verwachte antwoord, dan een signaal. Zonder een van die drie blijft de run onbekend. Vragen met <code>"split": "test"</code> komen nooit in de trainingsbestanden, zodat u er een volgende ronde mee kunt meten.</p>
+    <p data-t="t6">Met <code>--include-raw</code> krijgt u ook bestanden om mee te trainen, voor SFT, KTO en DPO. Daar staat de ruwe redenering in, dus kijk ze eerst na. MapMe traint zelf niet. Dat doet u met een ander programma, zoals <a href="https://huggingface.co/docs/trl">TRL</a>. We hebben niet gemeten of een model er beter van wordt. Het kan ook slechter worden. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/training.md">Uitleg en aandachtspunten</a></p>
+  </div>
+</div></section>
+
 <section id="see"><div class="wrap">
   <h2 data-t="s0">Wat u ziet</h2>
   <p class="sub" data-t="s1">Links staan het antwoord en de signalen. In het midden staat het diagram, met de vraag in het hart. Rechts leest u de stap die u aanklikt.</p>
@@ -253,7 +274,7 @@ for signal in analysis["signals"]:
 <section id="uses"><div class="wrap">
   <h2 data-t="u0">Waarvoor u het gebruikt</h2>
   <dl class="rows text">
-    <div><dt data-t="u1">Een model of prompt testen</dt><dd data-t="u2">Bewaar de uitvoer van uw testvragen in een map en laat MapMe die controleren. Uw script stopt als er een signaal is.</dd></div>
+    <div><dt data-t="u1">Een model of prompt testen</dt><dd data-t="u2">Laat MapMe uw testvragen stellen en vergelijk de telling met de vorige ronde. Of laat het bestaande uitvoer controleren in uw script.</dd></div>
     <div><dt data-t="u3">Een fout zoeken</dt><dd data-t="u4">Volg een fout cijfer terug naar de stap waar het ontstond. Verander die stap en kijk of het antwoord mee verandert.</dd></div>
     <div><dt data-t="u5">Een model kiezen</dt><dd data-t="u6">Geef twee modellen dezelfde vraag en leg de redeneringen naast elkaar. Of stel één model de vraag vijf keer en kijk of het antwoord gelijk blijft.</dd></div>
     <div><dt data-t="u7">Verder werken met de data</dt><dd data-t="u8">Geef een analyse door aan uw eigen programma of aan een ander AI-model. CSV en GraphML kunnen ook.</dd></div>
@@ -279,7 +300,7 @@ for signal in analysis["signals"]:
   </div>
   <div id="open">
     <h2 data-t="l0">Wat nog niet af is</h2>
-    <ul class="plain" data-t="l1"><li>Er is nog geen installatiebestand om te downloaden. Wie met code werkt, kan MapMe al starten.</li><li>Het is nog niet getest met gebruikers. De volgende stap is een test met vijf vragen waarin de testpersoon de fout moet vinden.</li><li>Hoeveel tijd MapMe bespaart, is nog niet gemeten.</li><li>MapMe leest het formaat van gpt-oss, maar een run met het echte model moet nog gebeuren. Een stap veranderen kan met gpt-oss nog niet.</li><li>De app bestaat in het Nederlands en het Engels, nog niet in het Frans.</li></ul>
+    <ul class="plain" data-t="l1"><li>Er is nog geen installatiebestand om te downloaden. Wie met code werkt, kan MapMe al starten.</li><li>Het is nog niet getest met gebruikers. De volgende stap is een test met vijf vragen waarin de testpersoon de fout moet vinden.</li><li>Hoeveel tijd MapMe bespaart, is nog niet gemeten.</li><li>Of een model beter wordt door te trainen met de bestanden van MapMe, is nog niet gemeten.</li><li>MapMe leest het formaat van gpt-oss, maar een run met het echte model moet nog gebeuren. Een stap veranderen kan met gpt-oss nog niet.</li><li>De app bestaat in het Nederlands en het Engels, nog niet in het Frans.</li></ul>
   </div>
 </div></section>
 

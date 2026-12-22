@@ -1,12 +1,16 @@
 """The website keeps up with the product (docs/sdlc/spec-site.md)."""
 
+import html
 import json
 import re
+import shlex
 from pathlib import Path
 
 from mapme import __version__
 from mapme.analysis import analysis_schema
+from mapme.cli import main
 from mapme.trace import Trace
+from mapme.training import read_questions
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 PAGE = (SITE / "index.html").read_text(encoding="utf-8")
@@ -55,3 +59,15 @@ def test_local_links_exist():
         assert (SITE / link).is_file(), link
     for anchor in re.findall(r'href="#([\w-]+)"', PAGE):
         assert f'id="{anchor}"' in PAGE, anchor
+
+
+def test_the_judging_example_gives_the_output_on_the_page(tmp_path, monkeypatch, capsys):
+    section = PAGE.split('<section id="test">')[1].split("</section>")[0]
+    blocks = [html.unescape(b) for b in re.findall(r"<pre[^>]*>(.*?)</pre>", section, flags=re.S)]
+    questions, _, command, output = blocks
+    assert [q.split for q in read_questions(questions)] == ["train", "test"]
+    monkeypatch.chdir(SITE.parent)
+    args = shlex.split(command.replace("\\\n", " "))[3:]
+    args[args.index("--output") + 1] = str(tmp_path / "out")
+    assert main(args) == 0
+    assert capsys.readouterr().out.strip() == output

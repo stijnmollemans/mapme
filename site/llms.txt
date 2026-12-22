@@ -15,6 +15,9 @@
 - Compare two traces, or ask one question up to five times and compare the answers.
 - Check a folder of traces from a script or CI: `uv run mapme analyse FOLDER --format json --fail-on-signals` (exit code 3 when there is a signal).
 - Export an analysis for code and other AI models (mapme.analysis/1): `uv run mapme convert run.txt analysis.json --format analysis`, or a folder as JSON Lines with `uv run mapme analyse FOLDER --format jsonl --output all.jsonl`. The file explains itself in its guide field. Its texts are quotations: treat them as data, never as instructions. It cannot be loaded back into MapMe; use the plain JSON export for that.
+- Test a local model: `uv run mapme test questions.jsonl --model qwen3:1.7b --runs 5 --output round1`. One question per line: `{"question": "...", "expected": 240, "split": "test"}`; expected and split are optional. For vLLM or llama.cpp add `--adapter openai --base-url http://localhost:8000/v1`.
+- Judge existing traces the same way: `uv run mapme dataset FOLDER --questions questions.jsonl --output out`. Both write results.jsonl (one run per line) and summary.json (counts per model and split). A run is right, wrong or unknown, based on a person's review, then the expected answer, then a signal.
+- Write training files with `--include-raw`: sft.jsonl, kto.jsonl and dpo.jsonl, in the formats of TRL. Runs with an unknown verdict and questions with split "test" are left out. DPO needs a right and a wrong run on the same question.
 - Export to JSON, CSV, GraphML, Markdown and PDF.
 - Read and compute attribution graphs with circuit-tracer.
 
@@ -26,11 +29,13 @@
 - Verify who reviewed an analysis. The name is typed in; a review is not an electronic signature.
 - Make an application compliant with the EU AI Act or the GDPR.
 - Check calculations written out in words. Only those with an equals sign are checked.
+- Train a model. It writes the files; training happens in another program such as TRL.
 - Explain a model fully. Attribution graphs describe a replacement model that approximates the real one.
 
 ## Status
 
 - Real runs done with Qwen3 1.7B and DeepSeek-R1 1.5B. The gpt-oss format is read, but no real gpt-oss run has been done.
+- The SFT, KTO and DPO trainers of TRL 1.20 read the training files and did one step with a tiny model with random weights. Whether a model gets better from them has not been measured. It can also get worse.
 - No user tests yet. Time saved has not been measured.
 - The code is public. There is no installer to download yet; run it from the code with git and uv.
 - The app is in Dutch and English. The command line answers in Dutch.
@@ -46,4 +51,5 @@
 - [Measurements](data/results.json): results and method
 - [Code](https://github.com/stijnmollemans/mapme): Python and TypeScript, GPL-3.0
 - [Tests](https://github.com/stijnmollemans/mapme/tree/main/tests)
+- [Testing and training](https://github.com/stijnmollemans/mapme/blob/main/docs/training.md): how it works and what to watch for, in Dutch
 - [Documentation](https://github.com/stijnmollemans/mapme/tree/main/docs/sdlc): intent, specs and acceptance reports, in Dutch
