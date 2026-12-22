@@ -4,7 +4,7 @@ Status: IN UITVOERING op opdracht van de PO (2026-12-22: "Maak een site aan zoal
 ## 1. Requirements
 | ID | Requirement |
 |---|---|
-| W1 | Eén pagina in het Nederlands, Engels en Frans, met dezelfde feiten in elke taal. De site spreekt de lezer aan met "u". |
+| W1 | Eén pagina, gericht op ontwikkelaars (opdracht PO, 2026-12-22), in het Nederlands, Engels en Frans, met dezelfde feiten in elke taal. De site spreekt de lezer aan met "u". |
 | W2 | Een doorklikbaar voorbeeld bovenaan en een link naar de demo. |
 | W3 | Metingen met methode. Elk cijfer uit `site/data/results.json` komt uit `scripts/site_data.py`. |
 | W4 | Een deel voor AI: `llms.txt`, het schema van een trace, foutcodes en meetresultaten. |

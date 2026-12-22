@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MapMe</title>
-<meta name="claude:search" content="Website van MapMe, een programma dat de redenering van een open-weight AI-model als een doorklikbaar diagram toont. De bezoeker klikt door een voorbeeld met een kassabon, opent de demo en leest wat MapMe controleert. In het Nederlands, Engels en Frans.">
-<meta name="description" content="MapMe tekent de redenering van een AI-model als een diagram en rekent de berekeningen na. Het draait op uw eigen computer.">
+<meta name="claude:search" content="Website van MapMe, een programma dat de redenering van een open-weight AI-model als een doorklikbaar diagram toont. De bezoeker klikt door een voorbeeld over de kost van API-aanroepen, opent de demo en leest wat MapMe controleert. In het Nederlands, Engels en Frans.">
+<meta name="description" content="MapMe is een programma voor ontwikkelaars. Het tekent de redenering van een open AI-model als een diagram en rekent de berekeningen na.">
 <meta property="og:title" content="MapMe: zie hoe een AI-model tot zijn antwoord komt">
 <meta property="og:description" content="MapMe tekent de redenering van een AI-model als een diagram en rekent de berekeningen na.">
 <meta property="og:type" content="website">
@@ -117,7 +117,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
 <nav aria-label="MapMe"><div class="wrap">
   <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 16V5M16 16l10-4M16 16l7 9M16 16l-7 9M16 16 6 12" stroke="#94a3c4" stroke-width="2"/><circle cx="16" cy="16" r="6" fill="var(--brand)"/><circle cx="16" cy="5" r="3.5" fill="#2563eb"/><circle cx="26" cy="12" r="3.5" fill="#6b7280"/><circle cx="23" cy="25" r="3.5" fill="#dc2626"/><circle cx="9" cy="25" r="3.5" fill="#d97706"/><circle cx="6" cy="12" r="3.5" fill="#15803d"/></svg>MapMe</a>
   <div class="links" id="links">
-    <a href="#problem" data-t="n1">Probleem</a><a href="#see" data-t="n2">Wat u ziet</a><a href="#proof" data-t="n3">Metingen</a><a href="#uses" data-t="n4">Voor wie</a><a href="#privacy" data-t="n5">Privacy</a><a href="#dev" data-t="n6">Ontwikkelaars</a><a href="#ai" data-t="n7">Voor AI</a>
+    <a href="#problem" data-t="n1">Probleem</a><a href="#dev" data-t="n6">Terminal</a><a href="#see" data-t="n2">Wat u ziet</a><a href="#proof" data-t="n3">Metingen</a><a href="#uses" data-t="n4">Toepassingen</a><a href="#privacy" data-t="n5">Privacy</a><a href="#ai" data-t="n7">Voor AI</a>
   </div>
   <details class="menu" id="menu"><summary>Menu</summary><div></div></details>
   <div class="lang" id="lang"><button type="button" data-l="en" aria-label="English">EN</button><button type="button" data-l="nl" aria-label="Nederlands">NL</button><button type="button" data-l="fr" aria-label="Français">FR</button></div>
@@ -128,8 +128,8 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
   <div>
     <span class="state" data-t="state">Versie 0.1.0, in test</span>
     <h1 data-t="h1">Zie hoe een AI&#8209;model tot zijn antwoord komt</h1>
-    <p class="lead" data-t="lead">MapMe is een programma voor wie AI-antwoorden moet nakijken. Het tekent de redenering van een model als een diagram en rekent de berekeningen na. U klikt op een stap en ziet wat er gebeurde.</p>
-    <div class="cta"><a class="btn primary" href="demo.html" data-t="cta1">Open de demo</a><a href="#dev" data-t="cta2">Voor ontwikkelaars</a></div>
+    <p class="lead" data-t="lead">MapMe is een programma voor ontwikkelaars die met open AI-modellen werken. Het tekent de redenering van een model als een diagram en rekent de berekeningen na. U ziet in welke stap het misging.</p>
+    <div class="cta"><a class="btn primary" href="demo.html" data-t="cta1">Open de demo</a><a href="#dev" data-t="cta2">Probeer het in de terminal</a></div>
     <p class="small" data-t="credit">De demo toont tien vooraf berekende redeneringen. MapMe werkt met modellen die u zelf kunt draaien, zoals Qwen3 en DeepSeek-R1.</p>
   </div>
   <div class="map">
@@ -145,8 +145,8 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
 <section id="problem"><div class="wrap split">
   <div>
     <h2 data-t="p0">Het probleem</h2>
-    <p data-t="p1">Sommige AI-modellen schrijven eerst een redenering en dan pas hun antwoord. Voor een kassabon met twee regels schreef Qwen3 1.7B 4.141 tekens. Bijna niemand leest dat na.</p>
-    <p data-t="p2">Zo blijft een fout staan. DeepSeek-R1 1.5B kreeg dezelfde kassabon. In zijn redenering kwam het juiste bedrag uit, in zijn antwoord stond een ander.</p>
+    <p data-t="p1">Sommige AI-modellen schrijven eerst een redenering en dan pas hun antwoord. Voor één rekenvraag met twee producten schreef Qwen3 1.7B 4.141 tekens. Wie een model test, leest dat zelden helemaal na.</p>
+    <p data-t="p2">Zo blijft een fout staan. DeepSeek-R1 1.5B kreeg dezelfde vraag. In zijn redenering kwam het juiste bedrag uit, in zijn antwoord stond een ander.</p>
     <p data-t="p3">MapMe gaf daar twee signalen: het antwoord wijkt af van de redenering, en de optelling klopt niet. Deze run staat in de demo.</p>
   </div>
   <dl class="sum">
@@ -156,10 +156,24 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
   </dl>
 </div></section>
 
+<section id="dev"><div class="wrap">
+  <h2 data-t="d0">In de terminal</h2>
+  <p class="sub" data-t="d1">Geef MapMe een bestand met uitvoer van een model. U krijgt de signalen terug. U hebt git en uv nodig.</p>
+  <div class="code"><button type="button" id="copy"></button><pre tabindex="0" id="cmd">git clone https://github.com/stijnmollemans/mapme &amp;&amp; cd mapme
+echo '&lt;think&gt;De uitvoer kost 16 × 15 = 250 euro.&lt;/think&gt;De uitvoer kost 250 euro.' > run.txt
+uv run mapme analyse run.txt --fail-on-signals</pre></div>
+  <pre tabindex="0" class="out">run.txt: 1 stappen, 1 signalen
+  stap 1: Berekening klopt niet: 16 × 15 = 250 (verwacht 240)</pre>
+  <div class="cols" style="margin-top:24px">
+    <p data-t="d2">MapMe is geschreven in Python en TypeScript. Modellen draaien via Ollama, of via een server met de API van OpenAI, zoals vLLM, llama.cpp of LM Studio. <a href="https://github.com/stijnmollemans/mapme">Code</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/tests">tests</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/docs/sdlc">documentatie</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/LICENSE">licentie GPL-3.0</a></p>
+    <p data-t="d3">Met <code>--fail-on-signals</code> stopt het commando met code 3 zodra er een signaal is. Zo kunt u het in een CI-pijplijn zetten. Geef een map op om veel bestanden tegelijk te controleren. <code>--format json</code> of <code>csv</code> geeft een lijst voor andere programma's.</p>
+  </div>
+</div></section>
+
 <section id="see"><div class="wrap">
   <h2 data-t="s0">Wat u ziet</h2>
   <p class="sub" data-t="s1">Links staan het antwoord en de signalen. In het midden staat het diagram, met de vraag in het hart. Rechts leest u de stap die u aanklikt.</p>
-  <img class="shot" id="work" src="img/work-nl.webp" width="1920" height="1336" alt="">
+  <img class="shot" id="work" src="img/work-nl.webp" width="1920" height="1309" alt="">
   <p data-t="s2">Elke stap krijgt een kleur volgens zijn type:</p>
   <ul class="types" id="types"></ul>
   <div class="cols">
@@ -171,8 +185,8 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
 <section id="figures"><div class="wrap split">
   <div>
     <h2 data-t="h0">Waar een cijfer vandaan komt</h2>
-    <p data-t="h1b">MapMe zoekt voor elk cijfer in het antwoord de herkomst op. Hier ziet u dat voor de foute kassabon van hierboven. Het totaal is goed opgeteld, maar een van de twee bedragen was al fout.</p>
-    <p data-t="h2">Cijfers uit de vraag die het model niet gebruikt, staan er ook bij. Zo valt een vergeten regel op.</p>
+    <p data-t="h1b">MapMe zoekt voor elk cijfer in het antwoord de herkomst op. Hier ziet u dat voor het foute antwoord van hierboven. Het totaal is goed opgeteld, maar een van de twee bedragen was al fout.</p>
+    <p data-t="h2">Cijfers uit de vraag die het model niet gebruikt, staan er ook bij. Zo valt op dat het een gegeven oversloeg.</p>
     <p data-t="h3">Een bekende herkomst zegt niet dat het juiste cijfer gebruikt is. Dat kijkt u zelf na.</p>
   </div>
   <dl class="sum">
@@ -220,12 +234,12 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
 </div></section>
 
 <section id="uses"><div class="wrap">
-  <h2 data-t="u0">Voor wie</h2>
+  <h2 data-t="u0">Waarvoor u het gebruikt</h2>
   <dl class="rows text">
-    <div><dt data-t="u1">Boekhouders</dt><dd data-t="u2">Nakijken welk btw-tarief en welke berekening een model gebruikte, voor het bedrag in een dossier komt. Aan een klant tonen waar elk cijfer vandaan komt. De demo heeft een voorbeeld over een supermarkt en een over een levering binnen de EU.</dd></div>
-    <div><dt data-t="u3">Wie een model kiest</dt><dd data-t="u4">Twee modellen dezelfde vraag geven en de redeneringen naast elkaar leggen.</dd></div>
-    <div><dt data-t="u5">Onderzoekers en lesgevers</dt><dd data-t="u6">Tonen waar een model van gedachte verandert, en de graaf meenemen naar eigen software.</dd></div>
-    <div><dt data-t="u7">Ontwikkelaars</dt><dd data-t="u8">Een map vol redeneringen in één keer controleren vanuit een script.</dd></div>
+    <div><dt data-t="u1">Een model of prompt testen</dt><dd data-t="u2">Bewaar de uitvoer van uw testvragen in een map en laat MapMe die controleren. Uw script stopt als er een signaal is.</dd></div>
+    <div><dt data-t="u3">Een fout zoeken</dt><dd data-t="u4">Volg een fout cijfer terug naar de stap waar het ontstond. Verander die stap en kijk of het antwoord mee verandert.</dd></div>
+    <div><dt data-t="u5">Een model kiezen</dt><dd data-t="u6">Geef twee modellen dezelfde vraag en leg de redeneringen naast elkaar. Of stel één model de vraag vijf keer en kijk of het antwoord gelijk blijft.</dd></div>
+    <div><dt data-t="u7">Verder werken met de data</dt><dd data-t="u8">Exporteer stappen en verbindingen als JSON, CSV of GraphML. Het JSON-formaat heeft een schema, zodat een programma of een ander AI-model het kan lezen.</dd></div>
   </dl>
 </div></section>
 
@@ -249,20 +263,6 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
   <div id="open">
     <h2 data-t="l0">Wat nog niet af is</h2>
     <ul class="plain" data-t="l1"><li>Er is nog geen installatiebestand om te downloaden. Wie met code werkt, kan MapMe al starten.</li><li>Het is nog niet getest met gebruikers. De volgende stap is een test met vijf vragen waarin de testpersoon de fout moet vinden.</li><li>Hoeveel tijd MapMe bespaart, is nog niet gemeten.</li><li>MapMe leest het formaat van gpt-oss, maar een run met het echte model moet nog gebeuren. Een stap veranderen kan met gpt-oss nog niet.</li><li>De app bestaat in het Nederlands en het Engels, nog niet in het Frans.</li></ul>
-  </div>
-</div></section>
-
-<section id="dev"><div class="wrap">
-  <h2 data-t="d0">Voor ontwikkelaars</h2>
-  <p class="sub" data-t="d1">Geef MapMe een bestand met uitvoer van een model. U krijgt de signalen terug. U hebt git en uv nodig.</p>
-  <div class="code"><button type="button" id="copy"></button><pre tabindex="0" id="cmd">git clone https://github.com/stijnmollemans/mapme &amp;&amp; cd mapme
-echo '&lt;think&gt;De btw is 14,40 × 0,21 = 3,24 euro.&lt;/think&gt;De btw is 3,24 euro.' > btw.txt
-uv run mapme analyse btw.txt</pre></div>
-  <pre tabindex="0" class="out">btw.txt: 1 stappen, 1 signalen
-  stap 1: Berekening klopt niet: 14,40 × 0,21 = 3,24 (verwacht 3,024)</pre>
-  <div class="cols" style="margin-top:24px">
-    <p data-t="d2">MapMe is geschreven in Python en TypeScript. Modellen draaien via Ollama, of via een server met de API van OpenAI, zoals vLLM, llama.cpp of LM Studio. <a href="https://github.com/stijnmollemans/mapme">Code</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/tests">tests</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/docs/sdlc">documentatie</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/LICENSE">licentie GPL-3.0</a></p>
-    <p data-t="d3">Met <code>--fail-on-signals</code> stopt het commando met code 3 zodra er een signaal is. <code>--format csv</code> of <code>json</code> geeft een lijst voor andere programma's.</p>
   </div>
 </div></section>
 
