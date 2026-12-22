@@ -26,6 +26,7 @@ Alle bestaande tests waren groen. Een praktijktest met een kassabon (6% en 21% b
 | H6 | **Eerdere traces**: traces in het geheugen van de lokale server heropenen of wissen. |
 | H7 | **Zoeken en filteren** op tekst, staptype, signaal en notitie; plaats en geschat tokenaantal per stap. |
 | H8 | **Stoppen**: een lopende run afbreken sluit ook de verbinding met het model. |
+| H9 | **Antwoord narekenen**: H1 geldt ook voor de antwoordtekst, ook als er geen redenering is. Zo'n signaal hoort bij het antwoord en niet bij een stap. |
 
 ## 3. Niet-functionele requirements
 - **Precisie boven volledigheid**: bij twijfel geen signaal. Een berekening wordt alleen gemeld als geen enkele lezing van de getallen klopt (`1.200` is 1200 of 1,2). Berekeningen met haakjes, onbekenden, machten of eenheden worden overgeslagen.
@@ -56,6 +57,10 @@ Workflow **Live models** op een GitHub-runner zonder GPU, 4 vragen per model:
   in een tweede run). Vier van deze traces staan als vaste test in `tests/fixtures/live/`.
 - Een fout die in een echte trace wordt ingeplant, wordt gevonden (test).
 - Beperking: met 8 traces is dit een eerste indicatie, geen meting van hoe vaak MapMe een fout mist.
+
+- In een latere run redeneerde DeepSeek juist (25,374 euro), maar antwoordde het 25,424 euro door 7,50 + 0,45 = 8,00.
+  De antwoordcontrole (H2) zag het verschil, maar niet de oorzaak. Daarom is H9 toegevoegd. De trace staat als vaste
+  test in `tests/fixtures/live_errors/`.
 
 ## 6. Open voorstellen
 - Model-geassisteerde samenvattingen kiesbaar maken in de UI.

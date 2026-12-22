@@ -167,7 +167,7 @@ export default function App({ initialLang = "nl" as Lang }) {
               <DetailPanel trace={trace} lang={lang} nodeId={selected} onSelect={onSelect}
                 onTrace={onTrace} onError={setError} />
             </div>
-            <section className="answer">
+            <section className="answer" id="answer" tabIndex={-1} aria-label={t("answer")}>
               <h2>{t("answer")}</h2>
               <p>{trace.answer}</p>
             </section>

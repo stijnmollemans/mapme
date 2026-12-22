@@ -32,6 +32,16 @@ it("lists signals in both languages and jumps to the step", async () => {
   expect(screen.getByText(/Only the summaries were checked/)).toBeInTheDocument();
 });
 
+it("points to the answer when the signal is not about a step", async () => {
+  const onSelect = vi.fn();
+  const trace = { ...TRACE, signals: [signal({ node_id: null, expression: "7,50 + 0,45 = 8,00", expected: "7,95" })] };
+  render(<><SignalsPanel trace={trace} lang="nl" onSelect={onSelect} /><section id="answer" tabIndex={-1} /></>);
+  await userEvent.click(screen.getByRole("button", { name: "Antwoord" }));
+  expect(document.getElementById("answer")).toHaveFocus();
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(matchingSteps(trace, { ...NO_FILTER, only: "signals" })?.size).toBe(0);
+});
+
 it("marks flagged steps in the graph with text, not only colour", () => {
   const labels = toElements(FLAGGED, "nl").slice(0, 3).map((e) => String(e.data.label));
   expect(labels.map((l) => l.includes("⚠"))).toEqual([true, true, false]);

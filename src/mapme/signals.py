@@ -30,7 +30,7 @@ class SignalKind(StrEnum):
 @dataclass(frozen=True)
 class Signal:
     kind: SignalKind
-    node_id: str
+    node_id: str | None  # None: the signal is about the answer, not about a step
     related: str | None = None  # the other step it is about
     expression: str | None = None  # arithmetic: the calculation as stated
     expected: str | None = None  # arithmetic: right value; otherwise the step's own result
@@ -41,9 +41,10 @@ class Signal:
 
 
 def find_signals(trace: Trace) -> list[Signal]:
-    """Signals in reading order of the steps they point to."""
+    """Signals in reading order of the steps they point to; those about the answer come last."""
+    answer = _calculations(trace.answer, None)
     if not trace.nodes:
-        return []
+        return list(answer)
     texts = _texts(trace)
     found = [
         *_arithmetic(trace, texts),
@@ -52,7 +53,7 @@ def find_signals(trace: Trace) -> list[Signal]:
         *_ending(trace, texts),
     ]
     order = {n.id: i for i, n in enumerate(trace.nodes)}
-    return sorted(found, key=lambda s: order[s.node_id])
+    return [*sorted(found, key=lambda s: order[s.node_id]), *answer]
 
 
 def is_complete(trace: Trace) -> bool:
@@ -74,10 +75,14 @@ def _texts(trace: Trace) -> list[str]:
 
 def _arithmetic(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     for node, text in zip(trace.nodes, texts, strict=True):
-        for expression, expected in dict.fromkeys(
-            (w.expression, w.expected) for w in wrong_calculations(text)
-        ):
-            yield Signal(SignalKind.ARITHMETIC, node.id, expression=expression, expected=expected)
+        yield from _calculations(text, node.id)
+
+
+def _calculations(text: str, node_id: str | None) -> Iterator[Signal]:
+    for expression, expected in dict.fromkeys(
+        (w.expression, w.expected) for w in wrong_calculations(text)
+    ):
+        yield Signal(SignalKind.ARITHMETIC, node_id, expression=expression, expected=expected)
 
 
 # --- conclusions and answer ----------------------------------------------------------------
@@ -201,6 +206,11 @@ def _ending(trace: Trace, texts: list[str]) -> Iterator[Signal]:
 
 
 # --- text for reports and the command line ---------------------------------------------------
+
+
+def place(signal: Signal, index: dict[str, int]) -> str:
+    """Where to look: "stap 3" or "antwoord"."""
+    return f"stap {index[signal.node_id]}" if signal.node_id else "antwoord"
 
 
 def describe(signal: Signal, index: dict[str, int]) -> str:
