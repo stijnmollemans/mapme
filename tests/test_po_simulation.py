@@ -75,7 +75,11 @@ def probability(item) -> float | None:
 
 
 def emit(kind: str, **data: object) -> None:
-    print("MAPME-SIM", json.dumps({"kind": kind, "model": MODEL, **data}, ensure_ascii=False))
+    print(
+        "MAPME-SIM",
+        json.dumps({"kind": kind, "model": MODEL, **data}, ensure_ascii=False),
+        flush=True,
+    )
 
 
 # --- SC1: run time of one attribution graph ------------------------------------------------
