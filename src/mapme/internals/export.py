@@ -25,7 +25,7 @@ def node_label(graph: AttributionGraph, n: GraphNode) -> str:
         return n.clerp or f"logit {n.feature}"
     if n.feature_type == "mlp reconstruction error":
         return f"L{n.layer} fout"
-    return n.clerp or f"L{n.layer}/F{n.node_id.split('_')[1]}"
+    return n.clerp or f"L{n.layer}/F{n.index}"
 
 
 def meta_rows(item: InternalGraph) -> list[tuple[str, str]]:
@@ -114,6 +114,7 @@ def graph_to_graphml(item: InternalGraph) -> str:
             {"id": f"e{i + 1}", "source": link.source, "target": link.target},
         )
         _data(el, "e_weight", link.weight)
+    ET.indent(root)
     return xml_text(root)
 
 

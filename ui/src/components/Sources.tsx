@@ -44,6 +44,12 @@ export function ImportForm({ lang, onTrace, onError }: Props) {
   );
 }
 
+/** "localhost:11434" means http://localhost:11434; a URL parser would read "localhost" as the scheme. */
+function withScheme(address: string): string {
+  const a = address.trim();
+  return a === "" || a.includes("://") ? a : `http://${a}`;
+}
+
 export function RunForm({ lang, onTrace, onError }: Props) {
   const t = translator(lang);
   const [adapter, setAdapter] = useState<RunParams["adapter"]>("ollama");
@@ -59,10 +65,11 @@ export function RunForm({ lang, onTrace, onError }: Props) {
   const [run, setRun] = useState(1);
   const abort = useRef<AbortController | null>(null);
 
+  const server = withScheme(baseUrl);
   // Ollama forwards cloud models to its own servers, also from localhost (N1).
   const isRemote = (adapter === "ollama" && /[:-]cloud$/i.test(model.trim())) || (() => {
     try {
-      return baseUrl !== "" && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(baseUrl).hostname);
+      return server !== "" && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(server).hostname);
     } catch {
       return false;
     }
@@ -74,7 +81,7 @@ export function RunForm({ lang, onTrace, onError }: Props) {
     abort.current = controller;
     const params: RunParams = {
       adapter, model, prompt,
-      base_url: baseUrl || undefined,
+      base_url: server || undefined,
       think: think === "true" ? true : think === "false" ? false : (think as RunParams["think"]),
       allow_remote: allowRemote,
       api_key: apiKey || undefined,

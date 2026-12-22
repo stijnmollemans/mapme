@@ -9,7 +9,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from mapme.arithmetic import NUMBER, same_number
+from mapme.arithmetic import NUMBER, plain_numbers, same_number
 from mapme.trace import Trace
 
 _BOXED = re.compile(r"\\boxed\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
@@ -32,7 +32,7 @@ class Group:
 
 def outcome(answer: str) -> str | None:
     """The result an answer states, or None when that cannot be told reliably."""
-    text = answer.replace("{,}", ",").replace("\\%", "%")
+    text = plain_numbers(answer).replace("\\%", "%")
     text = _NUMBERING.sub("", text).strip()
     for pattern in (_BOXED, _BOLD):
         marked = [f for part in pattern.findall(text) if (f := _FIGURE.findall(part))]
