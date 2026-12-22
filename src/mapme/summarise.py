@@ -15,7 +15,13 @@ from typing import Literal, Protocol
 
 from mapme.net import RemoteNotAllowedError, Transport, check_url, http_transport
 
-__all__ = ["HeuristicSummariser", "OllamaSummariser", "RemoteNotAllowedError", "SUMMARY_MAX"]
+__all__ = [
+    "SUMMARY_MAX",
+    "HeuristicSummariser",
+    "ModelUnavailableError",
+    "OllamaSummariser",
+    "RemoteNotAllowedError",
+]
 
 SUMMARY_MAX = 120
 SummarySource = Literal["heuristic", "model"]
@@ -54,6 +60,13 @@ def first_sentence(text: str) -> str:
             continue
         return before.strip()
     return text.strip()
+
+
+_THINK = re.compile(r"<think>.*?(?:</think>|$)", re.S)
+
+
+class ModelUnavailableError(RuntimeError):
+    pass
 
 
 PROMPT = (
@@ -99,17 +112,38 @@ class OllamaSummariser:
         self.url = check_url(base_url, allow_remote=allow_remote) + "/api/generate"
         self.timeout = timeout
         self._transport = transport
+        self._base = check_url(base_url, allow_remote=allow_remote)
         self._fallback = HeuristicSummariser()
+
+    def check(self) -> None:
+        """Fail early with a clear reason instead of falling back on every single step."""
+        if self.model.lower().endswith(("-cloud", ":cloud")):
+            # Ollama forwards these to its own servers, even when it listens on localhost.
+            raise RemoteNotAllowedError("cloudmodellen draaien niet lokaal (N1)")
+        try:
+            lines = self._transport("GET", self._base + "/api/tags", None, {}, 10.0)
+            names = {m["name"] for m in json.loads(b"".join(lines)).get("models", [])}
+        except (OSError, ValueError, KeyError) as e:
+            raise ModelUnavailableError("Ollama is niet bereikbaar op deze computer") from e
+        if not {self.model, f"{self.model}:latest"} & names:
+            raise ModelUnavailableError(f"model {self.model} is niet geïnstalleerd in Ollama")
 
     def __call__(self, text: str) -> tuple[str, SummarySource]:
         body = json.dumps(
-            {"model": self.model, "prompt": PROMPT + text, "stream": False, "think": False}
+            {
+                "model": self.model,
+                "prompt": PROMPT + text,
+                "stream": False,
+                "think": False,
+                "options": {"temperature": 0},
+            }
         ).encode()
         try:
             headers = {"Content-Type": "application/json"}
             raw = b"".join(self._transport("POST", self.url, body, headers, self.timeout))
             reply = json.loads(raw)
-            summary = shorten(str(reply.get("response", "")).strip().strip('"'))
+            answer = _THINK.sub("", str(reply.get("response", "")))
+            summary = shorten(answer.strip().strip('"'))
         except Exception:  # noqa: BLE001 - any failure falls back to the offline heuristic
             return self._fallback(text)
         return (summary, "model") if summary else self._fallback(text)

@@ -153,6 +153,12 @@ const nl = {
   noPrompt: "(geen vraag)",
   erase: "Wissen",
   stopButton: "Stoppen",
+  summaries: "Samenvattingen",
+  summariesNote: "Standaard is een samenvatting de ingekorte eerste zin van de stap. Een model in Ollama op deze computer kan ze herschrijven. Dat model kan fouten maken; de tekst blijft op deze computer.",
+  summariesButton: "Herschrijven met model",
+  summariesReset: "Standaard terugzetten",
+  summariesBusy: "Bezig met stap",
+  summariesDone: "samenvattingen door het model",
 } as const;
 
 export type Key = keyof typeof nl;
@@ -308,6 +314,12 @@ const en: Record<Key, string> = {
   noPrompt: "(no question)",
   erase: "Erase",
   stopButton: "Stop",
+  summaries: "Summaries",
+  summariesNote: "By default a summary is the shortened first sentence of the step. A model in Ollama on this computer can rewrite them. That model can make mistakes; the text stays on this computer.",
+  summariesButton: "Rewrite with model",
+  summariesReset: "Restore default",
+  summariesBusy: "Working on step",
+  summariesDone: "summaries by the model",
 };
 
 export const NODE_LABELS: Record<Lang, Record<NodeType, string>> = {

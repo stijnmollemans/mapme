@@ -77,6 +77,32 @@ export async function patchNode(
   }));
 }
 
+export type SummaryEvent =
+  | { event: "progress"; data: { done: number; total: number } }
+  | { event: "trace"; data: TraceView };
+
+/** H10: summaries by a model in the local Ollama; null restores the default ones. */
+export async function summariseSteps(
+  traceId: string, model: string | null, onEvent: (e: SummaryEvent) => void, signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`/api/traces/${encodeURIComponent(traceId)}/summaries`, {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ model }), signal,
+  });
+  if (!res.ok || !res.body) {
+    await json(res);
+    return;
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const parsed = parseSSE(buffer + value);
+    buffer = parsed.rest;
+    parsed.events.forEach((e) => onEvent(e as unknown as SummaryEvent));
+  }
+}
+
 /** Raw reasoning for one step. Only call after the user confirmed the warning (spec N3). */
 export async function fetchRawText(traceId: string, nodeId: string): Promise<string> {
   const body = await json<{ text: string }>(await fetch(`${nodeUrl(traceId, nodeId)}/raw?confirm=true`));

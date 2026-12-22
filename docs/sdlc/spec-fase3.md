@@ -13,7 +13,7 @@ Alle bestaande tests waren groen. Een praktijktest met een kassabon (6% en 21% b
 | Plaats in de trace en tokenaantal (F6) ontbraken in het detailpaneel, hoewel het testverslag F6 op ✅ zette | F6 onvolledig | H7 |
 | Na herladen van de pagina waren alle traces onbereikbaar | Werk kwijt | H6 |
 | Een run was niet te stoppen | Het model blijft rekenen | H8 |
-| Model-geassisteerde samenvattingen (`spec.md` §5, modus 2) bestaan in de code, maar zijn nergens te kiezen | Optioneel deel niet bruikbaar | Open, zie §6 |
+| Model-geassisteerde samenvattingen (`spec.md` §5, modus 2) bestaan in de code, maar zijn nergens te kiezen | Optioneel deel niet bruikbaar | H10 |
 
 ## 2. Functionele requirements
 | ID | Requirement |
@@ -27,6 +27,7 @@ Alle bestaande tests waren groen. Een praktijktest met een kassabon (6% en 21% b
 | H7 | **Zoeken en filteren** op tekst, staptype, signaal en notitie; plaats en geschat tokenaantal per stap. |
 | H8 | **Stoppen**: een lopende run afbreken sluit ook de verbinding met het model. |
 | H9 | **Antwoord narekenen**: H1 geldt ook voor de antwoordtekst, ook als er geen redenering is. Zo'n signaal hoort bij het antwoord en niet bij een stap. |
+| H10 | **Samenvattingen door een model**: op verzoek herschrijft een model in Ollama op deze computer de samenvattingen, met voortgang, stopknop en een knop om de standaard terug te zetten. Mislukt een stap, dan blijft daar de standaardsamenvatting staan. Een andere server of een cloudmodel van Ollama wordt geweigerd, want de ruwe tekst gaat naar het model (N1, N3). |
 
 ## 3. Niet-functionele requirements
 - **Precisie boven volledigheid**: bij twijfel geen signaal. Een berekening wordt alleen gemeld als geen enkele lezing van de getallen klopt (`1.200` is 1200 of 1,2). Berekeningen met haakjes, onbekenden, machten of eenheden worden overgeslagen.
@@ -63,5 +64,4 @@ Workflow **Live models** op een GitHub-runner zonder GPU, 4 vragen per model:
   test in `tests/fixtures/live_errors/`.
 
 ## 6. Open voorstellen
-- Model-geassisteerde samenvattingen kiesbaar maken in de UI.
 - Dezelfde vraag meermaals draaien en de antwoorden en stappen vergelijken (zelfconsistentie).

@@ -9,6 +9,7 @@ import { AttributionRun } from "./components/AttributionRun";
 import { GraphImport, InternalsView } from "./components/InternalsView";
 import { FilterBar } from "./components/FilterBar";
 import { SessionList } from "./components/SessionList";
+import { ModelSummaries } from "./components/ModelSummaries";
 import { SignalsPanel } from "./components/SignalsPanel";
 import { ImportForm, RunForm } from "./components/Sources";
 import { type Lang, translator } from "./i18n";
@@ -154,6 +155,8 @@ export default function App({ initialLang = "nl" as Lang }) {
           ) : (
             <>
             <SignalsPanel trace={trace} lang={lang} onSelect={onSelect} />
+            {trace.has_raw && <ModelSummaries key={trace.id} trace={trace} lang={lang}
+              onTrace={onTrace} onError={setError} />}
             <FilterBar filter={filter} onChange={setFilter} matches={matches?.size ?? null}
               total={trace.nodes.length} lang={lang} />
             <div className="workspace">

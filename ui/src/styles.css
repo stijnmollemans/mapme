@@ -97,3 +97,5 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 .session .panel { margin-top: .5rem; }
 .session ul { margin: 0; padding-left: 1.25rem; }
 .session li { margin-bottom: .3rem; }
+.model-summaries { margin: .75rem 0; }
+.model-summaries form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
