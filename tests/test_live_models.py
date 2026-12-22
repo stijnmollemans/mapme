@@ -28,9 +28,6 @@ QUESTIONS = {
     "does it send per day? Use 1 GB = 1,000,000 KB.",
     "backoff": "A client retries a failed request 5 times. It waits 200 ms before the first "
     "retry and doubles the wait each time. How many milliseconds does it wait in total?",
-    "tokens": "Een taak stuurt 1.200 prompts van 850 tokens naar een model en krijgt per "
-    "prompt 150 tokens terug. Invoer kost 0,40 euro en uitvoer 1,60 euro per miljoen tokens. "
-    "Wat kost de taak?",
     "multiply": "What is 47 × 38 + 129?",
     "logic": "Anna is ouder dan Bram. Bram is ouder dan Chris. Wie is de jongste?",
 }

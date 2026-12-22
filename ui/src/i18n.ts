@@ -226,7 +226,7 @@ const nl = {
   export_markdown: "rapport als tekst",
   export_csv: "tabellen, bijvoorbeeld voor pandas",
   export_analysis_name: "JSON voor code en AI",
-  export_analysis: "stappen, signalen en herkomst, met uitleg en schema",
+  export_analysis: "met signalen, uitleg en schema",
   export_json: "opnieuw in te lezen in MapMe",
   export_graphml: "voor graafsoftware",
 } as const;
@@ -457,7 +457,7 @@ const en: Record<Key, string> = {
   export_markdown: "report as text",
   export_csv: "tables, for example for pandas",
   export_analysis_name: "JSON for code and AI",
-  export_analysis: "steps, signals and origins, with a guide and schema",
+  export_analysis: "with signals, a guide and schema",
   export_json: "can be read back by MapMe",
   export_graphml: "for graph software",
 };
