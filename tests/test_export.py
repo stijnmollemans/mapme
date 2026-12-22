@@ -80,7 +80,7 @@ def test_export_writes_files(trace, tmp_path):
     export(trace, "csv", tmp_path / "t.zip")
     assert Trace.from_json((tmp_path / "t.json").read_text(encoding="utf-8")).nodes
     with zipfile.ZipFile(tmp_path / "t.zip") as zf:
-        assert sorted(zf.namelist()) == ["edges.csv", "meta.csv", "nodes.csv"]
+        assert sorted(zf.namelist()) == ["edges.csv", "figures.csv", "meta.csv", "nodes.csv"]
         assert zf.read("nodes.csv").decode("utf-8").startswith("\ufeffid,")
     with pytest.raises(ValueError):
         export(trace, "docx", tmp_path / "t.docx")  # type: ignore[arg-type]

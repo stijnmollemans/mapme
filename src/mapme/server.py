@@ -36,6 +36,7 @@ from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
 from mapme.consistency import compare_answers
 from mapme.export import to_csv_zip, to_graphml, to_json
+from mapme.figures import trace_figures
 from mapme.internals import attribute as attribution
 from mapme.internals import labels, registry, step_influence
 from mapme.internals.export import graph_to_csv_zip, graph_to_graphml, graph_to_json
@@ -210,6 +211,8 @@ def view(trace_id: str, trace: Trace) -> dict[str, Any]:
     data["has_raw"] = bool(trace.thinking)
     data["signals"] = [s.to_dict() for s in find_signals(trace)]
     data["signals_complete"] = is_complete(trace)
+    if figures := trace_figures(trace):
+        data["figures"] = asdict(figures)
     if trace.thinking:  # F6: where a step sits and how long it is, without its text
         for shown, node in zip(data["nodes"], trace.nodes, strict=True):
             shown["position"] = round(node.span[0] / len(trace.thinking), 4)

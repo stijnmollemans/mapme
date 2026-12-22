@@ -14,6 +14,7 @@ from enum import StrEnum
 from typing import Any
 
 from mapme.arithmetic import NUMBER, plain_numbers, same_number, wrong_calculations
+from mapme.figures import unsourced_figures
 from mapme.trace import NodeType, Trace
 
 
@@ -24,6 +25,7 @@ class SignalKind(StrEnum):
     REPEATED = "repeated"
     OPEN_DOUBT = "open_doubt"
     NO_ANSWER = "no_answer"
+    UNSOURCED = "unsourced"
 
 
 @dataclass(frozen=True)
@@ -52,7 +54,8 @@ def find_signals(trace: Trace) -> list[Signal]:
         *_ending(trace, texts),
     ]
     order = {n.id: i for i, n in enumerate(trace.nodes)}
-    return [*sorted(found, key=lambda s: order[s.node_id]), *answer]
+    unsourced = (Signal(SignalKind.UNSOURCED, None, expected=f) for f in unsourced_figures(trace))
+    return [*sorted(found, key=lambda s: order[s.node_id]), *answer, *unsourced]
 
 
 def is_complete(trace: Trace) -> bool:
@@ -222,3 +225,5 @@ def describe(signal: Signal, index: dict[str, int]) -> str:
             return "De redenering eindigt op een correctie of zijspoor, zonder conclusie"
         case SignalKind.NO_ANSWER:
             return "Er is geen antwoord: de uitvoer is mogelijk afgebroken"
+        case SignalKind.UNSOURCED:
+            return f"Het getal {signal.expected} staat niet in de vraag of de redenering"

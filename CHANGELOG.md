@@ -5,6 +5,9 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ## [Niet uitgebracht]
 
 ### Toegevoegd
+- **Herkomst van de cijfers**: MapMe toont voor elk cijfer in het antwoord of het uit de vraag komt, berekend en
+  nagerekend is, op een foute tussenuitkomst steunt of nergens vandaan komt. Ook in de rapporten en als `figures.csv`.
+- Cijfers uit de vraag die het model niet gebruikt, worden opgesomd.
 - **Signalen**: MapMe rekent berekeningen na en wijst stappen aan die een tweede blik verdienen: rekenfouten,
   een antwoord dat afwijkt van de laatste conclusie, herziene conclusies, herhaling en een afgebroken redenering.
 - Rekenfouten in het antwoord zelf krijgen een signaal, ook zonder redenering.
@@ -24,6 +27,7 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Een gekozen stap in een lange trace komt leesbaar dichtbij.
 
 ### Hersteld
+- Een berekening na een vetgedrukt label ("**Totaal:** 8 + 17 = 26") werd niet nagerekend.
 - Samenvattingen kapten woorden af die op een marker lijken ("Some" werd "Me").
 - Tussenstappen zoals "So far…" en "Dus eerst…" kregen het type Conclusie.
 - `mapme convert` leest nu ook MapMe-exports en UTF-16-bestanden van Windows PowerShell.

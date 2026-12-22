@@ -16,7 +16,8 @@ export interface TraceNode {
 }
 /** A step worth a second look (spec-fase3 H1-H3). */
 export interface Signal {
-  kind: "arithmetic" | "answer_mismatch" | "revised" | "repeated" | "open_doubt" | "no_answer";
+  kind: "arithmetic" | "answer_mismatch" | "revised" | "repeated" | "open_doubt" | "no_answer"
+    | "unsourced";
   /** null: the signal is about the answer, not about a step (H9). */
   node_id: string | null;
   related: string | null;
@@ -24,6 +25,10 @@ export interface Signal {
   expected: string | null;
   count: number | null;
 }
+/** Where a figure in the answer comes from (spec-fase4 J1). */
+export type FigureOrigin =
+  | "question" | "calculated" | "answer_calculated" | "miscalculated" | "tainted" | "stated" | "answer";
+export interface Figure { value: string; origin: FigureOrigin; node_id: string | null }
 export interface TraceEdge { source: string; target: string; type: EdgeType }
 export interface TraceView {
   id: string;
@@ -37,6 +42,8 @@ export interface TraceView {
   signals?: Signal[];
   /** False when only the summaries could be checked (import without raw text). */
   signals_complete?: boolean;
+  /** Absent when the raw text is missing. ``unused``: figures of the question that never come back. */
+  figures?: { answer: Figure[]; unused: string[] };
   /** mapme.trace/2 (spec-fase2 §5); token text is hidden by the server (N3). */
   internals?: {
     graphs: unknown[];

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Literal
 from xml.etree import ElementTree as ET
 
+from mapme.figures import trace_figures
 from mapme.trace import Trace
 
 Format = Literal["json", "csv", "graphml", "markdown", "pdf"]
@@ -43,7 +44,10 @@ def meta_rows(trace: Trace, *, include_raw: bool) -> list[tuple[str, str]]:
 
 
 def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
-    """Return ``{"meta.csv", "nodes.csv", "edges.csv"}`` (+ ``step_influence.csv``) contents."""
+    """Return ``{"meta.csv", "nodes.csv", "edges.csv"}`` contents.
+
+    ``figures.csv`` and ``step_influence.csv`` are added when there is something in them.
+    """
     node_cols = ["id", "type", "summary", "summary_source", "span_start", "span_end", "tokens"]
     node_cols += ["annotation_labels", "annotation_texts"] + (["raw_text"] if include_raw else [])
     nodes = []
@@ -63,6 +67,9 @@ def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
         "nodes.csv": _csv(node_cols, nodes),
         "edges.csv": _csv(["source", "target", "type"], edges),
     }
+    if (figures := trace_figures(trace)) and figures.answer:  # spec-fase4 J1
+        rows = [[f.value, f.origin, f.node_id or ""] for f in figures.answer]
+        tables["figures.csv"] = _csv(["figure", "origin", "step"], rows)
     if trace.internals is not None and trace.internals.step_influence:  # spec-fase2 G8
         rows = [
             [step, s.step, s.share]

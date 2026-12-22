@@ -18,6 +18,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
+from mapme.figures import describe_origin, trace_figures
 from mapme.signals import describe, find_signals, is_complete, place
 from mapme.trace import PROMPT_STEP, Trace
 
@@ -110,6 +111,7 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
         "",
         f"_{md_escape(_signals_note(trace))}_",
         "",
+        *_figures_markdown(trace),
         "## Stroom van de redenering",
         "",
         "```mermaid",
@@ -148,6 +150,31 @@ def _signal_lines(trace: Trace) -> list[str]:
     """Signals as "Stap 3: …" or "Antwoord: …" lines (spec-fase3 H4, H9)."""
     index = {n.id: i for i, n in enumerate(trace.nodes, start=1)}
     return [f"{place(s, index).capitalize()}: {describe(s, index)}" for s in find_signals(trace)]
+
+
+def _figure_rows(trace: Trace) -> tuple[list[tuple[str, str]], str]:
+    """Figures of the answer with their origin, and a remark on unused ones (spec-fase4 J1, J3)."""
+    figures = trace_figures(trace)
+    if figures is None:
+        return [], ""
+    index = {n.id: i for i, n in enumerate(trace.nodes, start=1)}
+    unused = ", ".join(figures.unused)
+    remark = f"Cijfers uit de vraag die niet terugkomen: {unused}." if unused else ""
+    return [(f.value, describe_origin(f, index)) for f in figures.answer], remark
+
+
+def _figures_markdown(trace: Trace) -> list[str]:
+    rows, remark = _figure_rows(trace)
+    if not rows and not remark:
+        return []
+    out = ["## Herkomst van de cijfers", ""]
+    if rows:
+        out += ["| Cijfer in het antwoord | Herkomst |", "|---|---|"]
+        out += [f"| {md_escape(value)} | {md_escape(origin)} |" for value, origin in rows]
+        out.append("")
+    if remark:
+        out += [md_escape(remark), ""]
+    return out
 
 
 def _signals_note(trace: Trace) -> str:
@@ -306,6 +333,10 @@ def to_pdf(trace: Trace, *, include_raw: bool = False) -> bytes:
     pdf.heading("Signalen")
     pdf.para("\n".join(_signal_lines(trace)))
     pdf.para(_signals_note(trace), 8)
+    rows, remark = _figure_rows(trace)
+    if rows or remark:
+        pdf.heading("Herkomst van de cijfers")
+        pdf.para("\n".join([*(f"{value}: {origin}" for value, origin in rows), remark]).strip(), 9)
     pdf.heading("Stroom van de redenering")
     _flow(pdf, trace, index)
 
