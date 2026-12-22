@@ -37,6 +37,8 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Een gekozen stap in een lange trace komt leesbaar dichtbij.
 
 ### Hersteld
+- Cijfers uit een berekening met eenheden in LaTeX (`24 \text{ uur} \times 60`) of een breuk kregen ten onrechte het
+  signaal dat ze nergens vandaan komen. Getallen als `5,\!800` werden niet als één getal gelezen.
 - Een berekening na een vetgedrukt label ("**Totaal:** 8 + 17 = 26") werd niet nagerekend.
 - Samenvattingen kapten woorden af die op een marker lijken ("Some" werd "Me").
 - Tussenstappen zoals "So far…" en "Dus eerst…" kregen het type Conclusie.
