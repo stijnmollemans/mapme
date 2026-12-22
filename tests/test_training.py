@@ -146,6 +146,13 @@ def test_command_test_asks_judges_and_keeps_the_traces(tmp_path, capsys, questio
     assert cli.main(args, transport=FakeOllama()) == 2, "existing results are not overwritten"
 
 
+def test_the_question_file_may_sit_next_to_the_traces(tmp_path, questions):
+    (tmp_path / "a.txt").write_text(RIGHT, encoding="utf-8")
+    args = ["dataset", str(tmp_path), "--questions", questions, "--output", str(tmp_path / "o")]
+    assert cli.main(args) == 0
+    assert len((tmp_path / "o" / "results.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+
+
 def test_command_test_without_raw_text_writes_none(tmp_path, questions):
     out = tmp_path / "r"
     args = ["test", questions, "--model", "m", "--output", str(out)]

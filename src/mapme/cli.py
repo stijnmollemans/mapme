@@ -158,7 +158,7 @@ def _dataset(args: argparse.Namespace, transport: Transport) -> int:
             return 1
     if args.cmd == "test":
         return _test(args, questions, transport)
-    traces, failed = _read_all(args.inputs)
+    traces, failed = _read_all(args.inputs, skip=args.questions)
     if not traces:
         print("No traces found.", file=sys.stderr)
         return 1
@@ -221,7 +221,7 @@ def _write_results(args: argparse.Namespace, items: list[Judged]) -> int:
     return 0
 
 
-def _read_all(inputs: list[Path]) -> tuple[list[tuple[Path, Trace]], int]:
+def _read_all(inputs: list[Path], skip: Path | None = None) -> tuple[list[tuple[Path, Trace]], int]:
     """Every readable trace, and how many files could not be read (each reported on stderr)."""
     files: list[Path] = []
     for path in inputs:
@@ -231,6 +231,8 @@ def _read_all(inputs: list[Path]) -> tuple[list[tuple[Path, Trace]], int]:
             files += sorted(path.parent.glob(path.name))
         else:
             files.append(path)
+    if skip:  # the question file often sits next to the traces
+        files = [f for f in files if f.resolve() != skip.resolve()]
     results, failed = [], 0
     for path in files:
         try:
