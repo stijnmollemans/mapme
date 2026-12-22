@@ -1,39 +1,39 @@
 import type { Lang } from "./i18n";
 
-/** Built-in example: a receipt whose reasoning corrects a mistake that the answer then ignores. */
+/** Built-in example: the cost of API calls, where the reasoning corrects a mistake that the answer then ignores. */
 export const SAMPLE: Record<Lang, { prompt: string; text: string }> = {
   nl: {
-    prompt: "Wat is het totaal van deze kassabon, met 6% en 21% btw?",
+    prompt: "Wat kosten 40.000 API-aanroepen met elk 1.500 tokens invoer en 400 tokens uitvoer, aan 3 en 15 euro per miljoen tokens?",
     text: `<think>
-De gebruiker vraagt het totaal van een kassabon met 6% en 21% btw.
+De gebruiker vraagt wat 40.000 API-aanroepen kosten.
 
-Eerst de voeding: 3 × 2,50 = 7,50 euro. De btw daarop is 7,50 × 0,06 = 0,45 euro.
+Eerst de invoer: 40.000 × 1.500 = 60.000.000 tokens, dus 60 × 3 = 180 euro.
 
-Dan de frisdrank: 12 × 1,20 = 14,40 euro. De btw is 14,40 * 0,21 = 3,24 euro.
+Dan de uitvoer: 40.000 × 400 = 16.000.000 tokens, dus 16 × 15 = 250 euro.
 
-Dus het totaal is 21,90 + 0,45 + 3,24 = 25,59 euro.
+Dus het totaal is 180 + 250 = 430 euro.
 
-Wacht, ik moet de btw op frisdrank nakijken. 14,40 × 0,21 = 3,02 euro.
+Wacht, ik moet de uitvoer nakijken. 16 × 15 = 240 euro.
 
-Dus het totaal is 21,90 + 0,45 + 3,02 = 25,37 euro.
+Dus het totaal is 180 + 240 = 420 euro.
 </think>
-Het totaal is 25,59 euro.`,
+De aanroepen kosten 430 euro.`,
   },
   en: {
-    prompt: "What is the total of this receipt, with 6% and 21% VAT?",
+    prompt: "What do 40,000 API calls cost with 1,500 input tokens and 400 output tokens each, at 3 and 15 euros per million tokens?",
     text: `<think>
-The user wants the total of a receipt with 6% and 21% VAT.
+The user asks what 40,000 API calls cost.
 
-First the food: 3 × 2.50 = 7.50 euros. The VAT on that is 7.50 × 0.06 = 0.45 euros.
+First the input: 40,000 × 1,500 = 60,000,000 tokens, so 60 × 3 = 180 euros.
 
-Then the soft drinks: 12 × 1.20 = 14.40 euros. The VAT is 14.40 * 0.21 = 3.24 euros.
+Then the output: 40,000 × 400 = 16,000,000 tokens, so 16 × 15 = 250 euros.
 
-So the total is 21.90 + 0.45 + 3.24 = 25.59 euros.
+So the total is 180 + 250 = 430 euros.
 
-Wait, I need to check the VAT on the soft drinks. 14.40 × 0.21 = 3.02 euros.
+Wait, I need to check the output again. 16 × 15 = 240 euros.
 
-So the total is 21.90 + 0.45 + 3.02 = 25.37 euros.
+So the total is 180 + 240 = 420 euros.
 </think>
-The total is 25.59 euros.`,
+The calls cost 430 euros.`,
   },
 };

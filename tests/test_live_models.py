@@ -24,6 +24,10 @@ QUESTIONS = {
     "euro (21% btw). De prijzen zijn exclusief btw. Wat is het totaal inclusief btw?",
     "discount": "A shop sells a coat for 180 euro with a 15% discount, then adds 21% VAT. "
     "What does the customer pay?",
+    "traffic": "An API gets 250 requests per second. Each response is 12 KB. How many GB "
+    "does it send per day? Use 1 GB = 1,000,000 KB.",
+    "backoff": "A client retries a failed request 5 times. It waits 200 ms before the first "
+    "retry and doubles the wait each time. How many milliseconds does it wait in total?",
     "multiply": "What is 47 × 38 + 129?",
     "logic": "Anna is ouder dan Bram. Bram is ouder dan Chris. Wie is de jongste?",
 }

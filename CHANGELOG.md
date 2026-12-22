@@ -5,6 +5,10 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ## [Niet uitgebracht]
 
 ### Toegevoegd
+- **JSON voor code en AI** (`mapme.analysis/1`): stappen, signalen, herkomst van cijfers en beoordeling in één bestand dat
+  zichzelf uitlegt, met een JSON Schema. In het exportmenu, met `mapme convert --format analysis`, en voor veel traces
+  tegelijk met `mapme analyse --format jsonl`. Zie `docs/export.md`.
+- `mapme schema` toont het JSON Schema van die export.
 - **Beoordeling**: een persoon keurt een analyse goed of af, met naam, datum en opmerking in de app en in elke export.
   Wijzigt een stap daarna, dan staat dat erbij. Zo'n JSON-export (`mapme.trace/3`) is niet leesbaar in oudere versies.
 - **Herkomst van de cijfers**: MapMe toont voor elk cijfer in het antwoord of het uit de vraag komt, berekend en
@@ -24,6 +28,7 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Fase 2: attributiegrafen inlezen, lokaal berekenen en exporteren, stapinvloed en Neuronpedia-labels.
 
 ### Gewijzigd
+- Startscherm, ingebouwd voorbeeld en README richten zich op ontwikkelaars.
 - **Nieuwe interface**: vraag, antwoord, signalen, diagram en gekozen stap staan samen op één scherm. De invoer klapt
   dicht zodra een analyse open is, en de exports staan in één menu.
 - Het logo staat als vaag watermerk achter de applicatie, de demo en het opstartscherm van de desktopapp.

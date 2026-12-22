@@ -1,4 +1,4 @@
-"""Command line: ``mapme serve`` (UI/API), ``convert`` (file to export), ``analyse`` (batch)."""
+"""Command line: ``mapme serve`` (UI/API), ``convert``, ``analyse`` (batch) and ``schema``."""
 
 from __future__ import annotations
 
@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 from mapme import __version__
-from mapme.export import _csv, export
+from mapme.analysis import analysis_schema, to_analysis
+from mapme.export import FORMATS, _csv, export
 from mapme.load import read_trace
 from mapme.net import LOCAL_HOSTS
 from mapme.parsers import ParseError
@@ -36,7 +37,10 @@ def main(argv: list[str] | None = None) -> int:
     conv.add_argument("input", type=Path)
     conv.add_argument("output", type=Path)
     conv.add_argument(
-        "--format", choices=["json", "csv", "graphml", "markdown", "pdf"], default="json"
+        "--format",
+        choices=FORMATS,
+        default="json",
+        help="analysis: for code and AI models, with signals; json: can be read back by MapMe",
     )
     conv.add_argument("--prompt", default="")
     conv.add_argument(
@@ -50,7 +54,12 @@ def main(argv: list[str] | None = None) -> int:
         help="check many traces for signals (wrong calculations, loops, mismatching answers)",
     )
     ana.add_argument("inputs", nargs="+", type=Path, help="files or folders")
-    ana.add_argument("--format", choices=["text", "csv", "json"], default="text")
+    ana.add_argument(
+        "--format",
+        choices=list(_FORMATS),
+        default="text",
+        help="jsonl: one full analysis per line, for code and AI models",
+    )
     ana.add_argument("--output", type=Path, help="write to this file instead of the screen")
     ana.add_argument(
         "--fail-on-signals",
@@ -58,7 +67,12 @@ def main(argv: list[str] | None = None) -> int:
         help="exit with code 3 when a trace has signals (for scripts and CI)",
     )
 
+    sub.add_parser("schema", help="print the JSON Schema of the analysis export")
+
     args = parser.parse_args(argv)
+    if args.cmd == "schema":
+        print(json.dumps(analysis_schema(), ensure_ascii=False, indent=2))
+        return 0
     if args.cmd == "analyse":
         return _analyse(args)
     if args.cmd == "serve":
@@ -180,7 +194,11 @@ def _as_json(results: list[tuple[Path, Trace]]) -> str:
     return json.dumps(_rows(results), ensure_ascii=False, indent=2)
 
 
-_FORMATS = {"text": _as_text, "csv": _as_csv, "json": _as_json}
+def _as_jsonl(results: list[tuple[Path, Trace]]) -> str:
+    return "\n".join(to_analysis(trace, indent=None) for _, trace in results)
+
+
+_FORMATS = {"text": _as_text, "csv": _as_csv, "json": _as_json, "jsonl": _as_jsonl}
 
 
 if __name__ == "__main__":

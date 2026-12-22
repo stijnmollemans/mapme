@@ -39,7 +39,7 @@ it("closes the export menu with Escape and returns the focus", async () => {
   await user.click(screen.getByRole("button", { name: "View an example" }));
   const button = await screen.findByRole("button", { name: "Export" });
   await user.click(button);
-  expect(screen.getAllByRole("link")).toHaveLength(5);
+  expect(screen.getAllByRole("link")).toHaveLength(6);
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("link")).toBeNull();
   expect(button).toHaveFocus();

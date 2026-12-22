@@ -6,8 +6,27 @@
 
 [Website en demo](https://stijnmollemans.github.io/mapme/) · [Bijdragen / Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-MapMe maakt de gedachtengang van een AI-model visueel en doorklikbaar, zodat een gebruiker die kan bekijken,
-interpreteren en exporteren voor verdere analyse. De focus ligt op **open-weight modellen**.
+MapMe is een debugger voor de redenering van open-weight AI-modellen, voor ontwikkelaars. Het zet de redeneertekst om in
+een doorklikbaar diagram, rekent berekeningen na, en wijst stappen aan die een tweede blik verdienen. Het resultaat
+exporteert u als JSON voor uw eigen code of voor een ander AI-model. Alles draait op uw computer.
+
+## Snel beginnen
+
+Met [uv](https://docs.astral.sh/uv/) en Git:
+```bash
+git clone https://github.com/stijnmollemans/mapme && cd mapme
+echo '<think>16 × 15 = 250 euro.</think>De uitvoer kost 250 euro.' > uitvoer.txt
+uv run mapme analyse uitvoer.txt
+```
+MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
+
+## Waarvoor
+
+- **Een fout antwoord uitzoeken**: zie in welke stap het misging, en of het antwoord de eigen conclusie volgt.
+- **Modeluitvoer controleren in een script of CI**: `mapme analyse` leest een hele map en geeft een afsluitcode.
+- **Modellen of prompts vergelijken**: leg twee traces naast elkaar, of stel dezelfde vraag tot vijf keer.
+- **Een stap aanpassen**: laat een lokaal model vanaf die stap verder redeneren en kijk of het antwoord verandert.
+- **Een ander AI-model laten meelezen**: geef het de export, die zichzelf uitlegt.
 
 ## Status
 
@@ -17,11 +36,11 @@ Wijzigingen per versie staan in [CHANGELOG.md](CHANGELOG.md).
 
 ## Installeren
 
-- **Desktopapp**: download de installer voor jouw systeem bij de [releases](../../releases).
+- **Desktopapp**: download de installer voor uw systeem bij de [releases](../../releases).
   De installers zijn niet gesigneerd, dus Windows en macOS tonen bij de eerste start een waarschuwing.
 - **Webapp (lokaal)**: zie *Ontwikkelen* hieronder. Daarna start `uv run mapme serve` MapMe op
   http://127.0.0.1:8765.
-- Voor live runs heb je [Ollama](https://ollama.com) nodig met een redeneermodel, bv. `ollama pull qwen3:8b`.
+- Voor live runs hebt u [Ollama](https://ollama.com) nodig met een redeneermodel, bv. `ollama pull qwen3:8b`.
 
 ## Traces in bulk controleren
 
@@ -31,6 +50,16 @@ uv run mapme analyse map-met-traces/ --format csv --output signalen.csv
 Dit controleert elke trace in de map op rekenfouten, herhaling en een antwoord dat niet bij de redenering past.
 Alles gebeurt lokaal, zonder model. Met `--fail-on-signals` is de afsluitcode 3 als er signalen zijn, handig in scripts.
 Geen signaal betekent niet dat alles klopt.
+
+## Exporteren voor code en AI
+
+```bash
+uv run mapme convert uitvoer.txt analyse.json --format analysis          # één trace
+uv run mapme analyse map-met-traces/ --format jsonl --output alles.jsonl  # één analyse per regel
+uv run mapme schema                                                       # het JSON Schema
+```
+In de app staat hetzelfde bestand onder Exporteren, als **JSON voor code en AI**. Velden, een voorbeeld in Python en
+aandachtspunten staan in [docs/export.md](docs/export.md).
 
 ## Werkwijze
 

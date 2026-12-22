@@ -83,7 +83,7 @@ summary { cursor: pointer; font-weight: 600; }
 .session li .note { grid-row: 2; }
 .session li .quiet { grid-area: 1 / 2 / span 2; }
 .export-menu li { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5rem; padding: .3rem 0; }
-.export-menu a { font-weight: 600; }
+.export-menu a { font-weight: 600; white-space: nowrap; }
 
 /* Start screen */
 .start { display: flex; flex-direction: column; gap: 1.25rem; padding-top: 1.25rem; max-width: 1080px; margin: 0 auto; }

@@ -6,7 +6,8 @@ import { useDismiss } from "../useDismiss";
 import { Icon } from "./Icon";
 
 const EXPORTS: [ExportFormat, string][] = [
-  ["pdf", "PDF"], ["markdown", "Markdown"], ["csv", "CSV"], ["json", "JSON"], ["graphml", "GraphML"],
+  ["analysis", ""], ["json", "JSON"], ["csv", "CSV"], ["graphml", "GraphML"],
+  ["markdown", "Markdown"], ["pdf", "PDF"],
 ];
 
 /** All exports of a trace in one menu; raw text stays an explicit, warned choice (N3). */
@@ -28,7 +29,7 @@ export function ExportMenu({ trace, lang }: { trace: TraceView; lang: Lang }) {
             {EXPORTS.map(([format, name]) => (
               <li key={format}>
                 <a href={exportUrl(trace.id, format, raw)} download aria-describedby={`export-${format}`}>
-                  {name}
+                  {name || t("export_analysis_name")}
                 </a>
                 <span className="note" id={`export-${format}`}>{t(`export_${format}`)}</span>
               </li>

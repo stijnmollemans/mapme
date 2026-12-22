@@ -4,7 +4,7 @@ export type Lang = "nl" | "en";
 
 const nl = {
   title: "MapMe",
-  tagline: "De gedachtengang van open-weight modellen, doorklikbaar.",
+  tagline: "Debug de redenering van open-weight modellen.",
   import: "Trace importeren",
   importHint: "Plak modeluitvoer (met <think>-tags, Harmony, JSON van Ollama/OpenAI) of een MapMe-JSON-export.",
   prompt: "Vraag",
@@ -200,10 +200,10 @@ const nl = {
   summariesBusy: "Bezig met stap",
   summariesDone: "samenvattingen door het model",
   newAnalysis: "Nieuwe analyse",
-  startTitle: "Zie hoe een model tot zijn antwoord komt",
-  startText: "Stel een vraag aan een model op je computer, of plak uitvoer die je al hebt. MapMe zet elke redeneerstap in een diagram en rekent berekeningen na.",
+  startTitle: "Zoek uit waar de redenering van een model fout loopt",
+  startText: "Stel een vraag aan een model op je computer, of plak uitvoer die je al hebt. MapMe zet elke redeneerstap in een diagram, rekent berekeningen na en exporteert het resultaat als JSON voor je eigen code of een ander AI-model.",
   sampleButton: "Voorbeeld bekijken",
-  sampleHint: "Een kassabon met een rekenfout. Geen model nodig.",
+  sampleHint: "De kost van 40.000 API-aanroepen, met een rekenfout. Geen model nodig.",
   moreOptions: "Meer opties",
   think_true: "Aan",
   think_false: "Uit",
@@ -224,8 +224,10 @@ const nl = {
   unknownModel: "model onbekend",
   export_pdf: "rapport om te delen",
   export_markdown: "rapport als tekst",
-  export_csv: "tabellen voor Excel",
-  export_json: "volledig, opnieuw in te lezen",
+  export_csv: "tabellen, bijvoorbeeld voor pandas",
+  export_analysis_name: "JSON voor code en AI",
+  export_analysis: "met signalen, uitleg en schema",
+  export_json: "opnieuw in te lezen in MapMe",
   export_graphml: "voor graafsoftware",
 } as const;
 
@@ -233,7 +235,7 @@ export type Key = keyof typeof nl;
 
 const en: Record<Key, string> = {
   title: "MapMe",
-  tagline: "The reasoning of open-weight models, clickable.",
+  tagline: "Debug the reasoning of open-weight models.",
   import: "Import trace",
   importHint: "Paste model output (with <think> tags, Harmony, Ollama/OpenAI JSON) or a MapMe JSON export.",
   prompt: "Question",
@@ -429,10 +431,10 @@ const en: Record<Key, string> = {
   summariesBusy: "Working on step",
   summariesDone: "summaries by the model",
   newAnalysis: "New analysis",
-  startTitle: "See how a model reaches its answer",
-  startText: "Ask a model on your computer, or paste output you already have. MapMe puts every reasoning step in a diagram and checks the calculations.",
+  startTitle: "Find where a model's reasoning goes wrong",
+  startText: "Ask a model on your computer, or paste output you already have. MapMe puts every reasoning step in a diagram, checks the calculations and exports the result as JSON for your own code or another AI model.",
   sampleButton: "View an example",
-  sampleHint: "A receipt with a calculation error. No model needed.",
+  sampleHint: "The cost of 40,000 API calls, with a calculation error. No model needed.",
   moreOptions: "More options",
   think_true: "On",
   think_false: "Off",
@@ -453,8 +455,10 @@ const en: Record<Key, string> = {
   unknownModel: "unknown model",
   export_pdf: "report to share",
   export_markdown: "report as text",
-  export_csv: "tables for Excel",
-  export_json: "complete, can be imported again",
+  export_csv: "tables, for example for pandas",
+  export_analysis_name: "JSON for code and AI",
+  export_analysis: "with signals, a guide and schema",
+  export_json: "can be read back by MapMe",
   export_graphml: "for graph software",
 };
 

@@ -15,6 +15,10 @@ from mapme.trace import Trace
 def load_trace(text: str, *, prompt: str = "") -> Trace:
     """Raises ``ParseError`` when the text is not a supported format."""
     stripped = text.strip()
+    if stripped.startswith("{") and '"mapme.analysis/' in stripped[:2000]:
+        raise ParseError(
+            "this is an analysis export, which cannot be read back; use the JSON export for that"
+        )
     if stripped.startswith("{") and '"mapme.trace/' in stripped[:2000]:
         # A MapMe export is reloaded as is, annotations and corrections included, after
         # validation against the trace schema (N8).
