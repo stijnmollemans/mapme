@@ -12,6 +12,7 @@ then loads those instead of pickled ``.bin`` files. circuit-tracer itself only f
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -21,6 +22,9 @@ from mapme.internals import registry
 from mapme.internals.graph import AttributionGraph
 from mapme.internals.importer import target_of, unexplained_share
 from mapme.trace import AttributionTarget, InternalGraph
+
+# Read when huggingface_hub is imported, which only happens inside the functions below (N1, M4).
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 
 Progress = Callable[[str], None]
 STAGES = ("check", "load", "attribute", "prune", "build")
@@ -88,6 +92,17 @@ def _load(model: registry.SupportedModel, progress: Progress) -> Any:
     return rm
 
 
+# Backward passes per batch times context tokens, per 0.6B parameters. circuit-tracer's
+# default batch of 512 needs ~8 GB extra for 50 tokens with Qwen3-0.6B on CPU.
+BATCH_TOKEN_BUDGET = 4000
+
+
+def batch_size_for(model: registry.SupportedModel, n_tokens: int) -> int:
+    """Attribution batch size that keeps memory roughly constant as the text grows (M2)."""
+    budget = BATCH_TOKEN_BUDGET * 0.6 / max(model.params_b, 0.6)
+    return int(max(8, min(512, budget // max(n_tokens, 1))))
+
+
 def compute(
     opts: RunOptions,
     progress: Progress = lambda _stage: None,
@@ -131,6 +146,7 @@ def compute(
             rm,
             attribution_targets=targets,
             max_feature_nodes=opts.max_feature_nodes,
+            batch_size=batch_size_for(model, len(ids)),
         )
         checkpoint("prune")
         node_mask, edge_mask, scores = (

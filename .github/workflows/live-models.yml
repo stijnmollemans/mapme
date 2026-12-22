@@ -10,6 +10,7 @@ on:
       - "src/mapme/arithmetic.py"
       - "src/mapme/signals.py"
       - "src/mapme/adapters.py"
+      - "src/mapme/summarise.py"
       - "tests/test_live_models.py"
       - ".github/workflows/live-models.yml"
 permissions:
@@ -29,7 +30,7 @@ jobs:
     env:
       MAPME_LIVE_MODEL: ${{ matrix.model }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --locked
       - run: uv run pytest -q -s --durations=0 tests/test_live_models.py

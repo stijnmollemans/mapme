@@ -8,6 +8,7 @@ Only JSON is accepted; pickle/``.pt`` files are never loaded (M3).
 
 from __future__ import annotations
 
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -28,7 +29,7 @@ FeatureType = Literal[
 class _Open(BaseModel):
     """Unknown fields from newer circuit-tracer versions are kept, so export round-trips."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", allow_inf_nan=False)
 
 
 class GraphMetadata(_Open):
@@ -64,6 +65,12 @@ class GraphNode(_Open):
     influence: float | None = None
     activation: float | None = None
 
+    @property
+    def index(self) -> int:
+        """Feature index within its layer: ids are ``{layer}_{index}_{position}``."""
+        parts = self.node_id.split("_")
+        return int(parts[1]) if len(parts) > 1 and parts[1].isdecimal() else self.feature
+
 
 class GraphLink(_Open):
     source: str
@@ -88,6 +95,8 @@ class AttributionGraph(_Open):
                 raise ValueError(f"link {link.source}->{link.target} references unknown node")
         n_tokens = len(self.metadata.prompt_tokens)
         for n in self.nodes:
+            if n.layer != "E" and not re.fullmatch(r"-?\d{1,6}", n.layer, re.ASCII):
+                raise ValueError(f"node {n.node_id} has an unknown layer")
             if n_tokens and n.ctx_idx >= n_tokens:
                 raise ValueError(f"node {n.node_id} has ctx_idx beyond the prompt tokens")
         return self
@@ -109,16 +118,43 @@ class AttributionGraph(_Open):
         return sorted({n.layer for n in self.nodes}, key=key)
 
     def redacted(self) -> AttributionGraph:
-        """Copy without prompt text, token strings or logit labels.
+        """Copy without anything that shows the text: prompt, tokens, labels and token ids.
 
         The context of an attribution can contain raw reasoning text (N3), so a default
-        export leaves all token text out. Structure and weights are kept.
+        export leaves all token text out. Structure and weights are kept. Token ids (in the
+        node ids of tokens and logits) turn back into text with the public tokenizer, so those
+        nodes are renumbered. Unknown fields are dropped, because they could hold anything.
         """
-        meta = self.metadata.model_copy(
-            update={"prompt": "", "prompt_tokens": [""] * len(self.metadata.prompt_tokens)}
-        )
-        nodes = [
-            n.model_copy(update={"clerp": ""}) if n.feature_type == "logit" else n
-            for n in self.nodes
+        taken = {n.node_id for n in self.nodes}
+        renamed: dict[str, str] = {}
+        nodes = []
+        for i, n in enumerate(self.nodes):
+            values = _known(n)
+            if n.feature_type in ("embedding", "logit"):
+                number = i
+                while (new := f"{n.layer}_{number}_{n.ctx_idx}") in taken:
+                    number += len(self.nodes)
+                taken.add(new)
+                renamed[n.node_id] = new
+                values |= {"node_id": new, "jsNodeId": new, "feature": 0, "clerp": ""}
+            nodes.append(GraphNode.model_construct(**values))
+        links = [
+            GraphLink.model_construct(
+                source=renamed.get(x.source, x.source),
+                target=renamed.get(x.target, x.target),
+                weight=x.weight,
+            )
+            for x in self.links
         ]
-        return self.model_copy(update={"metadata": meta, "nodes": nodes})
+        tokens = [""] * len(self.metadata.prompt_tokens)
+        meta = _known(self.metadata) | {"prompt": "", "prompt_tokens": tokens}
+        return AttributionGraph.model_construct(
+            metadata=GraphMetadata.model_construct(**meta),
+            qParams=QParams(),
+            nodes=nodes,
+            links=links,
+        )
+
+
+def _known(item: BaseModel) -> dict[str, Any]:
+    return {name: getattr(item, name) for name in type(item).model_fields}

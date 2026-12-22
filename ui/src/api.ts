@@ -47,6 +47,18 @@ export async function getTrace(id: string): Promise<TraceView> {
   return json(await fetch(`/api/traces/${encodeURIComponent(id)}`));
 }
 
+export interface AnswerComparison {
+  groups: { outcome: string; trace_ids: string[] }[];
+  unclear: string[];
+}
+
+/** H11: do several runs of one question reach the same outcome? */
+export async function compareAnswers(ids: string[]): Promise<AnswerComparison> {
+  return json(await fetch("/api/compare-answers", {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ trace_ids: ids }),
+  }));
+}
+
 export async function deleteTrace(id: string): Promise<void> {
   await json(await fetch(`/api/traces/${encodeURIComponent(id)}`, {
     method: "DELETE", headers: JSON_HEADERS,
@@ -75,6 +87,32 @@ export async function patchNode(
   return json(await fetch(nodeUrl(traceId, nodeId), {
     method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(patch),
   }));
+}
+
+export type SummaryEvent =
+  | { event: "progress"; data: { done: number; total: number } }
+  | { event: "trace"; data: TraceView };
+
+/** H10: summaries by a model in the local Ollama; null restores the default ones. */
+export async function summariseSteps(
+  traceId: string, model: string | null, onEvent: (e: SummaryEvent) => void, signal?: AbortSignal,
+): Promise<void> {
+  const res = await fetch(`/api/traces/${encodeURIComponent(traceId)}/summaries`, {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ model }), signal,
+  });
+  if (!res.ok || !res.body) {
+    await json(res);
+    return;
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const parsed = parseSSE(buffer + value);
+    buffer = parsed.rest;
+    parsed.events.forEach((e) => onEvent(e as unknown as SummaryEvent));
+  }
 }
 
 /** Raw reasoning for one step. Only call after the user confirmed the warning (spec N3). */

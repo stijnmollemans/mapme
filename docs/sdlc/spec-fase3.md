@@ -13,7 +13,7 @@ Alle bestaande tests waren groen. Een praktijktest met een kassabon (6% en 21% b
 | Plaats in de trace en tokenaantal (F6) ontbraken in het detailpaneel, hoewel het testverslag F6 op ✅ zette | F6 onvolledig | H7 |
 | Na herladen van de pagina waren alle traces onbereikbaar | Werk kwijt | H6 |
 | Een run was niet te stoppen | Het model blijft rekenen | H8 |
-| Model-geassisteerde samenvattingen (`spec.md` §5, modus 2) bestaan in de code, maar zijn nergens te kiezen | Optioneel deel niet bruikbaar | Open, zie §6 |
+| Model-geassisteerde samenvattingen (`spec.md` §5, modus 2) bestaan in de code, maar zijn nergens te kiezen | Optioneel deel niet bruikbaar | H10 |
 
 ## 2. Functionele requirements
 | ID | Requirement |
@@ -26,6 +26,9 @@ Alle bestaande tests waren groen. Een praktijktest met een kassabon (6% en 21% b
 | H6 | **Eerdere traces**: traces in het geheugen van de lokale server heropenen of wissen. |
 | H7 | **Zoeken en filteren** op tekst, staptype, signaal en notitie; plaats en geschat tokenaantal per stap. |
 | H8 | **Stoppen**: een lopende run afbreken sluit ook de verbinding met het model. |
+| H9 | **Antwoord narekenen**: H1 geldt ook voor de antwoordtekst, ook als er geen redenering is. Zo'n signaal hoort bij het antwoord en niet bij een stap. |
+| H10 | **Samenvattingen door een model**: op verzoek herschrijft een model in Ollama op deze computer de samenvattingen, met voortgang, stopknop en een knop om de standaard terug te zetten. Mislukt een stap, of noemt het model een getal dat niet in de stap staat, dan blijft daar de standaardsamenvatting staan. Een andere server of een cloudmodel van Ollama wordt geweigerd, want de ruwe tekst gaat naar het model (N1, N3). |
+| H11 | **Meermaals draaien**: dezelfde vraag 1 tot 5 keer na elkaar stellen. MapMe leest de uitkomst uit elk antwoord en groepeert gelijke uitkomsten. Is een uitkomst niet betrouwbaar te bepalen, dan zegt MapMe dat. |
 
 ## 3. Niet-functionele requirements
 - **Precisie boven volledigheid**: bij twijfel geen signaal. Een berekening wordt alleen gemeld als geen enkele lezing van de getallen klopt (`1.200` is 1200 of 1,2). Berekeningen met haakjes, onbekenden, machten of eenheden worden overgeslagen.
@@ -52,10 +55,18 @@ Workflow **Live models** op een GitHub-runner zonder GPU, 4 vragen per model:
 
 - MapMe rekende 74 berekeningen na. Alle antwoorden waren juist en er was geen vals rekenalarm.
 - Het signaal "later herzien" gaf eerst 17 keer vals alarm, bij opgaven met meerdere deeluitkomsten. De regel vergelijkt
-  nu alleen conclusies over hetzelfde onderwerp. Drie van deze traces staan als vaste test in `tests/fixtures/live/`.
+  nu alleen conclusies over hetzelfde onderwerp, en negeert een uitkomst die na de correctie nog gebruikt wordt (gevonden
+  in een tweede run). Vier van deze traces staan als vaste test in `tests/fixtures/live/`.
 - Een fout die in een echte trace wordt ingeplant, wordt gevonden (test).
 - Beperking: met 8 traces is dit een eerste indicatie, geen meting van hoe vaak MapMe een fout mist.
 
+- In een latere run redeneerde DeepSeek juist (25,374 euro), maar antwoordde het 25,424 euro door 7,50 + 0,45 = 8,00.
+  De antwoordcontrole (H2) zag het verschil, maar niet de oorzaak. Daarom is H9 toegevoegd. De trace staat als vaste
+  test in `tests/fixtures/live_errors/`.
+- **Samenvattingen door een model (H10)**: Qwen3 1.7B herschreef de 13 teststappen vlot (30 s) en grotendeels juist.
+  DeepSeek-R1 1.5B was traag (4,5 minuten) en draaide de betekenis soms om ("subtracting the tax" waar de stap de btw
+  optelt). De controle op verzonnen bedragen vangt dat niet. Daarom blijft de standaardsamenvatting de standaard en
+  waarschuwt de app voor kleine modellen.
+
 ## 6. Open voorstellen
-- Model-geassisteerde samenvattingen kiesbaar maken in de UI.
-- Dezelfde vraag meermaals draaien en de antwoorden en stappen vergelijken (zelfconsistentie).
+- De meerderheid van meerdere runs automatisch als antwoord voorstellen (nu bewust niet: een meerderheid kan fout zijn).

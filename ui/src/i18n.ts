@@ -153,6 +153,18 @@ const nl = {
   noPrompt: "(geen vraag)",
   erase: "Wissen",
   stopButton: "Stoppen",
+  runs: "Aantal keer",
+  runsTitle: "Zelfde vraag, meerdere runs",
+  runsAgree: "Alle runs met een duidelijke uitkomst komen op hetzelfde uit.",
+  runsDisagree: "De runs zijn het niet eens. Bekijk waar de redenering verschilt.",
+  runsUnclear: "geen duidelijke uitkomst",
+  runsNote: "Runs die hetzelfde antwoorden, kunnen allemaal fout zijn.",
+  summaries: "Samenvattingen",
+  summariesNote: "Standaard is een samenvatting de ingekorte eerste zin van de stap. Een model in Ollama op deze computer kan ze herschrijven. Kleine modellen maken daarbij vaak fouten; de tekst blijft op deze computer.",
+  summariesButton: "Herschrijven met model",
+  summariesReset: "Standaard terugzetten",
+  summariesBusy: "Bezig met stap",
+  summariesDone: "samenvattingen door het model",
 } as const;
 
 export type Key = keyof typeof nl;
@@ -308,6 +320,18 @@ const en: Record<Key, string> = {
   noPrompt: "(no question)",
   erase: "Erase",
   stopButton: "Stop",
+  runs: "Number of runs",
+  runsTitle: "Same question, several runs",
+  runsAgree: "All runs with a clear outcome reach the same result.",
+  runsDisagree: "The runs disagree. Look at where the reasoning differs.",
+  runsUnclear: "no clear outcome",
+  runsNote: "Runs that give the same answer can all be wrong.",
+  summaries: "Summaries",
+  summariesNote: "By default a summary is the shortened first sentence of the step. A model in Ollama on this computer can rewrite them. Small models often make mistakes here; the text stays on this computer.",
+  summariesButton: "Rewrite with model",
+  summariesReset: "Restore default",
+  summariesBusy: "Working on step",
+  summariesDone: "summaries by the model",
 };
 
 export const NODE_LABELS: Record<Lang, Record<NodeType, string>> = {

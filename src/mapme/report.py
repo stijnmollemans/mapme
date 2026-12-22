@@ -18,7 +18,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
-from mapme.signals import describe, find_signals, is_complete
+from mapme.signals import describe, find_signals, is_complete, place
 from mapme.trace import PROMPT_STEP, Trace
 
 TYPE_NL = {
@@ -117,9 +117,9 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
     ]
     for n in trace.nodes:
         label = _mermaid_label(f"{index[n.id]}. {TYPE_NL[n.type.value]}: {n.summary}")
-        out.append(f'  {n.id}["{label}"]')
+        out.append(f'  n{index[n.id]}["{label}"]')  # an imported id can be any text
     for e in trace.edges:  # reading order: earlier step -> later step
-        out.append(f"  {e.target} -->|{EDGE_FLOW_NL[e.type.value]}| {e.source}")
+        out.append(f"  n{index[e.target]} -->|{EDGE_FLOW_NL[e.type.value]}| n{index[e.source]}")
     out += ["```", "", "## Stappen", ""]
     for n in trace.nodes:
         out.append(f"### {index[n.id]}. {TYPE_NL[n.type.value]}{_labels(n)}")
@@ -145,9 +145,9 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
 
 
 def _signal_lines(trace: Trace) -> list[str]:
-    """Signals as "Stap 3: …" lines (spec-fase3 H4)."""
+    """Signals as "Stap 3: …" or "Antwoord: …" lines (spec-fase3 H4, H9)."""
     index = {n.id: i for i, n in enumerate(trace.nodes, start=1)}
-    return [f"Stap {index[s.node_id]}: {describe(s, index)}" for s in find_signals(trace)]
+    return [f"{place(s, index).capitalize()}: {describe(s, index)}" for s in find_signals(trace)]
 
 
 def _signals_note(trace: Trace) -> str:
@@ -196,7 +196,8 @@ def _internals_markdown(trace: Trace, *, include_raw: bool) -> list[str]:
         out += ["", "| Feature | Laag | Positie | Sterkte |", "|---|---|---|---|"]
         for f in top_features(item):
             label = md_escape(str(f["label"]))
-            out.append(f"| {label} | {f['layer']} | {f['position']} | {f['strength']} |")
+            layer = md_escape(str(f["layer"]))
+            out.append(f"| {label} | {layer} | {f['position']} | {f['strength']} |")
         out.append("")
     if rows := _influence_rows(trace):
         out += ["### Interne invloed per stap", ""]

@@ -1,0 +1,84 @@
+{
+  "schema": "mapme.trace/1",
+  "meta": {
+    "model": "mapme-live",
+    "adapter": "ollama",
+    "params": {
+      "think": true,
+      "source_format": "ollama"
+    },
+    "created": "2026-12-22T01:51:48.045688Z",
+    "disclaimer": "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne proces. / The reasoning text is model output, not a proven account of the model's internal process.",
+    "remote": false
+  },
+  "prompt": "Een klant koopt 3 broden van 2,50 euro (6% btw) en 12 blikjes frisdrank van 1,20 euro (21% btw). De prijzen zijn exclusief btw. Wat is het totaal inclusief btw?",
+  "thinking": "Ik start met de prijs van de 3 broden. Ze costen 2,50 euro per broede, en er zijn 3 van die broden. Daarop is een 6% btw, wat bij 2,50 euro per broede omrekenen naar euro. 6% van 2,50 euro is 0,15 euro. Dus tot per broede costen 2,50 + 0,15 = 2,65 euro. Tot 3 broden is 2,65 * 3 = 7,95 euro.\n\nNaast de broden zijn 12 blikjes frisdrank van 1,20 euro per blikje, en 21% btw. Dit is 12 * 1,20 = 14,40 euro. De btw bij blikjes is 21% van 14,40 euro, waardoor 0,21 * 14,40 = 3,024 euro. Tot blikjes en btw is 14,40 + 3,024 = 17,424 euro.\n\nVul het hierboven gemakkelijk aan: 7,95 + 17,424 = 25,374 euro. De totale inclusief btw prijs is 25,374 euro.",
+  "answer": "**Oplossing:**\n\nDeze oplossing bestaat in drie stappen:\n\n1. **BRODEN:**\n   - **Aantal broden:** 3\n   - **Prijs per broede:** 2,50 euro\n   - **Btw bij broorden:** 6% van 3 * 2,50 euro\n\n   \\[\n   \\text{Btw bij broorden} = 0,06 \\times (3 \\times 2,50) = 0,06 \\times 7,50 = 0,45 \\text{ euro}\n   \\]\n\n   **Totaal voor broorden:** \n\n   \\[\n   7,50 + 0,45 = 8,00 \\text{ euro}\n   \\]\n\n2. **BRIKjes FRISDRANK:**\n   - **Aantal blikjes:** 12\n   - **Prijs per blikje:** 1,20 euro\n   - **Btw bij blikjes:** 21% van 12 * 1,20 euro\n\n   \\[\n   \\text{Btw bij blikjes} = 0,21 \\times (12 \\times 1,20) = 0,21 \\times 14,40 = 3,024 \\text{ euro}\n   \\]\n\n   **Totaal voor blikjes:** \n\n   \\[\n   14,40 + 3,024 = 17,424 \\text{ euro}\n   \\]\n\n3. **Totale Inclusief btw:**\n   - **BRODEN en BRIKjes:** 8,00 euro + 17,424 euro = 25,424 euro\n\n**Uw Antwoorden:**\n\n\\[\n\\boxed{25,424\\ \\text{euro}}\n\\]",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "derivation",
+      "span": [
+        0,
+        202
+      ],
+      "summary": "Ik start met de prijs van de 3 broden.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n2",
+      "type": "conclusion",
+      "span": [
+        203,
+        291
+      ],
+      "summary": "Tot per broede costen 2,50 + 0,15 = 2,65 euro.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n3",
+      "type": "derivation",
+      "span": [
+        293,
+        532
+      ],
+      "summary": "Naast de broden zijn 12 blikjes frisdrank van 1,20 euro per blikje, en 21% btw.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n4",
+      "type": "conclusion",
+      "span": [
+        534,
+        643
+      ],
+      "summary": "Vul het hierboven gemakkelijk aan: 7,95 + 17,424 = 25,374 euro.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "n2",
+      "target": "n1",
+      "type": "follows_from"
+    },
+    {
+      "source": "n3",
+      "target": "n2",
+      "type": "follows_from"
+    },
+    {
+      "source": "n4",
+      "target": "n3",
+      "type": "follows_from"
+    }
+  ]
+}

@@ -94,7 +94,7 @@ Vijf uiteenlopende, complexe tests in `tests/test_scenarios.py`, plus een UI-tes
 
 ## 8. Live run met echte modellen in CI (2026-12-22)
 De workflow **Live models** draait DeepSeek-R1 1.5B en Qwen3 1.7B via Ollama door de echte MapMe-server, met 4 vragen per
-model. Alle 8 runs leveren een graaf en een PDF op; de verwerking na het antwoord duurt minder dan 0,2 s. Dit dekt een deel
+model. Alle 8 runs leveren een graaf op; JSON- en PDF-export duren samen minder dan 0,2 s. Dit dekt een deel
 van §4.1. De grotere modellen, waaronder gpt-oss:20b, blijven een test op de pc van de product owner.
 
 Correctie op §3: F6 stond op ✅, maar de plaats in de trace en het tokenaantal ontbraken in het detailpaneel. Beide zijn

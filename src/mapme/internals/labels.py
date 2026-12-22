@@ -34,7 +34,7 @@ def feature_refs(graph: AttributionGraph, limit: int = MAX_LABELS) -> list[tuple
     feats.sort(key=lambda n: strength.get(n.node_id, 0.0), reverse=True)
     seen: list[tuple[str, int]] = []
     for n in feats:
-        ref = (n.layer, int(n.node_id.split("_")[1]))
+        ref = (n.layer, n.index)
         if ref not in seen:
             seen.append(ref)
         if len(seen) == limit:
@@ -85,7 +85,7 @@ def apply_labels(graph: AttributionGraph, labels: dict[str, str]) -> Attribution
     """Copy of ``graph`` with ``clerp`` set on labelled feature nodes."""
     nodes = []
     for n in graph.nodes:
-        key = f"{n.layer}_{n.node_id.split('_')[1]}"
+        key = f"{n.layer}_{n.index}"
         if n.feature_type == "cross layer transcoder" and key in labels:
             n = n.model_copy(update={"clerp": labels[key]})
         nodes.append(n)

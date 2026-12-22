@@ -3,18 +3,21 @@
 Binds to localhost only. Server-Sent Events stream reasoning while a model runs. Raw reasoning is
 never part of a normal response (N3): it has its own endpoint that requires ``confirm=true``.
 
-Hardening for a localhost service: a Host-header allow-list (against DNS rebinding) and a check
-that state-changing requests come from the app itself, not from another website (CSRF).
+Hardening for a localhost service: a Host-header allow-list (against DNS rebinding), a check that
+API requests come from the app itself and not from another website (CSRF), and headers that keep
+the page free of outside content and the browser's cache free of reasoning text.
 """
 
 from __future__ import annotations
 
+import http.client
 import json
 import queue
 import threading
 import uuid
 from collections import OrderedDict
 from collections.abc import Callable, Generator
+from dataclasses import asdict
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
@@ -23,6 +26,7 @@ from urllib.parse import urlparse
 import anyio
 import anyio.to_thread
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -30,6 +34,7 @@ from pydantic import BaseModel, Field
 
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
+from mapme.consistency import compare_answers
 from mapme.export import to_csv_zip, to_graphml, to_json
 from mapme.internals import attribute as attribution
 from mapme.internals import labels, registry, step_influence
@@ -46,7 +51,12 @@ from mapme.net import RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError
 from mapme.report import to_markdown, to_pdf
 from mapme.signals import estimate_tokens, find_signals, is_complete
-from mapme.summarise import shorten
+from mapme.summarise import (
+    HeuristicSummariser,
+    ModelUnavailableError,
+    OllamaSummariser,
+    shorten,
+)
 from mapme.trace import (
     DISCLAIMER,
     INTERNALS_DISCLAIMER,
@@ -60,6 +70,17 @@ from mapme.trace import (
 
 MAX_TRACES = 100
 LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "::1"]
+
+
+SECURITY_HEADERS = {
+    # Only our own files. Cytoscape adds a <style> element; no other site may frame the app.
+    "Content-Security-Policy": (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 class TraceStore:
@@ -169,6 +190,14 @@ class RunRequest(BaseModel):
     api_key: str | None = Field(default=None, repr=False)
 
 
+class SummariesRequest(BaseModel):
+    model: str | None = Field(None, max_length=200, description="None: the default summaries")
+
+
+class CompareAnswersRequest(BaseModel):
+    trace_ids: list[str] = Field(min_length=2, max_length=20)
+
+
 class NodePatch(BaseModel):
     type: NodeType | None = None
     annotations: list[Annotation] | None = None
@@ -217,7 +246,8 @@ class ClosingStream(StreamingResponse):
 
 
 def _sse(event: str, data: Any) -> str:
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+    # ASCII only: half an emoji at the end of a chunk cannot be sent as UTF-8.
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
 def create_app(
@@ -228,18 +258,24 @@ def create_app(
 ) -> FastAPI:
     store = store or TraceStore()
     graphs = graphs or GraphStore()
-    app = FastAPI(title="MapMe", version=__version__, docs_url="/api/docs", redoc_url=None)
+    app = FastAPI(
+        title="MapMe", version=__version__, docs_url=None, redoc_url=None
+    )  # docs need a CDN (N1)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
     @app.middleware("http")
-    async def same_origin_only(request: Request, call_next):
-        if request.method not in {"GET", "HEAD", "OPTIONS"}:
-            origin = request.headers.get("origin")
-            if origin is not None and _host(origin) not in LOCAL_HOSTS:
-                return JSONResponse({"detail": "cross-origin request refused"}, status_code=403)
-            if "application/json" not in request.headers.get("content-type", ""):
-                return JSONResponse({"detail": "JSON body required"}, status_code=415)
-        return await call_next(request)
+    async def protect(request: Request, call_next):
+        response = _refusal(request) or await call_next(request)
+        response.headers.update(SECURITY_HEADERS)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"  # keeps reasoning off the disk (GDPR)
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, e: RequestValidationError) -> JSONResponse:
+        """Like FastAPI's own answer, without the input: that can hold a key or raw text."""
+        errors = [{k: err[k] for k in ("type", "loc", "msg")} for err in e.errors()]
+        return JSONResponse({"detail": errors}, status_code=422)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -255,11 +291,17 @@ def create_app(
             adapter=adapter, model="", prompt="", base_url=base_url, allow_remote=allow_remote
         )
         try:
-            return _adapter(req, transport).list_models()
+            source = _adapter(req, transport)
         except RemoteNotAllowedError as e:
             raise HTTPException(403, str(e)) from None
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        try:
+            return source.list_models()
         except OSError as e:
             raise HTTPException(502, f"server not reachable: {e.__class__.__name__}") from None
+        except (http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError):
+            raise HTTPException(502, "server gave an unexpected reply") from None
 
     @app.post("/api/import")
     def import_trace(req: ImportRequest) -> dict[str, Any]:
@@ -340,6 +382,8 @@ def create_app(
             context, segments = step_influence.context_for_step(trace, req.node_id)
         except KeyError:
             raise HTTPException(404, "unknown model or step") from None
+        if not trace.thinking:
+            raise HTTPException(422, "stapinvloed vraagt de ruwe tekst, en die ontbreekt")
         if not registry.extra_installed():
             raise HTTPException(501, 'installeer de uitbreiding: pip install "mapme[internals]"')
         if not req.confirm_download:
@@ -453,6 +497,13 @@ def create_app(
             for trace_id, t in reversed(store.items())
         ]
 
+    @app.post("/api/compare-answers")
+    def compare_runs(req: CompareAnswersRequest) -> dict[str, Any]:
+        """H11: do several runs of one question reach the same outcome?"""
+        ids = list(dict.fromkeys(req.trace_ids))
+        groups, unclear = compare_answers([(i, store.get(i)) for i in ids])
+        return {"groups": [asdict(g) for g in groups], "unclear": unclear}
+
     @app.delete("/api/traces/{trace_id}")
     def delete_trace(trace_id: str) -> dict[str, str]:
         """H6: erase a trace, its raw text and its attached graphs from memory (GDPR)."""
@@ -486,6 +537,39 @@ def create_app(
         if patch.annotations is not None:
             node.annotations = patch.annotations
         return view(trace_id, trace)
+
+    @app.post("/api/traces/{trace_id}/summaries")
+    def summarise_steps(trace_id: str, req: SummariesRequest) -> StreamingResponse:
+        """H10: rewrite the summaries with a local model, or restore the default ones.
+
+        Only the local Ollama: the raw text of every step goes to the model (N1, N3). The trace
+        changes when all steps are done, so stopping halfway leaves it as it was.
+        """
+        trace = store.get(trace_id)
+        if not trace.thinking:
+            raise HTTPException(
+                422, "zonder ruwe tekst zijn er geen nieuwe samenvattingen mogelijk"
+            )
+        summarise = HeuristicSummariser()
+        if req.model:
+            summarise = OllamaSummariser(req.model, timeout=120.0, transport=transport)
+            try:
+                summarise.check()
+            except RemoteNotAllowedError as e:
+                raise HTTPException(403, str(e)) from None
+            except ModelUnavailableError as e:
+                raise HTTPException(502, str(e)) from None
+
+        def events() -> Generator[str]:
+            found = {}
+            for i, node in enumerate(trace.nodes):
+                yield _sse("progress", {"done": i, "total": len(trace.nodes)})
+                found[node.id] = summarise(trace.raw_text(node.id))
+            for node in trace.nodes:
+                node.summary, node.summary_source = found[node.id]
+            yield _sse("trace", view(trace_id, trace))
+
+        return ClosingStream(events())
 
     @app.get("/api/traces/{trace_id}/export")
     def export(
@@ -552,5 +636,22 @@ def _run_events(
         cancel.set()  # no-op after success; stops a run whose client went away
 
 
-def _host(origin: str) -> str:
-    return urlparse(origin).hostname or ""
+def _refusal(request: Request) -> JSONResponse | None:
+    """Refuse API requests that another website, or another local web app, makes (CSRF).
+
+    GET counts too: ``/api/models`` contacts the address it is given.
+    """
+    if not request.url.path.startswith("/api/"):
+        return None
+    site = request.headers.get("sec-fetch-site")
+    origin = request.headers.get("origin")
+    if site is not None:  # set by the browser; a page cannot change it
+        own = site in {"same-origin", "none"}
+    else:
+        own = origin is None or urlparse(origin).netloc == request.headers.get("host")
+    if not own:
+        return JSONResponse({"detail": "cross-origin request refused"}, status_code=403)
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        if "application/json" not in request.headers.get("content-type", ""):
+            return JSONResponse({"detail": "JSON body required"}, status_code=415)
+    return None

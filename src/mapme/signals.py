@@ -11,10 +11,9 @@ import re
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from fractions import Fraction
 from typing import Any
 
-from mapme.arithmetic import NUMBER, readings, wrong_calculations
+from mapme.arithmetic import NUMBER, plain_numbers, same_number, wrong_calculations
 from mapme.trace import NodeType, Trace
 
 
@@ -30,7 +29,7 @@ class SignalKind(StrEnum):
 @dataclass(frozen=True)
 class Signal:
     kind: SignalKind
-    node_id: str
+    node_id: str | None  # None: the signal is about the answer, not about a step
     related: str | None = None  # the other step it is about
     expression: str | None = None  # arithmetic: the calculation as stated
     expected: str | None = None  # arithmetic: right value; otherwise the step's own result
@@ -41,9 +40,10 @@ class Signal:
 
 
 def find_signals(trace: Trace) -> list[Signal]:
-    """Signals in reading order of the steps they point to."""
+    """Signals in reading order of the steps they point to; those about the answer come last."""
+    answer = _calculations(trace.answer, None)
     if not trace.nodes:
-        return []
+        return list(answer)
     texts = _texts(trace)
     found = [
         *_arithmetic(trace, texts),
@@ -52,7 +52,7 @@ def find_signals(trace: Trace) -> list[Signal]:
         *_ending(trace, texts),
     ]
     order = {n.id: i for i, n in enumerate(trace.nodes)}
-    return sorted(found, key=lambda s: order[s.node_id])
+    return [*sorted(found, key=lambda s: order[s.node_id]), *answer]
 
 
 def is_complete(trace: Trace) -> bool:
@@ -69,15 +69,19 @@ def estimate_tokens(text: str) -> int:
 def _texts(trace: Trace) -> list[str]:
     if not trace.thinking:
         return [n.summary for n in trace.nodes]
-    return [trace.thinking[n.span[0] : n.span[1]] for n in trace.nodes]
+    return [plain_numbers(trace.thinking[n.span[0] : n.span[1]]) for n in trace.nodes]
 
 
 def _arithmetic(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     for node, text in zip(trace.nodes, texts, strict=True):
-        for expression, expected in dict.fromkeys(
-            (w.expression, w.expected) for w in wrong_calculations(text)
-        ):
-            yield Signal(SignalKind.ARITHMETIC, node.id, expression=expression, expected=expected)
+        yield from _calculations(text, node.id)
+
+
+def _calculations(text: str, node_id: str | None) -> Iterator[Signal]:
+    for expression, expected in dict.fromkeys(
+        (w.expression, w.expected) for w in wrong_calculations(text)
+    ):
+        yield Signal(SignalKind.ARITHMETIC, node_id, expression=expression, expected=expected)
 
 
 # --- conclusions and answer ----------------------------------------------------------------
@@ -94,17 +98,6 @@ def _result(text: str) -> str | None:
     return found[-1] if found else None
 
 
-def _same(a: str, b: str) -> bool:
-    """Equal in some reading, or equal after rounding to the shorter of the two."""
-    for x in readings(a.lstrip("-")):
-        for y in readings(b.lstrip("-")):
-            if abs(x.value - y.value) < Fraction(1, 10 ** min(x.decimals, y.decimals)) and (
-                x.value == y.value or x.decimals != y.decimals
-            ):
-                return True
-    return False
-
-
 def _about(text: str) -> frozenset[str]:
     """The words of a conclusion without its figures: what it is about."""
     return frozenset(re.findall(r"[^\W\d_]{2,}", text.lower()))
@@ -118,7 +111,7 @@ def _conclusions(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     ]
     if not results:
         return
-    in_answer = re.findall(NUMBER, trace.answer)
+    in_answer = re.findall(NUMBER, plain_numbers(trace.answer))
     corrections = [i for i, n in enumerate(trace.nodes) if n.type is NodeType.CORRECTION]
     for k, (i, node, result, about) in enumerate(results):
         # Partial results ("the VAT is 3", "the total is 25") differ without being revised, so
@@ -129,16 +122,21 @@ def _conclusions(trace: Trace, texts: list[str]) -> Iterator[Signal]:
                 for j, other, other_result, other_about in results[k + 1 :]
                 if any(i < c < j for c in corrections)
                 and len(about & other_about) >= _SAME_TOPIC * len(about | other_about)
-                and not _same(result, other_result)
+                and not same_number(result, other_result)
             ),
             None,
         )
-        if later is not None and len(about) >= 2:
+        # A result that is still used after a correction was confirmed, not revised.
+        first_fix = next((c for c in corrections if c > i), len(texts))
+        still_used = any(
+            same_number(result, n) for t in texts[first_fix:] for n in re.findall(NUMBER, t)
+        )
+        if later is not None and len(about) >= 2 and not still_used:
             yield Signal(SignalKind.REVISED, node.id, related=later.id, expected=result)
     last_i, last, outcome, _ = results[-1]
     # Only when it is the last conclusion of all: a later one without a number may differ.
     is_final = not any(n.type is NodeType.CONCLUSION for n in trace.nodes[last_i + 1 :])
-    if is_final and in_answer and not any(_same(outcome, n) for n in in_answer):
+    if is_final and in_answer and not any(same_number(outcome, n) for n in in_answer):
         yield Signal(SignalKind.ANSWER_MISMATCH, last.id, expected=outcome)
 
 
@@ -190,7 +188,9 @@ def _repeated(trace: Trace, texts: list[str]) -> Iterator[Signal]:
 
 def _ending(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     last = trace.nodes[-1]
-    settled = bool(set(re.findall(NUMBER, texts[-1])) & set(re.findall(NUMBER, trace.answer)))
+    settled = bool(
+        set(re.findall(NUMBER, texts[-1])) & set(re.findall(NUMBER, plain_numbers(trace.answer)))
+    )
     if last.type in {NodeType.CORRECTION, NodeType.TANGENT} and not settled:
         yield Signal(SignalKind.OPEN_DOUBT, last.id)
     if not trace.answer.strip():
@@ -198,6 +198,11 @@ def _ending(trace: Trace, texts: list[str]) -> Iterator[Signal]:
 
 
 # --- text for reports and the command line ---------------------------------------------------
+
+
+def place(signal: Signal, index: dict[str, int]) -> str:
+    """Where to look: "stap 3" or "antwoord"."""
+    return f"stap {index[signal.node_id]}" if signal.node_id else "antwoord"
 
 
 def describe(signal: Signal, index: dict[str, int]) -> str:

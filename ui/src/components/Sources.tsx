@@ -44,6 +44,15 @@ export function ImportForm({ lang, onTrace, onError }: Props) {
   );
 }
 
+/** "localhost:11434" means http://localhost:11434; a URL parser would read "localhost" as the scheme. */
+function withScheme(address: string): string {
+  const a = address.trim();
+  return a === "" || a.includes("://") ? a : `http://${a}`;
+}
+
+/** Ollama forwards cloud models to its own servers, also from localhost (N1). */
+const isCloud = (model: string) => /[:-]cloud$/i.test(model.trim());
+
 export function RunForm({ lang, onTrace, onError }: Props) {
   const t = translator(lang);
   const [adapter, setAdapter] = useState<RunParams["adapter"]>("ollama");
@@ -55,11 +64,14 @@ export function RunForm({ lang, onTrace, onError }: Props) {
   const [apiKey, setApiKey] = useState("");
   const [received, setReceived] = useState<number | null>(null);
   const [answer, setAnswer] = useState("");
+  const [runs, setRuns] = useState(1);
+  const [run, setRun] = useState(1);
   const abort = useRef<AbortController | null>(null);
 
-  const isRemote = (() => {
+  const server = withScheme(baseUrl);
+  const isRemote = (adapter === "ollama" && isCloud(model)) || (() => {
     try {
-      return baseUrl !== "" && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(baseUrl).hostname);
+      return server !== "" && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(server).hostname);
     } catch {
       return false;
     }
@@ -69,23 +81,30 @@ export function RunForm({ lang, onTrace, onError }: Props) {
     e.preventDefault();
     const controller = new AbortController();
     abort.current = controller;
-    setReceived(0);
-    setAnswer("");
     const params: RunParams = {
       adapter, model, prompt,
-      base_url: baseUrl || undefined,
+      base_url: server || undefined,
       think: think === "true" ? true : think === "false" ? false : (think as RunParams["think"]),
       allow_remote: allowRemote,
       api_key: apiKey || undefined,
     };
     try {
-      await runModel(params, (ev) => {
-        // Reasoning is counted, not shown (spec N3); the answer streams in.
-        if (ev.event === "thinking") setReceived((n) => (n ?? 0) + ev.data.text.length);
-        else if (ev.event === "answer") setAnswer((a) => a + ev.data.text);
-        else if (ev.event === "trace") onTrace(ev.data);
-        else if (ev.event === "error") onError(ev.data.message);
-      }, controller.signal);
+      let failed = false;
+      for (let i = 1; i <= runs && !failed && !controller.signal.aborted; i += 1) {
+        setRun(i);
+        setReceived(0);
+        setAnswer("");
+        await runModel(params, (ev) => {
+          // Reasoning is counted, not shown (spec N3); the answer streams in.
+          if (ev.event === "thinking") setReceived((n) => (n ?? 0) + ev.data.text.length);
+          else if (ev.event === "answer") setAnswer((a) => a + ev.data.text);
+          else if (ev.event === "trace") onTrace(ev.data);
+          else if (ev.event === "error") {
+            failed = true;
+            onError(ev.data.message);
+          }
+        }, controller.signal);
+      }
     } catch (err) {
       if (!controller.signal.aborted) onError((err as Error).message);
     } finally {
@@ -105,7 +124,10 @@ export function RunForm({ lang, onTrace, onError }: Props) {
       </label>
       <label>
         {t("server")}
-        <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={
+        <input value={baseUrl} onChange={(e) => {
+          setBaseUrl(e.target.value);
+          setAllowRemote(false); // consent is per server (N1)
+        }} placeholder={
           adapter === "ollama" ? "http://localhost:11434" : "http://localhost:8000/v1"} />
       </label>
       {isRemote && (
@@ -127,7 +149,10 @@ export function RunForm({ lang, onTrace, onError }: Props) {
       )}
       <label>
         {t("model")}
-        <input value={model} onChange={(e) => setModel(e.target.value)} required />
+        <input value={model} required onChange={(e) => {
+          setModel(e.target.value);
+          if (isCloud(e.target.value)) setAllowRemote(false); // consent is per cloud model (N1)
+        }} />
       </label>
       {adapter === "ollama" && (
         <label>
@@ -145,6 +170,12 @@ export function RunForm({ lang, onTrace, onError }: Props) {
         {t("prompt")}
         <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} required />
       </label>
+      <label>
+        {t("runs")}
+        <select value={runs} onChange={(e) => setRuns(Number(e.target.value))}>
+          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </label>
       <button type="submit" disabled={received !== null || (isRemote && !allowRemote)}>
         {t("runButton")}
       </button>
@@ -152,7 +183,7 @@ export function RunForm({ lang, onTrace, onError }: Props) {
         <button type="button" onClick={() => abort.current?.abort()}>{t("stopButton")}</button>
       )}
       {received !== null && (
-        <p role="status">{t("streaming")} {received} {t("chars")}</p>
+        <p role="status">{runs > 1 && `${run}/${runs} · `}{t("streaming")} {received} {t("chars")}</p>
       )}
       {received !== null && answer && <p className="answer-live">{answer}</p>}
     </form>

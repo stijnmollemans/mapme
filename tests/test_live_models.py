@@ -10,6 +10,7 @@ import json
 import os
 import time
 import urllib.request
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -67,3 +68,43 @@ def test_real_reasoning_becomes_a_graph(model, name):
     print(f"MAPME-TRACE {name} {base64.b64encode(gzip.compress(raw, 9)).decode()}")
     assert len(view["nodes"]) >= 2
     assert view["thinking"] == ""
+
+
+def test_real_model_rewrites_the_summaries(model):
+    """H10. Prints both versions: whether they are good summaries is for a reader to judge."""
+    client = TestClient(create_app(), base_url="http://localhost")
+    fixtures = Path(__file__).parent / "fixtures"
+    sources = set()
+    for name in (
+        "live/deepseek_r1_1.5b_receipt",
+        "live_errors/deepseek_r1_1.5b_receipt_wrong_answer",
+    ):
+        text = (fixtures / f"{name}.json").read_text(encoding="utf-8")
+        before = client.post("/api/import", json={"text": text}).json()
+        t0 = time.perf_counter()
+        response = client.post(f"/api/traces/{before['id']}/summaries", json={"model": model})
+        seconds = time.perf_counter() - t0
+        kind, data = response.text.strip().split("\n\n")[-1].split("\n", 1)
+        assert kind == "event: trace", data
+        after = json.loads(data.removeprefix("data: "))
+        print(f"\n{MODEL} summaries: {len(after['nodes'])} steps in {seconds:.0f} s")
+        for old, new in zip(before["nodes"], after["nodes"], strict=True):
+            print(f"  was: {old['summary']}\n  now ({new['summary_source']}): {new['summary']}")
+            sources.add(new["summary_source"])
+    assert "model" in sources
+
+
+def test_two_real_runs_are_compared(model):
+    """H11. Whether the runs agree is up to the model, so a reader judges the printed result."""
+    client = TestClient(create_app(), base_url="http://localhost")
+    body = {"adapter": "ollama", "model": model, "prompt": QUESTIONS["multiply"]}
+    ids = []
+    for _ in range(2):
+        last = client.post("/api/run", json=body).text.strip().split("\n\n")[-1]
+        view = json.loads(last.split("\n", 1)[1].removeprefix("data: "))
+        print("\n  answer:", " ".join(view["answer"].split())[-200:])
+        ids.append(view["id"])
+    result = client.post("/api/compare-answers", json={"trace_ids": ids}).json()
+    print("  compared:", [(g["outcome"], len(g["trace_ids"])) for g in result["groups"]],
+          len(result["unclear"]), "unclear")  # fmt: skip
+    assert sum(len(g["trace_ids"]) for g in result["groups"]) + len(result["unclear"]) == 2

@@ -18,7 +18,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from mapme.net import Transport, check_url, http_transport, is_remote
+from mapme.net import Transport, check_cloud_model, check_url, http_transport, is_remote
 from mapme.parsers import parse_ollama, parse_openai
 from mapme.segment import build_trace
 from mapme.summarise import Summariser
@@ -132,6 +132,14 @@ class OllamaAdapter(_Base):
     think: Think = True
     name = "ollama"
 
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self._cloud = check_cloud_model(self.model, allow_remote=self.allow_remote)
+
+    @property
+    def remote(self) -> bool:
+        return self._cloud or super().remote
+
     def params(self) -> dict[str, Any]:
         return {"think": self.think}
 
@@ -169,6 +177,13 @@ class OpenAICompatAdapter(_Base):
     api_key: str | None = field(default=None, repr=False)
     reasoning_effort: Literal["low", "medium", "high"] | None = None
     name = "openai"
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self.api_key = (self.api_key or "").strip() or None
+        # http.client would quote the whole key in its own error message.
+        if self.api_key and not (self.api_key.isascii() and self.api_key.isprintable()):
+            raise ValueError("the API key contains characters that are not allowed")
 
     def params(self) -> dict[str, Any]:
         return {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}

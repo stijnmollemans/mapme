@@ -7,6 +7,9 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ### Toegevoegd
 - **Signalen**: MapMe rekent berekeningen na en wijst stappen aan die een tweede blik verdienen: rekenfouten,
   een antwoord dat afwijkt van de laatste conclusie, herziene conclusies, herhaling en een afgebroken redenering.
+- Rekenfouten in het antwoord zelf krijgen een signaal, ook zonder redenering.
+- Samenvattingen op verzoek laten herschrijven door een lokaal model in Ollama.
+- Dezelfde vraag tot 5 keer na elkaar draaien en zien of de antwoorden overeenkomen.
 - `mapme analyse`: veel traces tegelijk controleren, met uitvoer als tekst, CSV of JSON.
 - Zoeken en filteren op stappen; plaats en geschat tokenaantal per stap.
 - Eerdere traces heropenen na herladen, of wissen.
@@ -17,7 +20,32 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Samenvattingen kapten woorden af die op een marker lijken ("Some" werd "Me").
 - Tussenstappen zoals "So far…" en "Dus eerst…" kregen het type Conclusie.
 - `mapme convert` leest nu ook MapMe-exports en UTF-16-bestanden van Windows PowerShell.
+- Samenvattingen slaan nietszeggende openingszinnen over ("Let's see.").
+- Lange traces passen nu volledig in de graaf; de buitenste stappen vielen buiten beeld.
+- Halve formules na een LaTeX-commando of een woord als "maal" gaven een vals rekenalarm.
+- Cloudmodellen van Ollama (`…:cloud`) vragen nu toestemming en krijgen het label "extern"; ze draaien niet lokaal.
+- Berekeningen in vetgedrukte tekst werden niet nagerekend.
 - De stapinvloed staat nu ook in Markdown- en PDF-rapporten.
+- Ruwe redenering kon in het antwoord belanden bij afgebroken, dubbele of geneste `<think>`-tags, een afgebroken
+  stream, SSE met commentaarregels en Harmony binnen JSON (spec N3).
+- Juiste berekeningen met een vaste spatie (1 200), LaTeX (`1{,}200`, `10\%`), een minteken vooraan of een dubbele
+  punt gaven een vals rekenalarm.
+- Samenvattingen veranderden cijfers: "Dus -250" werd "250" en "2*3" werd "23".
+- Misvormde import, een halve emoji en een ongeldig serveradres geven een duidelijke melding in plaats van een crash.
+- GraphML met stuurtekens is weer geldige XML; attributiegrafen met onmogelijke waarden worden geweigerd.
+- Een serveradres zonder `http://` (`localhost:11434`) werkt en geldt niet langer als extern.
+- De pagina past op een scherm van 320 pixels en bij 400% zoom (WCAG 1.4.10).
+
+### Beveiliging
+- Een doorverwijzing van een modelserver wordt geweigerd; ze gaf de API-sleutel door aan een andere server.
+- Vragen aan een lokaal model lopen nooit meer via een ingestelde proxy.
+- Andere websites en andere lokale webapps kunnen de API van MapMe niet aanspreken en de app niet inkaderen.
+- Foutmeldingen tonen geen API-sleutel en geen ruwe redeneertekst meer.
+- De browser bewaart geen antwoorden van de API op schijf; de app laadt niets meer van een extern CDN.
+- Grafen zonder ruwe tekst bevatten ook geen token-id's meer, want die zijn terug te rekenen naar tekst.
+- Een geïmporteerde trace kan geen afbeeldingen of links meer in het Markdown-rapport smokkelen.
+- Toestemming voor een externe server vervalt zodra het adres wijzigt.
+- Controle op bekende kwetsbaarheden in CI; bouwstappen vastgezet op een vaste versie.
 
 ## [0.1.0] - 2026-12-21
 

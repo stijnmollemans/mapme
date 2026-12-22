@@ -1,0 +1,41 @@
+name: Audit
+# Known vulnerabilities in locked dependencies (REVIEW.md, pass 2). Weekly, because new ones are
+# published for versions we already use, and when a lock file changes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+  pull_request:
+    paths:
+      - "uv.lock"
+      - "ui/package-lock.json"
+      - "desktop/package-lock.json"
+      - "desktop/src-tauri/Cargo.lock"
+      - ".github/workflows/audit.yml"
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - name: Python
+        if: always()
+        # GHSA-rr9w-vmjp-9cg9: crash in Pillow's ImageMath, which neither MapMe nor fpdf2 uses.
+        # There is no fixed Pillow yet (2026-12-22); remove the exception once there is.
+        run: |
+          uv export --locked --all-extras --no-emit-project --no-hashes -q -o /tmp/requirements.txt
+          uvx pip-audit==2.10.1 -r /tmp/requirements.txt --no-deps --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9
+      - name: UI
+        if: always()
+        run: npm audit --prefix ui
+      - name: Desktop shell
+        if: always()
+        run: npm audit --prefix desktop
+      - name: Rust
+        if: always()
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cargo audit --file desktop/src-tauri/Cargo.lock
