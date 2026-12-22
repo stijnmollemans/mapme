@@ -30,8 +30,8 @@ SummarySource = Literal["heuristic", "model"]
 _LEADING_MARKER = re.compile(
     r"^\s*(?:(?:but wait|wait|hold on|actually|hmm+|okay|ok|so(?!\s+(?:far|that|long|much|many)\b)|"
     r"thus|hence|therefore|alternatively|let me (?:double-)?check|let me verify|wacht|eigenlijk|"
-    r"dus|anderzijds|laat me)\b|等等|所以|或者)"
-    r"[\s,:;.!—\-，：、]*",
+    r"dus|anderzijds|laat me)\b(?!-\w)|等等|所以|或者)"
+    r"(?:[\s,:;!—，：、]|[.\-](?!\d))*",  # keep the sign of "So -5" and the point of ".5"
     re.I,
 )
 _FILLER = re.compile(
@@ -39,7 +39,11 @@ _FILLER = re.compile(
     r"\s*[.,!…]+\s+(?=\S)",
     re.I,
 )
-_MARKDOWN = re.compile(r"[*_`#>]+")
+# Markdown only: the signs in "2*3", "x > 5" and "net_amount" carry meaning.
+_MARKDOWN = re.compile(
+    r"`+|(?<![\w*)])(?:\*{1,3}|_{1,3})(?=[^\s*_])|(?<=[^\s*_])(?:\*{1,3}|_{1,3})(?![\w*(\-])"
+)
+_BLOCK_MARK = re.compile(r"^[ \t]*(?:(?:#{1,6}|>+)[ \t]+)+", re.M)
 _LIST_MARKER = re.compile(r"^\s*(?:\d{1,3}[.)]|[-•])\s+")
 _SENTENCE_END = re.compile(r"(?<=[.!?。！？])\s|(?<=[。！？])")
 # Abbreviations that end with a full stop but not a sentence (NL/EN, legal and accounting texts).
@@ -107,7 +111,7 @@ def shorten(text: str, limit: int = SUMMARY_MAX) -> str:
 
 class HeuristicSummariser:
     def __call__(self, text: str) -> tuple[str, SummarySource]:
-        clean = _LIST_MARKER.sub("", _MARKDOWN.sub("", " ".join(text.split())))
+        clean = _LIST_MARKER.sub("", _MARKDOWN.sub("", " ".join(_BLOCK_MARK.sub("", text).split())))
         stripped = clean
         while (shorter := _LEADING_MARKER.sub("", stripped, count=1)) not in ("", stripped):
             stripped = shorter  # "Wait, let me check: …" loses both markers

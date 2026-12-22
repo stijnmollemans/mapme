@@ -49,7 +49,9 @@ def token_steps(tokens: list[str], context: str, segments: list[Segment]) -> lis
     cursor = 0
     for tok in tokens:
         found = context.find(tok, cursor) if tok.strip() else -1
-        if found < 0 or found - cursor > 8:  # special tokens such as <|im_start|>
+        if (
+            found < 0 or len(context[cursor:found].strip()) > 8
+        ):  # special tokens such as <|im_start|>
             out.append(_step_at(cursor, segments) if tok.strip() == "" else None)
             continue
         leading = len(tok) - len(tok.lstrip())  # " Maar" belongs where "Maar" starts

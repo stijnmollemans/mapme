@@ -23,6 +23,15 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Lange traces passen nu volledig in de graaf; de buitenste stappen vielen buiten beeld.
 - Halve formules na een LaTeX-commando of een woord als "maal" gaven een vals rekenalarm.
 - De stapinvloed staat nu ook in Markdown- en PDF-rapporten.
+- Ruwe redenering kon in het antwoord belanden bij afgebroken, dubbele of geneste `<think>`-tags, een afgebroken
+  stream, SSE met commentaarregels en Harmony binnen JSON (spec N3).
+- Juiste berekeningen met een vaste spatie (1 200), LaTeX (`1{,}200`, `10\%`), een minteken vooraan of een dubbele
+  punt gaven een vals rekenalarm.
+- Samenvattingen veranderden cijfers: "Dus -250" werd "250" en "2*3" werd "23".
+- Misvormde import, een halve emoji en een ongeldig serveradres geven een duidelijke melding in plaats van een crash.
+- GraphML met stuurtekens is weer geldige XML; attributiegrafen met onmogelijke waarden worden geweigerd.
+- Een serveradres zonder `http://` (`localhost:11434`) werkt en geldt niet langer als extern.
+- De pagina past op een scherm van 320 pixels en bij 400% zoom (WCAG 1.4.10).
 
 ### Beveiliging
 - Een doorverwijzing van een modelserver wordt geweigerd; ze gaf de API-sleutel door aan een andere server.
