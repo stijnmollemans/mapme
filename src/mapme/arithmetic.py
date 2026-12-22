@@ -21,7 +21,7 @@ _AMOUNT = rf"(?:[€$£][ ]?)?{NUMBER}(?:[ ]?%)?+(?:[ ]?(?:euro?\b|€))?+"
 _OP = r"(?:\\times|\\cdot|\\div|[x×*·+\-−/÷])"
 _CALCULATION = re.compile(
     rf"(?<![\d.,])(?P<left>{_AMOUNT}(?:{_WS}{_OP}{_WS}{_AMOUNT}){{1,12}}+)"
-    rf"{_WS}(?P<eq>=|≈){_WS}\**(?:[€$£][ ]?)?(?P<right>-?{NUMBER}(?:[ ]?%)?+)"
+    rf"(?:\*\*)?+{_WS}(?P<eq>=|≈){_WS}\**(?:[€$£][ ]?)?(?P<right>-?{NUMBER}(?:[ ]?%)?+)"
     # What follows must not continue the formula, glue a unit to it, ask or cut it off.
     rf"(?!{_WS}{_OP}{_WS}[\d(a-z\\]|{_WS}[\d(^²³?…]|[a-z]|[.,]…"
     rf"|{_WS}(?:mod|million|miljoen|miljard|billion|thousand|duizend"
@@ -71,6 +71,7 @@ def readings(number: str) -> list[Reading]:
 
 
 def wrong_calculations(text: str) -> Iterator[WrongCalculation]:
+    text = text.replace("{,}", ",").replace("\\%", "%")  # LaTeX for a plain comma and percent
     for m in _CALCULATION.finditer(text):
         if not _is_fragment(text[: m.start()]):
             wrong = _check(m["left"], m["eq"], m["right"])
@@ -82,6 +83,8 @@ def _is_fragment(before: str) -> bool:
     """True when the match seems to start halfway a formula ("x + 3 × 4 = 20")."""
     if before[-1:].isalnum():
         return True  # glued to a word or variable
+    if re.search(r"(?:^|\s)\*\*$", before[-3:]):
+        return _is_fragment(before[:-2])  # bold starts here; "2 ** 3" has a space after it
     before = before[-40:].rstrip(" \t$")
     if re.search(r"(?:^|\n)[ \t]*[-*+•]$", before):
         return False  # a list item, not a minus sign
