@@ -11,10 +11,9 @@ import re
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from fractions import Fraction
 from typing import Any
 
-from mapme.arithmetic import NUMBER, plain_numbers, readings, wrong_calculations
+from mapme.arithmetic import NUMBER, plain_numbers, same_number, wrong_calculations
 from mapme.trace import NodeType, Trace
 
 
@@ -99,17 +98,6 @@ def _result(text: str) -> str | None:
     return found[-1] if found else None
 
 
-def _same(a: str, b: str) -> bool:
-    """Equal in some reading, or equal after rounding to the shorter of the two."""
-    for x in readings(a.lstrip("-")):
-        for y in readings(b.lstrip("-")):
-            if abs(x.value - y.value) < Fraction(1, 10 ** min(x.decimals, y.decimals)) and (
-                x.value == y.value or x.decimals != y.decimals
-            ):
-                return True
-    return False
-
-
 def _about(text: str) -> frozenset[str]:
     """The words of a conclusion without its figures: what it is about."""
     return frozenset(re.findall(r"[^\W\d_]{2,}", text.lower()))
@@ -134,19 +122,21 @@ def _conclusions(trace: Trace, texts: list[str]) -> Iterator[Signal]:
                 for j, other, other_result, other_about in results[k + 1 :]
                 if any(i < c < j for c in corrections)
                 and len(about & other_about) >= _SAME_TOPIC * len(about | other_about)
-                and not _same(result, other_result)
+                and not same_number(result, other_result)
             ),
             None,
         )
         # A result that is still used after a correction was confirmed, not revised.
         first_fix = next((c for c in corrections if c > i), len(texts))
-        still_used = any(_same(result, n) for t in texts[first_fix:] for n in re.findall(NUMBER, t))
+        still_used = any(
+            same_number(result, n) for t in texts[first_fix:] for n in re.findall(NUMBER, t)
+        )
         if later is not None and len(about) >= 2 and not still_used:
             yield Signal(SignalKind.REVISED, node.id, related=later.id, expected=result)
     last_i, last, outcome, _ = results[-1]
     # Only when it is the last conclusion of all: a later one without a number may differ.
     is_final = not any(n.type is NodeType.CONCLUSION for n in trace.nodes[last_i + 1 :])
-    if is_final and in_answer and not any(_same(outcome, n) for n in in_answer):
+    if is_final and in_answer and not any(same_number(outcome, n) for n in in_answer):
         yield Signal(SignalKind.ANSWER_MISMATCH, last.id, expected=outcome)
 
 

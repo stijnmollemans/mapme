@@ -15,6 +15,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from mapme.consistency import outcome
 from mapme.export import to_csv
 from mapme.load import load_trace
 from mapme.server import create_app
@@ -41,7 +42,13 @@ def sample(client: TestClient, item: dict) -> dict:
         n["id"]: client.get(f"{url}/nodes/{n['id']}/raw?confirm=true").json()["text"]
         for n in view["nodes"]
     }
-    return {**item, "view": view, "raw": raw_texts, "exports": exports}
+    return {
+        **item,
+        "outcome": outcome(view["answer"]),
+        "view": view,
+        "raw": raw_texts,
+        "exports": exports,
+    }
 
 
 def graph(client: TestClient, item: dict) -> dict:

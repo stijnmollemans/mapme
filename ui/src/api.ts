@@ -47,6 +47,18 @@ export async function getTrace(id: string): Promise<TraceView> {
   return json(await fetch(`/api/traces/${encodeURIComponent(id)}`));
 }
 
+export interface AnswerComparison {
+  groups: { outcome: string; trace_ids: string[] }[];
+  unclear: string[];
+}
+
+/** H11: do several runs of one question reach the same outcome? */
+export async function compareAnswers(ids: string[]): Promise<AnswerComparison> {
+  return json(await fetch("/api/compare-answers", {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ trace_ids: ids }),
+  }));
+}
+
 export async function deleteTrace(id: string): Promise<void> {
   await json(await fetch(`/api/traces/${encodeURIComponent(id)}`, {
     method: "DELETE", headers: JSON_HEADERS,

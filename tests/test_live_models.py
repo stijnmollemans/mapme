@@ -92,3 +92,19 @@ def test_real_model_rewrites_the_summaries(model):
             print(f"  was: {old['summary']}\n  now ({new['summary_source']}): {new['summary']}")
             sources.add(new["summary_source"])
     assert "model" in sources
+
+
+def test_two_real_runs_are_compared(model):
+    """H11. Whether the runs agree is up to the model, so a reader judges the printed result."""
+    client = TestClient(create_app(), base_url="http://localhost")
+    body = {"adapter": "ollama", "model": model, "prompt": QUESTIONS["multiply"]}
+    ids = []
+    for _ in range(2):
+        last = client.post("/api/run", json=body).text.strip().split("\n\n")[-1]
+        view = json.loads(last.split("\n", 1)[1].removeprefix("data: "))
+        print("\n  answer:", " ".join(view["answer"].split())[-200:])
+        ids.append(view["id"])
+    result = client.post("/api/compare-answers", json={"trace_ids": ids}).json()
+    print("  compared:", [(g["outcome"], len(g["trace_ids"])) for g in result["groups"]],
+          len(result["unclear"]), "unclear")  # fmt: skip
+    assert sum(len(g["trace_ids"]) for g in result["groups"]) + len(result["unclear"]) == 2

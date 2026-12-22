@@ -102,3 +102,5 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 @media (max-width: 480px) { .details dl { grid-template-columns: minmax(0, 1fr); } }
 .model-summaries { margin: .75rem 0; }
 .model-summaries form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.runs li button { margin-left: .35rem; }
+.runs button[aria-current="true"] { font-weight: 700; }

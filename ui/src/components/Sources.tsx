@@ -64,6 +64,8 @@ export function RunForm({ lang, onTrace, onError }: Props) {
   const [apiKey, setApiKey] = useState("");
   const [received, setReceived] = useState<number | null>(null);
   const [answer, setAnswer] = useState("");
+  const [runs, setRuns] = useState(1);
+  const [run, setRun] = useState(1);
   const abort = useRef<AbortController | null>(null);
 
   const server = withScheme(baseUrl);
@@ -79,8 +81,6 @@ export function RunForm({ lang, onTrace, onError }: Props) {
     e.preventDefault();
     const controller = new AbortController();
     abort.current = controller;
-    setReceived(0);
-    setAnswer("");
     const params: RunParams = {
       adapter, model, prompt,
       base_url: server || undefined,
@@ -89,13 +89,22 @@ export function RunForm({ lang, onTrace, onError }: Props) {
       api_key: apiKey || undefined,
     };
     try {
-      await runModel(params, (ev) => {
-        // Reasoning is counted, not shown (spec N3); the answer streams in.
-        if (ev.event === "thinking") setReceived((n) => (n ?? 0) + ev.data.text.length);
-        else if (ev.event === "answer") setAnswer((a) => a + ev.data.text);
-        else if (ev.event === "trace") onTrace(ev.data);
-        else if (ev.event === "error") onError(ev.data.message);
-      }, controller.signal);
+      let failed = false;
+      for (let i = 1; i <= runs && !failed && !controller.signal.aborted; i += 1) {
+        setRun(i);
+        setReceived(0);
+        setAnswer("");
+        await runModel(params, (ev) => {
+          // Reasoning is counted, not shown (spec N3); the answer streams in.
+          if (ev.event === "thinking") setReceived((n) => (n ?? 0) + ev.data.text.length);
+          else if (ev.event === "answer") setAnswer((a) => a + ev.data.text);
+          else if (ev.event === "trace") onTrace(ev.data);
+          else if (ev.event === "error") {
+            failed = true;
+            onError(ev.data.message);
+          }
+        }, controller.signal);
+      }
     } catch (err) {
       if (!controller.signal.aborted) onError((err as Error).message);
     } finally {
@@ -161,6 +170,12 @@ export function RunForm({ lang, onTrace, onError }: Props) {
         {t("prompt")}
         <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} required />
       </label>
+      <label>
+        {t("runs")}
+        <select value={runs} onChange={(e) => setRuns(Number(e.target.value))}>
+          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </label>
       <button type="submit" disabled={received !== null || (isRemote && !allowRemote)}>
         {t("runButton")}
       </button>
@@ -168,7 +183,7 @@ export function RunForm({ lang, onTrace, onError }: Props) {
         <button type="button" onClick={() => abort.current?.abort()}>{t("stopButton")}</button>
       )}
       {received !== null && (
-        <p role="status">{t("streaming")} {received} {t("chars")}</p>
+        <p role="status">{runs > 1 && `${run}/${runs} · `}{t("streaming")} {received} {t("chars")}</p>
       )}
       {received !== null && answer && <p className="answer-live">{answer}</p>}
     </form>
