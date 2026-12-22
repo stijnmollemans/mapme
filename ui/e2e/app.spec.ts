@@ -43,6 +43,7 @@ test("import a DeepSeek-R1 trace and explore it", async ({ page }) => {
   await details.getByRole("button", { name: "Hide raw text" }).click();
 
   const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export" }).click();
   await page.getByRole("link", { name: "GraphML" }).click();
   expect((await download).suggestedFilename()).toMatch(/\.graphml$/);
 });

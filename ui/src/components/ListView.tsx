@@ -1,5 +1,5 @@
-import type { KeyboardEvent } from "react";
-import { flags, NODE_COLORS } from "../graph";
+import { type KeyboardEvent, useEffect, useRef } from "react";
+import { flags, typeStyle } from "../graph";
 import { NODE_LABELS, type Lang } from "../i18n";
 import type { TraceView } from "../types";
 
@@ -19,6 +19,12 @@ export function ListView({ trace, lang, selected, onSelect, label, matches = nul
   const ids = nodes.map((n) => n.id);
   const flagged = new Set((trace.signals ?? []).map((s) => s.node_id));
 
+  // Keep the selected step in view, also when it was chosen elsewhere (signals, previous/next).
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    list.current?.querySelector(".selected")?.scrollIntoView?.({ block: "nearest" });
+  }, [selected]);
+
   function onKeyDown(e: KeyboardEvent<HTMLOListElement>) {
     const index = selected ? ids.indexOf(selected) : -1;
     const next = e.key === "ArrowDown" ? index + 1 : e.key === "ArrowUp" ? index - 1 : null;
@@ -30,6 +36,7 @@ export function ListView({ trace, lang, selected, onSelect, label, matches = nul
 
   return (
     <ol
+      ref={list}
       className="steps"
       role="listbox"
       aria-label={label}
@@ -45,9 +52,10 @@ export function ListView({ trace, lang, selected, onSelect, label, matches = nul
           role="option"
           aria-selected={n.id === selected}
           className={n.id === selected ? "selected" : undefined}
-          style={{ borderLeftColor: NODE_COLORS[n.type] }}
+          style={typeStyle(n.type)}
           onClick={() => onSelect(n.id)}
         >
+          <span className="step-number">{trace.nodes.indexOf(n) + 1}</span>
           <strong>{NODE_LABELS[lang][n.type]}{flags(n.annotations, lang)}{flagged.has(n.id) && " ⚠"}</strong> {n.summary}
         </li>
       ))}

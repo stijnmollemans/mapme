@@ -39,6 +39,7 @@ it("imports a trace, shows summaries and navigates the list with the keyboard", 
   await user.click(within(details).getByRole("button", { name: "#1" }));
   expect(within(list).getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true");
 
+  await user.click(screen.getByRole("button", { name: "Export" }));
   expect(screen.getByRole("link", { name: "GraphML" })).toHaveAttribute(
     "href", "/api/traces/abc/export?format=graphml",
   );
@@ -109,6 +110,7 @@ it("annotates a step, corrects its type and shows raw text only after confirming
   expect(screen.queryByText("RAW STEP TEXT")).not.toBeInTheDocument();
 
   // Export with raw text is an explicit, warned choice.
+  await user.click(screen.getByRole("button", { name: "Export" }));
   expect(screen.getByRole("link", { name: "JSON" })).toHaveAttribute("href", "/api/traces/abc/export?format=json");
   await user.click(screen.getByLabelText("Include raw text in export"));
   expect(screen.getByRole("link", { name: "JSON" })).toHaveAttribute(

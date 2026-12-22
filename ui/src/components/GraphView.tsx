@@ -4,6 +4,7 @@ import {
   CENTER_ID, collapsePhases, phaseId, phaseName, phasesOf, toSpiderElements,
 } from "../graph";
 import { type Lang, translator } from "../i18n";
+import { Icon } from "./Icon";
 import { influentialSteps } from "../internals";
 import { signalsOf } from "../signals";
 import type { TraceView } from "../types";
@@ -21,10 +22,18 @@ interface Props {
 /** Long traces can have hundreds of phases: show a few buttons, the rest on request. */
 const MAX_PHASE_BUTTONS = 12;
 
+/** Below this zoom the 13 px labels are too small to read; a chosen step is then brought closer. */
+const READABLE = 0.5;
+
 /** Spider diagram: the question in the centre, the reasoning steps around it. */
 export function GraphView({ trace, lang, selected, onSelect, label, matches = null }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
+  /** Zoom and position, kept when the same picture is redrawn (note added, language changed). */
+  const viewport = useRef<{ key: string; zoom: number; pan: { x: number; y: number } } | null>(null);
+  /** The step that was selected when the trace opened: shown without fading or zooming. */
+  const opening = useRef<{ trace: string; step: string | null } | null>(null);
+  const lastSelected = useRef<string | null>(null);
   const t = translator(lang);
   const phases = useMemo(() => phasesOf(trace), [trace]);
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
@@ -67,20 +76,22 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
         {
           selector: "node",
           style: {
-            shape: "ellipse",
+            shape: "round-rectangle",
+            "corner-radius": "18px",
+            "font-family": "system-ui, sans-serif",
             "background-color": "data(color)",
             "border-color": "data(border)",
-            "border-width": 3,
+            "border-width": 2,
             label: "data(label)",
             "text-wrap": "wrap",
-            "text-max-width": "150px",
+            "text-max-width": "178px",
             "text-valign": "center",
             "text-halign": "center",
             "font-size": 13,
             "line-height": 1.25,
             color: "#111827",
-            width: 190,
-            height: 130,
+            width: 204,
+            height: 116,
             "transition-property": "opacity, border-width",
             "transition-duration": 150,
           },
@@ -88,6 +99,7 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
         {
           selector: "node[type = 'prompt']",
           style: {
+            shape: "ellipse",
             "background-color": "#1e3a8a",
             "border-color": "#1e3a8a",
             color: "#ffffff",
@@ -103,9 +115,10 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
           style: { shape: "round-hexagon", width: 200, height: 120, "border-style": "double",
                    "border-width": 6, "font-weight": "bold" },
         },
-        { selector: "node[type = 'conclusion']", style: { width: 210, height: 145, "border-width": 5 } },
+        { selector: "node[type = 'conclusion']", style: { "border-width": 4, "font-weight": "bold" } },
         { selector: "node[type = 'correction']", style: { "border-style": "dashed" } },
-        { selector: "node:selected", style: { "border-width": 7, "border-color": "#1d4ed8" } },
+        { selector: "node:selected", style: { "border-width": 5, "border-color": "#1e3a8a",
+            "overlay-opacity": 0, "outline-width": 6, "outline-color": "#c7d5f7", "outline-offset": 1 } },
         {
           selector: "edge",
           style: {
@@ -146,14 +159,29 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
       if (phase) toggle(phase.index);
       else if (id !== CENTER_ID) onSelect(id);
     });
+    const key = `${trace.id}:${[...collapsed].sort().join()}`;
+    if (viewport.current?.key === key) instance.viewport(viewport.current);
     cy.current = instance;
-    return () => instance.destroy();
+    return () => {
+      viewport.current = { key, zoom: instance.zoom(), pan: { ...instance.pan() } };
+      instance.destroy();
+    };
   }, [trace, lang, onSelect, phases, collapsed]);
 
   useEffect(() => {
     const instance = cy.current;
     if (!instance) return;
     instance.elements().unselect().removeClass("faded influential");
+    if (opening.current?.trace !== trace.id) opening.current = { trace: trace.id, step: selected };
+    const chosen = selected !== opening.current.step;
+    if (chosen) opening.current.step = null; // from now on every selection counts, also the first step
+    const moved = lastSelected.current !== selected;
+    lastSelected.current = selected;
+    const target = selected ? instance.getElementById(selected) : instance.collection();
+    if (chosen && moved && target.nonempty() && instance.zoom() < READABLE) {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      instance.animate({ zoom: 0.8, center: { eles: target } }, { duration: still ? 0 : 250 });
+    }
     if (matches) {
       const hits = instance.nodes().filter((n) => matches.has(n.id()) || n.id() === CENTER_ID);
       instance.elements().not(hits).addClass("faded");
@@ -164,6 +192,7 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
     const node = instance.getElementById(selected);
     if (node.empty()) return; // inside a collapsed phase
     node.select();
+    if (!chosen) return;
     const influential = influentialSteps(trace, selected).reduce(
       (acc, id) => acc.union(instance.getElementById(id)), instance.collection(),
     );
@@ -172,6 +201,13 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
     const keep = node.closedNeighborhood().union(instance.getElementById(CENTER_ID)).union(influential);
     instance.elements().not(keep).addClass("faded");
   }, [selected, trace, collapsed, matches]);
+
+  function zoom(factor: number) {
+    const instance = cy.current;
+    if (!instance) return;
+    instance.zoom({ level: instance.zoom() * factor,
+                    renderedPosition: { x: instance.width() / 2, y: instance.height() / 2 } });
+  }
 
   return (
     <div className="graph-wrap">
@@ -196,7 +232,21 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
           <button type="button" onClick={() => setCollapsed(new Set())}>{t("expandAll")}</button>
         </div>
       )}
-      <div ref={container} className="graph" role="img" aria-label={label} />
+      <div className="graph-stage">
+        <div ref={container} className="graph" role="img" aria-label={label} />
+        <div className="zoom">
+          <button type="button" aria-label={t("zoomIn")} title={t("zoomIn")} onClick={() => zoom(1.3)}>
+            <Icon name="plus" />
+          </button>
+          <button type="button" aria-label={t("zoomOut")} title={t("zoomOut")} onClick={() => zoom(1 / 1.3)}>
+            <Icon name="minus" />
+          </button>
+          <button type="button" aria-label={t("zoomFit")} title={t("zoomFit")}
+            onClick={() => cy.current?.fit(undefined, 40)}>
+            <Icon name="fit" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -24,6 +24,7 @@ Status: IN UITVOERING op opdracht van de PO (2026-12-22: "herwerk de interface, 
 | U7 | Knoppen voor **inzoomen, uitzoomen en passend maken**; **vorige en volgende stap** in het detailpaneel. |
 | U8 | De exports staan in één menu, samen met de keuze om ruwe tekst mee te nemen en de waarschuwing daarbij. |
 | U9 | Eén vormentaal voor knoppen, velden, panelen en kleuren, zonder externe lettertypes of bestanden. |
+| U10 | In een lange trace komt een gekozen stap **leesbaar dichtbij**. Een notitie toevoegen verandert het beeld niet meer. |
 
 ## 3. Wat niet verandert
 - N1 en N3: dezelfde toestemmingen en waarschuwingen; ruwe tekst blijft standaard verborgen.

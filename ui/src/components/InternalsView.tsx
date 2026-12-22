@@ -1,7 +1,7 @@
 import cytoscape, { type Core } from "cytoscape";
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { graphExportUrl, importGraph } from "../api";
-import { type Lang, translator } from "../i18n";
+import { inLanguage, type Lang, translator } from "../i18n";
 import {
   featureIndex, filterGraph, layeredPositions, maxWeight, nodeLabel, strongest, tokenAt,
 } from "../internals";
@@ -146,7 +146,7 @@ export function InternalsView({ view, lang, onGraph, onError }: Props) {
   return (
     <div className="internals">
       <div className="disclaimer" role="note">
-        {view.disclaimer}
+        {inLanguage(view.disclaimer, lang)}
         {view.unexplained !== null && <> {t("unexplained")}: <strong>{pct(view.unexplained)}</strong>.</>}
         {" "}{t("transcoders")}: {view.graph.metadata.transcoder_list.join(", ") || view.graph.metadata.scan}
       </div>

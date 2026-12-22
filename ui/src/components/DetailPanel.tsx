@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { fetchRawText, patchNode } from "../api";
-import { relationsOf } from "../graph";
+import { relationsOf, typeStyle } from "../graph";
 import { EDGE_LABELS, LABEL_NAMES, NODE_LABELS, type Lang, translator } from "../i18n";
 import { describeSignal, signalsOf } from "../signals";
 import type { Annotation, NodeType, TraceView } from "../types";
+import { Icon } from "./Icon";
 import { StepInfluence } from "./StepInfluence";
 
 interface Props {
@@ -64,8 +65,24 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }:
   }
 
   return (
-    <aside className="details" aria-live="polite">
-      <h2>{t("details")}: {index}/{trace.nodes.length}</h2>
+    <aside className="details" aria-live="polite" style={typeStyle(current.type)}>
+      <div className="details-head">
+        <h2>{t("details")}: {index}/{trace.nodes.length}</h2>
+        <button type="button" className="icon-button" aria-label={t("previousStep")} title={t("previousStep")}
+          disabled={index === 1} onClick={() => onSelect(trace.nodes[index - 2]!.id)}>
+          <Icon name="previous" />
+        </button>
+        <button type="button" className="icon-button" aria-label={t("nextStep")} title={t("nextStep")}
+          disabled={index === trace.nodes.length} onClick={() => onSelect(trace.nodes[index]!.id)}>
+          <Icon name="next" />
+        </button>
+      </div>
+      <p className="step-summary">{current.summary}</p>
+      {signals.length > 0 && (
+        <ul className="step-signals" aria-label={t("signals")}>
+          {signals.map((s, i) => <li key={i}>⚠ {describeSignal(s, trace, lang)}</li>)}
+        </ul>
+      )}
       <dl>
         <dt><label htmlFor="node-type">{t("type")}</label></dt>
         <dd>
@@ -76,22 +93,14 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }:
             ))}
           </select>
         </dd>
-        <dt>{t("summary")}</dt>
-        <dd>{current.summary}</dd>
-        <dt>{t("summarySource")}</dt>
-        <dd>{current.summary_source === "model" ? t("modelSource") : t("heuristic")}</dd>
         {current.position !== undefined && (
           <>
             <dt>{t("place")}</dt>
             <dd>{Math.round(current.position * 100)}% {t("ofReasoning")} · ≈ {current.tokens_estimate} tokens</dd>
           </>
         )}
-        {signals.length > 0 && (
-          <>
-            <dt>{t("signals")}</dt>
-            <dd><ul>{signals.map((s, i) => <li key={i}>⚠ {describeSignal(s, trace, lang)}</li>)}</ul></dd>
-          </>
-        )}
+        <dt>{t("summarySource")}</dt>
+        <dd>{current.summary_source === "model" ? t("modelSource") : t("heuristic")}</dd>
         <dt>{t("relations")}</dt>
         <dd>
           {relations.length === 0 ? t("none") : (
@@ -111,8 +120,8 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }:
             </ul>
           )}
         </dd>
-        <dt>{t("annotations")}</dt>
-        <dd>
+        <dt className="wide">{t("annotations")}</dt>
+        <dd className="wide">
           {current.annotations.length === 0 ? t("none") : (
             <ul className="annotations">
               {current.annotations.map((a, i) => (

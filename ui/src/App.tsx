@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { type ExportFormat, exportUrl } from "./api";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { remember } from "./compare";
 import { CompareView } from "./components/CompareView";
 import { DetailPanel } from "./components/DetailPanel";
@@ -7,32 +6,53 @@ import { GraphView } from "./components/GraphView";
 import { ListView } from "./components/ListView";
 import { AttributionRun } from "./components/AttributionRun";
 import { GraphImport, InternalsView } from "./components/InternalsView";
+import { ExportMenu } from "./components/ExportMenu";
 import { FilterBar } from "./components/FilterBar";
+import { Icon, Logo } from "./components/Icon";
+import { Legend } from "./components/Legend";
 import { SessionList } from "./components/SessionList";
 import { ModelSummaries } from "./components/ModelSummaries";
 import { RunsPanel } from "./components/RunsPanel";
 import { SignalsPanel } from "./components/SignalsPanel";
-import { ImportForm, RunForm } from "./components/Sources";
-import { type Lang, translator } from "./i18n";
+import { ImportForm, RunForm, SampleButton } from "./components/Sources";
+import { inLanguage, type Lang, modelName, translator } from "./i18n";
 import { matchingSteps, NO_FILTER, type StepFilter } from "./signals";
 import type { InternalGraphView, TraceView } from "./types";
 
-const EXPORTS: [ExportFormat, string][] = [
-  ["json", "JSON"], ["csv", "CSV"], ["graphml", "GraphML"], ["markdown", "Markdown"], ["pdf", "PDF"],
-];
+type View = "graph" | "list" | "compare" | "internals";
 
 export default function App({ initialLang = "nl" as Lang }) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const [trace, setTrace] = useState<TraceView | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [view, setView] = useState<"graph" | "list" | "compare" | "internals">("graph");
+  const [view, setView] = useState<View>("graph");
   const [internal, setInternal] = useState<InternalGraphView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [exportRaw, setExportRaw] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(true);
   const [history, setHistory] = useState<TraceView[]>([]);
   const [filter, setFilter] = useState<StepFilter>(NO_FILTER);
   const matches = useMemo(() => (trace ? matchingSteps(trace, filter) : null), [trace, filter]);
   const t = translator(lang);
+  const started = trace !== null || internal !== null;
+  const showSources = sourcesOpen || !started;
+
+  // Opening or closing the input moves the focus along, so the keyboard never ends up on hidden fields.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const sources = useRef<HTMLElement>(null);
+  const focusNext = useRef<"heading" | "sources" | null>(null);
+  useEffect(() => {
+    if (focusNext.current === "heading") heading.current?.focus();
+    if (focusNext.current === "sources") sources.current?.querySelector("textarea")?.focus();
+    focusNext.current = null;
+  }, [showSources]);
+  const closeSources = useCallback(() => {
+    focusNext.current = "heading";
+    setSourcesOpen(false);
+  }, []);
+  function toggleSources() {
+    focusNext.current = showSources ? "heading" : "sources";
+    setSourcesOpen(!showSources);
+  }
 
   const currentId = useRef<string | null>(null);
   const onTrace = useCallback((tv: TraceView) => {
@@ -40,7 +60,6 @@ export default function App({ initialLang = "nl" as Lang }) {
     if (currentId.current !== tv.id) {
       currentId.current = tv.id;
       setSelected(tv.nodes[0]?.id ?? null);
-      setExportRaw(false);
       setFilter(NO_FILTER);
     }
     setTrace(tv);
@@ -62,121 +81,143 @@ export default function App({ initialLang = "nl" as Lang }) {
     setInternal(g);
     setView("internals");
     setError(null);
-  }, []);
+    closeSources();
+  }, [closeSources]);
+  const onReopen = useCallback((tv: TraceView) => {
+    onTrace(tv);
+    setView((v) => (v === "internals" ? "graph" : v));
+    closeSources();
+  }, [onTrace, closeSources]);
   const graphImport = (
     <GraphImport lang={lang} trace={trace} onGraph={onGraph} onTrace={onTrace} onError={setError} />
   );
 
+  const tabs: { id: View; icon: "graph" | "list" | "compare" | "internals"; label: string; disabled: boolean }[] = [
+    { id: "graph", icon: "graph", label: t("graph"), disabled: !trace },
+    { id: "list", icon: "list", label: t("list"), disabled: !trace },
+    { id: "compare", icon: "compare", label: t("compare"), disabled: history.length < 2 },
+    { id: "internals", icon: "internals", label: t("internals"), disabled: false },
+  ];
+  const showInternals = view === "internals" || !trace;
+
   return (
     <div className="app" lang={lang}>
-      <header>
-        <div>
-          <h1>{t("title")}</h1>
-          <p>{t("tagline")}</p>
-        </div>
-        <label className="inline">
-          {t("language")}
-          <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+      <header className="topbar">
+        <h1><Logo />{t("title")}</h1>
+        <div className="topbar-actions">
+          {started && (
+            <button type="button" aria-expanded={showSources} aria-controls="sources" onClick={toggleSources}>
+              <Icon name="plus" />{t("newAnalysis")}
+            </button>
+          )}
+          <SessionList lang={lang} onTrace={onReopen} onDeleted={onDeleted} onError={setError} />
+          <select aria-label={t("language")} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
             <option value="nl">Nederlands</option>
             <option value="en">English</option>
           </select>
-        </label>
+        </div>
       </header>
 
-      <section className="sources">
-        <RunForm lang={lang} onTrace={onTrace} onError={setError} />
-        <ImportForm lang={lang} onTrace={onTrace} onError={setError} />
-        {!trace && !internal && (
-          <div className="panel">
-            <h2>{t("internalsTitle")}</h2>
+      {error && (
+        <div className="error">
+          <p role="alert">{t("error")}: {error}</p>
+          <button type="button" className="icon-button" aria-label={t("dismiss")} title={t("dismiss")}
+            onClick={() => setError(null)}><Icon name="close" /></button>
+        </div>
+      )}
+
+      {/* Hidden instead of removed, so that a run in progress goes on and keeps its stop button. */}
+      <section className="start" id="sources" ref={sources} hidden={!showSources}>
+        {!started && (
+          <div className="intro">
+            <h2>{t("startTitle")}</h2>
+            <p>{t("startText")}</p>
+            <SampleButton lang={lang} onTrace={onTrace} onError={setError} onDone={closeSources} />
+          </div>
+        )}
+        <div className="sources">
+          <RunForm lang={lang} onTrace={onTrace} onError={setError} onDone={closeSources} />
+          <ImportForm lang={lang} onTrace={onTrace} onError={setError} onDone={closeSources} />
+        </div>
+        {!started && (
+          <div className="panel start-internals">
+            <div>
+              <h2>{t("internalsTitle")}</h2>
+              <p className="note">{t("internalsHint")}</p>
+            </div>
             {graphImport}
           </div>
         )}
       </section>
 
-      <SessionList lang={lang} onTrace={onTrace} onDeleted={onDeleted} onError={setError} />
-
-      {error && <p className="error" role="alert">{t("error")}: {error}</p>}
-
-      {(trace || internal) && (
+      {started && (
         <main>
-          {trace && view !== "internals" && (
-            <div className="disclaimer" role="note">{trace.meta.disclaimer}</div>
-          )}
-          <div className="toolbar">
-            {trace ? <span>
-              {trace.meta.model} · {trace.nodes.length} {t("steps")}
-              {trace.meta.remote && <span className="badge">{t("remoteBadge")}</span>}
-            </span> : <span>{t("internalsTitle")}</span>}
-            <div role="tablist">
-              <button role="tab" aria-selected={view === "graph"} disabled={!trace}
-                onClick={() => setView("graph")}>
-                {t("graph")}
-              </button>
-              <button role="tab" aria-selected={view === "list"} disabled={!trace}
-                onClick={() => setView("list")}>
-                {t("list")}
-              </button>
-              <button role="tab" aria-selected={view === "compare"} disabled={history.length < 2}
-                title={history.length < 2 ? t("compareNeedTwo") : undefined}
-                onClick={() => setView("compare")}>
-                {t("compare")}
-              </button>
-              <button role="tab" aria-selected={view === "internals"}
-                onClick={() => setView("internals")}>
-                {t("internals")}
-              </button>
+          <div className="analysis-head">
+            <div className="analysis-title">
+              <h2 ref={heading} tabIndex={-1}>
+                {trace ? trace.prompt || t("noPrompt") : t("internalsTitle")}
+              </h2>
+              {trace && <p className="meta">
+                <span>{modelName(trace.meta.model, lang)} · {trace.nodes.length} {t("steps")}</span>
+                {trace.meta.remote && <span className="badge">{t("remoteBadge")}</span>}
+              </p>}
             </div>
-            {trace && <span className="export">
-              {t("export")}:{" "}
-              {EXPORTS.map(([f, name]) => (
-                <a key={f} href={exportUrl(trace.id, f, exportRaw)} download>{name}</a>
-              ))}
-              {trace.has_raw && (
-                <label className="inline">
-                  <input type="checkbox" checked={exportRaw}
-                    onChange={(e) => setExportRaw(e.target.checked)} />
-                  {t("exportRaw")}
-                </label>
-              )}
-              {exportRaw && <span className="warning-inline" role="alert">{t("exportRawWarning")}</span>}
-            </span>}
+            <div className="analysis-actions">
+              <div role="tablist">
+                {tabs.map((tab) => (
+                  <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id}
+                    disabled={tab.disabled} onClick={() => setView(tab.id)}
+                    title={tab.id === "compare" && tab.disabled ? t("compareNeedTwo") : undefined}>
+                    <Icon name={tab.icon} />{tab.label}
+                  </button>
+                ))}
+              </div>
+              {trace && <ExportMenu key={trace.id} trace={trace} lang={lang} />}
+            </div>
           </div>
-          {view === "internals" || !trace ? (
+          {showInternals ? (
             <section className="internals-tab">
+              {internal && <InternalsView key={internal.id} view={internal} lang={lang}
+                onGraph={setInternal} onError={setError} />}
               <div className="internals-sources">
                 <div className="panel">{graphImport}</div>
                 <AttributionRun lang={lang} trace={trace} onGraph={onGraph} onError={setError} />
               </div>
-              {internal && <InternalsView key={internal.id} view={internal} lang={lang}
-                onGraph={setInternal} onError={setError} />}
             </section>
           ) : view === "compare" && history.length >= 2 ? (
             <CompareView key={trace.id} history={history} currentId={trace.id} lang={lang} />
           ) : (
-            <>
-            <RunsPanel trace={trace} history={history} lang={lang} onTrace={onTrace} />
-            <SignalsPanel trace={trace} lang={lang} onSelect={onSelect} />
-            {trace.has_raw && <ModelSummaries key={trace.id} trace={trace} lang={lang}
-              onTrace={onTrace} onError={setError} />}
-            <FilterBar filter={filter} onChange={setFilter} matches={matches?.size ?? null}
-              total={trace.nodes.length} lang={lang} />
-            <div className="workspace">
-              {view === "graph" ? (
-                <GraphView trace={trace} lang={lang} selected={selected} onSelect={onSelect}
-                  label={t("graph")} matches={matches} />
-              ) : (
-                <ListView trace={trace} lang={lang} selected={selected} onSelect={onSelect}
-                  label={t("list")} matches={matches} />
-              )}
+            <div className="workspace with-insights">
+              <div className="insights">
+                <section className="answer" id="answer" tabIndex={-1} aria-label={t("answer")}>
+                  <h2>{t("answer")}</h2>
+                  {/* A long answer scrolls, so the keyboard must be able to reach it. */}
+                  <p tabIndex={trace.answer.length > 300 ? 0 : undefined}>{trace.answer || t("none")}</p>
+                </section>
+                <RunsPanel trace={trace} history={history} lang={lang} onTrace={onTrace} />
+                <SignalsPanel trace={trace} lang={lang} onSelect={onSelect} />
+                {trace.has_raw && <ModelSummaries key={trace.id} trace={trace} lang={lang}
+                  onTrace={onTrace} onError={setError} />}
+              </div>
+              <div className="stage">
+                <FilterBar filter={filter} onChange={setFilter} matches={matches?.size ?? null}
+                  total={trace.nodes.length} lang={lang} />
+                <Legend trace={trace} lang={lang} type={filter.type}
+                  onType={(type) => setFilter({ ...filter, type })} />
+                {view === "graph" ? (
+                  <GraphView trace={trace} lang={lang} selected={selected} onSelect={onSelect}
+                    label={t("graph")} matches={matches} />
+                ) : (
+                  <ListView trace={trace} lang={lang} selected={selected} onSelect={onSelect}
+                    label={t("list")} matches={matches} />
+                )}
+              </div>
               <DetailPanel trace={trace} lang={lang} nodeId={selected} onSelect={onSelect}
                 onTrace={onTrace} onError={setError} />
             </div>
-            <section className="answer" id="answer" tabIndex={-1} aria-label={t("answer")}>
-              <h2>{t("answer")}</h2>
-              <p>{trace.answer}</p>
-            </section>
-            </>
+          )}
+          {!showInternals && (
+            <p className="disclaimer" role="note">{inLanguage(trace.meta.disclaimer, lang)}</p>
           )}
         </main>
       )}
