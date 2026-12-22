@@ -31,7 +31,12 @@ jobs:
       - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install "circuit-tracer~=0.5.5"
       - run: nproc && free -h && df -h .
-      - run: uv run --no-sync pytest -q -s tests/test_po_simulation.py
+      # Log memory every 5 s (the runner is shut down when it runs out of memory)
+      - run: |
+          (while true; do free -m | awk 'NR==2{print "MEM used=" $3 "MB avail=" $7 "MB"}'; sleep 5; done) &
+          uv run --no-sync pytest -q -s tests/test_po_simulation.py
+      - if: always()
+        run: du -sh ~/.cache/huggingface/hub/* || true
   sc4:
     runs-on: ubuntu-latest
     timeout-minutes: 120
