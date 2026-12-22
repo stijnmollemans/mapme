@@ -249,6 +249,9 @@ table { border-collapse: collapse; }
 .step-influence th, .step-influence td { text-align: left; padding: .3rem; border-bottom: 1px solid var(--line); }
 .step-influence .bar { display: inline-block; height: .6rem; background: #d97706; border-radius: 2px; vertical-align: middle; }
 .step-influence tr:is(.text_without_internal, .internal_without_text) td { background: var(--warn-soft); }
+/* Columns stay at least as wide as their longest word, unlike with the inherited "anywhere". */
+.step-influence table { overflow-wrap: break-word; }
+.step-influence .tag { display: inline-block; }
 .step-influence .effect-opposes { background: #fee2e2; color: #1f2937; }
 .step-influence .effect-helps { background: #dcfce7; color: #1f2937; }
 .influence-run { display: flex; flex-direction: column; gap: .6rem; align-items: flex-start; }
