@@ -23,22 +23,9 @@ jobs:
           $setup = Get-ChildItem installers -Recurse -Filter *-setup.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList '/S' -Wait
           $exe = Join-Path $env:LOCALAPPDATA 'MapMe\mapme-desktop.exe'
-          function Probe($what) {
-            Write-Host "=== $what"
-            $p = Start-Process $exe -PassThru
-            Start-Sleep 15
-            Write-Host "exited: $($p.HasExited) $($p.ExitCode) title: $((Get-Process -Id $p.Id -ErrorAction SilentlyContinue).MainWindowTitle)"
-            Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'mapme|webview2' } | ForEach-Object { "$($_.Name) $($_.ProcessId) $(if ($_.CommandLine) {$_.CommandLine.Substring(0,[Math]::Min(700,$_.CommandLine.Length))})" }
-            Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq 9222 -or (Get-Process -Id $_.OwningProcess).Name -match 'mapme' } | Format-Table LocalAddress,LocalPort,OwningProcess
-            try { (Invoke-WebRequest http://127.0.0.1:9222/json -TimeoutSec 5).Content } catch { "9222: $_" }
-            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-            Start-Sleep 4
-          }
-          Probe 'plain'
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
-          Probe 'env'
-          $env:WEBVIEW2_USER_DATA_FOLDER = "$env:RUNNER_TEMP\wv2"
-          Probe 'env + folder'
-          New-Item -Force -Path 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' | Out-Null
-          Set-ItemProperty 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Name 'mapme-desktop.exe' -Value '--remote-debugging-port=9222'
-          Probe 'policy'
+          runas /trustlevel:0x20000 "$exe"
+          Start-Sleep 15
+          Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'mapme|webview2' } | ForEach-Object { "$($_.Name) $($_.ProcessId) $(if ($_.CommandLine) {$_.CommandLine.Substring(0,[Math]::Min(500,$_.CommandLine.Length))})" }
+          try { (Invoke-WebRequest http://127.0.0.1:9222/json -TimeoutSec 5).Content } catch { "9222: $_" }
+          "done"

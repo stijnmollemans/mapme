@@ -30,14 +30,15 @@ MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 
 ## Status
 
-**v0.1.0 (pre-release).** Versie 1 uit `docs/sdlc/spec.md` is gebouwd en automatisch getest. De
-acceptatietests door de product owner staan nog open (`docs/sdlc/acceptance-report.md`).
-Wijzigingen per versie staan in [CHANGELOG.md](CHANGELOG.md).
+**v0.1.0 (pre-release).** MapMe is automatisch getest, ook als geïnstalleerde app zonder internet op Windows en Linux.
+Tests met gebruikers staan nog open (`docs/sdlc/acceptance-report.md`). Wat de versie kan, staat in [CHANGELOG.md](CHANGELOG.md).
 
 ## Installeren
 
 - **Desktopapp**: download de installer voor uw systeem bij de [releases](../../releases).
-  De installers zijn niet gesigneerd, dus Windows en macOS tonen bij de eerste start een waarschuwing.
+  De installers hebben geen certificaat van Microsoft of Apple, dus beide tonen bij de eerste start een waarschuwing.
+  Op Windows kiest u "Meer informatie" en dan "Toch uitvoeren". Op macOS kiest u "Open toch" in Systeeminstellingen,
+  onder Privacy en beveiliging. Exports komen in uw map Downloads.
 - **Webapp (lokaal)**: zie *Ontwikkelen* hieronder. Daarna start `uv run mapme serve` MapMe op
   http://127.0.0.1:8765.
 - Voor live runs hebt u [Ollama](https://ollama.com) nodig met een redeneermodel, bv. `ollama pull qwen3:8b`.
