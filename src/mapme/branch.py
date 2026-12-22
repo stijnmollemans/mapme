@@ -137,13 +137,21 @@ class Branch:
         thinking = (self._start + parts["thinking"]).rstrip()
         mode: Literal["replace", "again"] = "replace" if self.text.strip() else "again"
         step = [n.id for n in self.trace.nodes].index(self.node_id) + 1
-        return build_trace(
+        variant = build_trace(
             RawTrace(thinking, parts["answer"].strip(), "ollama_raw"),
             prompt=self.trace.prompt,
             adapter="ollama",
             model=self.model,
             params={"branch": {"from": origin, "step": step, "mode": mode}},
         )
+        # The steps before the change are the same ones: keep the user's types and any summaries
+        # that a model wrote.
+        known = {n.span: n for n in self.trace.nodes[: step - 1]}
+        for node in variant.nodes:
+            if original := known.get(node.span):
+                node.type = original.type
+                node.summary, node.summary_source = original.summary, original.summary_source
+        return variant
 
 
 def describe_branch(trace: Trace) -> str:

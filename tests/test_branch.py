@@ -99,6 +99,13 @@ def test_without_text_the_step_is_reasoned_again_after_the_steps_before_it():
     assert to_pdf(variant).startswith(b"%PDF")
 
 
+def test_steps_before_the_change_keep_the_users_type():
+    client, before = start(FakeOllama())
+    client.patch(f"/api/traces/{before['id']}/nodes/n1", json={"type": "assumption"})
+    _, after = last(branch(client, before, node="n2"))
+    assert [n["type"] for n in after["nodes"]] == ["assumption", "conclusion"]
+
+
 def test_reasoning_that_ollama_splits_off_itself_is_kept_apart():
     fake = FakeOllama(reply=[{"thinking": "Dus 42."}, {"response": "Het is 42."}])
     client, before = start(fake)
