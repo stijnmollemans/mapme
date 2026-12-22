@@ -6,6 +6,7 @@ interface Sample {
   label: string;
   prompt: string;
   text: string;
+  outcome: string | null;
   view: TraceView;
   raw: Record<string, string>;
   exports: Record<string, string>;
@@ -23,6 +24,7 @@ export const DATA = data as unknown as {
 
 const traces = new Map<string, { sample: Sample; view: TraceView }>();
 let next = 0;
+let replays = 0;
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -70,7 +72,25 @@ window.fetch = async (input, init) => {
     return sample ? reply(open(sample, { prompt: body.prompt || sample.prompt }))
       : refuse("Demo: alleen de voorbeelden bovenaan werken hier. Installeer MapMe voor eigen teksten.");
   }
-  if (path === "/api/run") return replay(DATA.samples[0]!, body.model, init?.signal);
+  if (path === "/api/run") {
+    // Two real runs of one question, so that several runs can disagree as they did for real.
+    const real = DATA.samples.filter((s) => s.label.includes("DeepSeek-R1-1.5B"));
+    return replay(real[++replays % 3 === 2 ? 1 : 0]!, body.model, init?.signal);
+  }
+  if (path === "/api/compare-answers") {
+    const groups = new Map<string, string[]>();
+    const unclear: string[] = [];
+    for (const id of body.trace_ids as string[]) {
+      const outcome = traces.get(id)?.sample.outcome;
+      if (outcome) groups.set(outcome, [...(groups.get(outcome) ?? []), id]);
+      else unclear.push(id);
+    }
+    return reply({
+      groups: [...groups].map(([outcome, trace_ids]) => ({ outcome, trace_ids }))
+        .sort((a, b) => b.trace_ids.length - a.trace_ids.length),
+      unclear,
+    });
+  }
   if (path === "/api/traces")
     return reply([...traces.values()].reverse().map(({ view: v }) => ({
       id: v.id, model: v.meta.model, prompt: v.prompt, steps: v.nodes.length, created: v.meta.created })));

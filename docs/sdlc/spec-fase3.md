@@ -63,6 +63,10 @@ Workflow **Live models** op een GitHub-runner zonder GPU, 4 vragen per model:
 - In een latere run redeneerde DeepSeek juist (25,374 euro), maar antwoordde het 25,424 euro door 7,50 + 0,45 = 8,00.
   De antwoordcontrole (H2) zag het verschil, maar niet de oorzaak. Daarom is H9 toegevoegd. De trace staat als vaste
   test in `tests/fixtures/live_errors/`.
+- **Samenvattingen door een model (H10)**: Qwen3 1.7B herschreef de 13 teststappen vlot (30 s) en grotendeels juist.
+  DeepSeek-R1 1.5B was traag (4,5 minuten) en draaide de betekenis soms om ("subtracting the tax" waar de stap de btw
+  optelt). De controle op verzonnen bedragen vangt dat niet. Daarom blijft de standaardsamenvatting de standaard en
+  waarschuwt de app voor kleine modellen.
 
 ## 6. Open voorstellen
 - De meerderheid van meerdere runs automatisch als antwoord voorstellen (nu bewust niet: een meerderheid kan fout zijn).
