@@ -33,7 +33,7 @@ test("signals point to the wrong step, survive a reload and can be filtered", as
   await page.waitForTimeout(400);
   await page.screenshot({ path: "e2e-results/signals.png", fullPage: true });
 
-  await page.getByLabel("Alleen", { exact: true }).selectOption("signals");
+  await page.getByLabel(/^Alleen/).selectOption("signals");
   await expect(page.getByText("3 / 6 stappen")).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: "e2e-results/filter-graph.png", fullPage: true });

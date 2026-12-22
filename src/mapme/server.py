@@ -14,12 +14,14 @@ import queue
 import threading
 import uuid
 from collections import OrderedDict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlparse
 
+import anyio
+import anyio.to_thread
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -195,6 +197,25 @@ def _adapter(req: RunRequest, transport: Transport):
     return OpenAICompatAdapter(api_key=req.api_key, reasoning_effort=req.reasoning_effort, **common)
 
 
+class ClosingStream(StreamingResponse):
+    """Closes its generator as soon as the client is gone.
+
+    Starlette leaves a synchronous generator open after a disconnect. The model behind it would
+    then keep computing after the user pressed Stop.
+    """
+
+    def __init__(self, events: Generator[str]) -> None:
+        self._events = events
+        super().__init__(events, media_type="text/event-stream")
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await anyio.to_thread.run_sync(self._events.close)
+
+
 def _sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -308,7 +329,7 @@ def create_app(
         def done(item: InternalGraph) -> tuple[str, Any]:
             return "graph", graph_view(graphs.add(item), item, redact=False)
 
-        return StreamingResponse(_run_events(opts, done), media_type="text/event-stream")
+        return ClosingStream(_run_events(opts, done))
 
     @app.post("/api/internals/step-influence")
     def step_influence_run(req: StepInfluenceRequest) -> StreamingResponse:
@@ -343,7 +364,7 @@ def create_app(
                 "comparison": step_influence.compare(trace, req.node_id, shares),
             }
 
-        return StreamingResponse(_run_events(opts, done), media_type="text/event-stream")
+        return ClosingStream(_run_events(opts, done))
 
     @app.post("/api/internals/graphs/{graph_id}/labels")
     def graph_labels(graph_id: str, req: LabelsRequest) -> dict[str, Any]:
@@ -407,7 +428,7 @@ def create_app(
                 403 if isinstance(e, RemoteNotAllowedError) else 422, str(e)
             ) from None
 
-        def events() -> Iterator[str]:
+        def events() -> Generator[str]:
             try:
                 for delta in adapter.stream(req.prompt):
                     yield _sse(delta.kind, {"text": delta.text})
@@ -416,7 +437,7 @@ def create_app(
             except Exception as e:  # noqa: BLE001 - report to the UI, never leak the API key
                 yield _sse("error", {"message": f"{e.__class__.__name__}: {e}"})
 
-        return StreamingResponse(events(), media_type="text/event-stream")
+        return ClosingStream(events())
 
     @app.get("/api/traces")
     def list_traces() -> list[dict[str, Any]]:
@@ -499,7 +520,7 @@ def create_app(
 
 def _run_events(
     opts: attribution.RunOptions, done: Callable[[InternalGraph], tuple[str, Any]]
-) -> Iterator[str]:
+) -> Generator[str]:
     """Run ``compute`` in a worker thread and relay its progress as SSE."""
     events: queue.Queue[tuple[str, Any]] = queue.Queue()
     cancel = threading.Event()

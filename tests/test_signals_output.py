@@ -49,7 +49,7 @@ def test_session_lists_newest_first_and_erases():
         (b, "tweede", 2),
         (a, "eerste", 2),
     ]
-    assert "41" not in json.dumps(listed)
+    assert set(listed[0]) == {"id", "model", "prompt", "steps", "created"}  # no reasoning
     assert c.delete(f"/api/traces/{a}", headers=JSON).status_code == 200
     assert c.get(f"/api/traces/{a}").status_code == 404
     assert c.delete(f"/api/traces/{a}", headers=JSON).status_code == 404
