@@ -3,8 +3,9 @@
 Binds to localhost only. Server-Sent Events stream reasoning while a model runs. Raw reasoning is
 never part of a normal response (N3): it has its own endpoint that requires ``confirm=true``.
 
-Hardening for a localhost service: a Host-header allow-list (against DNS rebinding) and a check
-that state-changing requests come from the app itself, not from another website (CSRF).
+Hardening for a localhost service: a Host-header allow-list (against DNS rebinding), a check that
+API requests come from the app itself and not from another website (CSRF), and headers that keep
+the page free of outside content and the browser's cache free of reasoning text.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from urllib.parse import urlparse
 import anyio
 import anyio.to_thread
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -60,6 +62,17 @@ from mapme.trace import (
 
 MAX_TRACES = 100
 LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "::1"]
+
+
+SECURITY_HEADERS = {
+    # Only our own files. Cytoscape adds a <style> element; no other site may frame the app.
+    "Content-Security-Policy": (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 class TraceStore:
@@ -228,18 +241,24 @@ def create_app(
 ) -> FastAPI:
     store = store or TraceStore()
     graphs = graphs or GraphStore()
-    app = FastAPI(title="MapMe", version=__version__, docs_url="/api/docs", redoc_url=None)
+    app = FastAPI(
+        title="MapMe", version=__version__, docs_url=None, redoc_url=None
+    )  # docs need a CDN (N1)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
     @app.middleware("http")
-    async def same_origin_only(request: Request, call_next):
-        if request.method not in {"GET", "HEAD", "OPTIONS"}:
-            origin = request.headers.get("origin")
-            if origin is not None and _host(origin) not in LOCAL_HOSTS:
-                return JSONResponse({"detail": "cross-origin request refused"}, status_code=403)
-            if "application/json" not in request.headers.get("content-type", ""):
-                return JSONResponse({"detail": "JSON body required"}, status_code=415)
-        return await call_next(request)
+    async def protect(request: Request, call_next):
+        response = _refusal(request) or await call_next(request)
+        response.headers.update(SECURITY_HEADERS)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"  # keeps reasoning off the disk (GDPR)
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, e: RequestValidationError) -> JSONResponse:
+        """Like FastAPI's own answer, without the input: that can hold a key or raw text."""
+        errors = [{k: err[k] for k in ("type", "loc", "msg")} for err in e.errors()]
+        return JSONResponse({"detail": errors}, status_code=422)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -552,5 +571,22 @@ def _run_events(
         cancel.set()  # no-op after success; stops a run whose client went away
 
 
-def _host(origin: str) -> str:
-    return urlparse(origin).hostname or ""
+def _refusal(request: Request) -> JSONResponse | None:
+    """Refuse API requests that another website, or another local web app, makes (CSRF).
+
+    GET counts too: ``/api/models`` contacts the address it is given.
+    """
+    if not request.url.path.startswith("/api/"):
+        return None
+    site = request.headers.get("sec-fetch-site")
+    origin = request.headers.get("origin")
+    if site is not None:  # set by the browser; a page cannot change it
+        own = site in {"same-origin", "none"}
+    else:
+        own = origin is None or urlparse(origin).netloc == request.headers.get("host")
+    if not own:
+        return JSONResponse({"detail": "cross-origin request refused"}, status_code=403)
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        if "application/json" not in request.headers.get("content-type", ""):
+            return JSONResponse({"detail": "JSON body required"}, status_code=415)
+    return None

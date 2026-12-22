@@ -105,7 +105,10 @@ export function RunForm({ lang, onTrace, onError }: Props) {
       </label>
       <label>
         {t("server")}
-        <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder={
+        <input value={baseUrl} onChange={(e) => {
+          setBaseUrl(e.target.value);
+          setAllowRemote(false); // consent is per server (N1)
+        }} placeholder={
           adapter === "ollama" ? "http://localhost:11434" : "http://localhost:8000/v1"} />
       </label>
       {isRemote && (

@@ -5,6 +5,8 @@ from __future__ import annotations
 import codecs
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from mapme.parsers import ParseError, parse_any
 from mapme.segment import build_trace
 from mapme.trace import Trace
@@ -18,8 +20,13 @@ def load_trace(text: str, *, prompt: str = "") -> Trace:
         # validation against the trace schema (N8).
         try:
             return Trace.from_json(stripped)
-        except ValueError as e:
-            raise ParseError(f"invalid MapMe export: {e}") from None
+        except ValidationError as e:
+            # Name the field and the reason, never the value: it can be raw reasoning (N3).
+            first = e.errors(include_input=False, include_url=False)[0]
+            where = ".".join(str(p) for p in first["loc"])
+            raise ParseError(
+                f"invalid MapMe export: {where + ': ' if where else ''}{first['msg']}"
+            ) from None
     return build_trace(parse_any(text), prompt=prompt, adapter="import")
 
 
