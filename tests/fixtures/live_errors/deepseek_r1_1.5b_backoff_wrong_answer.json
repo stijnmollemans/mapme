@@ -1,0 +1,101 @@
+{
+  "schema": "mapme.trace/1",
+  "meta": {
+    "model": "mapme-live",
+    "adapter": "ollama",
+    "params": {
+      "think": true,
+      "source_format": "ollama"
+    },
+    "created": "2026-12-22T05:10:47.141462Z",
+    "disclaimer": "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne proces. / The reasoning text is model output, not a proven account of the model's internal process.",
+    "remote": false
+  },
+  "prompt": "A client retries a failed request 5 times. It waits 200 ms before the first retry and doubles the wait each time. How many milliseconds does it wait in total?",
+  "thinking": "First, I need to determine how many times the client retries the failed request. According to the problem, the client retries the request 5 times.\n\nNext, I'll identify the waiting pattern. The first retry occurs after 200 milliseconds of wait. Each subsequent retry involves doubling the wait period.\n\nTo calculate the total waiting time, I'll add up the wait times for each retry:\n\n- First retry: 200 ms\n- Second retry: 200 ms × 2 = 400 ms\n- Third retry: 400 ms × 2 = 800 ms\n- Fourth retry: 800 ms × 2 = 1,600 ms\n- Fifth retry: 1,600 ms × 2 = 3,200 ms\n\nFinally, I'll sum all these individual wait times to find the total waiting time:\n200 + 400 + 800 + 1,600 + 3,200 = 5,800 milliseconds.",
+  "answer": "To determine the total waiting time, let's break down the problem step by step.\n\n### **Given:**\n- **Number of retries:** 5\n- **First wait time:** 200 milliseconds\n- **Each subsequent wait time:** Doubles the previous wait time\n\n### **Step 1: Calculate Each Wait Time**\nLet's list out the wait times for each retry:\n\n1. **First retry:** 200 ms\n2. **Second retry:** \\(200 \\text{ ms} \\times 2 = 400 \\text{ ms}\\)\n3. **Third retry:** \\(400 \\text{ ms} \\times 2 = 800 \\text{ ms}\\)\n4. **Fourth retry:** \\(800 \\text{ ms} \\times 2 = 1,\\!600 \\text{ ms}\\)\n5. **Fifth retry:** \\(1,\\!600 \\text{ ms} \\times 2 = 3,\\!200 \\text{ ms}\\)\n\n### **Step 2: Sum the Wait Times**\n\\[\n\\text{Total waiting time} = 200 \\text{ ms} + 400 \\text{ ms} + 800 \\text{ ms} + 1,\\!600 \\text{ ms} + 3,\\!200 \\text{ ms}\n\\]\n\n\\[\n\\text{Total waiting time} = 5,\\!800 \\text{ milliseconds}\n\\]\n\n### **Final Answer**\n\\[\n\\boxed{5,\\!800 \\text{ ms}}\n\\]",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "derivation",
+      "span": [
+        0,
+        146
+      ],
+      "summary": "First, I need to determine how many times the client retries the failed request.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n2",
+      "type": "derivation",
+      "span": [
+        148,
+        300
+      ],
+      "summary": "Next, I'll identify the waiting pattern.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n3",
+      "type": "derivation",
+      "span": [
+        302,
+        381
+      ],
+      "summary": "To calculate the total waiting time, I'll add up the wait times for each retry:",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n4",
+      "type": "derivation",
+      "span": [
+        383,
+        552
+      ],
+      "summary": "First retry: 200 ms - Second retry: 200 ms × 2 = 400 ms - Third retry: 400 ms × 2 = 800 ms - Fourth retry: 800 ms × 2 =…",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n5",
+      "type": "conclusion",
+      "span": [
+        554,
+        689
+      ],
+      "summary": "Finally, I'll sum all these individual wait times to find the total waiting time: 200 + 400 + 800 + 1,600 + 3,200 = 5,8…",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "n2",
+      "target": "n1",
+      "type": "follows_from"
+    },
+    {
+      "source": "n3",
+      "target": "n2",
+      "type": "follows_from"
+    },
+    {
+      "source": "n4",
+      "target": "n3",
+      "type": "follows_from"
+    },
+    {
+      "source": "n5",
+      "target": "n4",
+      "type": "follows_from"
+    }
+  ]
+}

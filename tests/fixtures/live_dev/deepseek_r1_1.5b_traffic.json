@@ -1,0 +1,101 @@
+{
+  "schema": "mapme.trace/1",
+  "meta": {
+    "model": "mapme-live",
+    "adapter": "ollama",
+    "params": {
+      "think": true,
+      "source_format": "ollama"
+    },
+    "created": "2026-12-22T05:10:32.021238Z",
+    "disclaimer": "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne proces. / The reasoning text is model output, not a proven account of the model's internal process.",
+    "remote": false
+  },
+  "prompt": "An API gets 250 requests per second. Each response is 12 KB. How many GB does it send per day? Use 1 GB = 1,000,000 KB.",
+  "thinking": "First, I need to determine how many requests the API receives in a day. There are 24 hours in a day, 60 minutes in an hour, and 60 seconds in a minute. Multiplying these together gives the total number of seconds in a day.\n\nNext, since the API receives 250 requests per second, I'll multiply the number of seconds in a day by 250 to find the total number of requests received in a day.\n\nEach response is 12 KB in size. To find the total data sent in a day, I'll multiply the total number of requests by 12 KB.\n\nFinally, to convert the total data from KB to GB, I'll divide the total data in KB by 1,000,000 because 1 GB is equal to 1,000,000 KB.\n\nBy following these steps, I can calculate the amount of data the API sends per day.",
+  "answer": "To determine how many gigabytes (GB) the API sends per day, follow these steps:\n\n1. **Calculate the number of seconds in a day:**\n   \n   \\[\n   1 \\text{ day} = 24 \\text{ hours} \\times 60 \\text{ minutes per hour} \\times 60 \\text{ seconds per minute} = 86,400 \\text{ seconds}\n   \\]\n\n2. **Determine the total number of requests in a day:**\n   \n   \\[\n   \\text{Total requests per day} = 250 \\text{ requests/second} \\times 86,400 \\text{ seconds} = 21,600,000 \\text{ requests}\n   \\]\n\n3. **Calculate the total data sent in a day in kilobytes (KB):**\n   \n   \\[\n   \\text{Total data (KB)} = 21,600,000 \\text{ requests} \\times 12 \\text{ KB per request} = 259,200,000 \\text{ KB}\n   \\]\n\n4. **Convert the total data from KB to GB:**\n   \n   \\[\n   \\text{Total data (GB)} = \\frac{259,200,000 \\text{ KB}}{1,000,000 \\text{ KB/GB}} = 259.2 \\text{ GB}\n   \\]\n\n**Final Answer:**\n\n\\[\n\\boxed{259.2 \\text{ GB}}\n\\]",
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "derivation",
+      "span": [
+        0,
+        222
+      ],
+      "summary": "First, I need to determine how many requests the API receives in a day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n2",
+      "type": "derivation",
+      "span": [
+        224,
+        385
+      ],
+      "summary": "Next, since the API receives 250 requests per second, I'll multiply the number of seconds in a day by 250 to find the t…",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n3",
+      "type": "derivation",
+      "span": [
+        387,
+        509
+      ],
+      "summary": "Each response is 12 KB in size.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n4",
+      "type": "derivation",
+      "span": [
+        511,
+        645
+      ],
+      "summary": "Finally, to convert the total data from KB to GB, I'll divide the total data in KB by 1,000,000 because 1 GB is equal t…",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    },
+    {
+      "id": "n5",
+      "type": "conclusion",
+      "span": [
+        647,
+        730
+      ],
+      "summary": "By following these steps, I can calculate the amount of data the API sends per day.",
+      "summary_source": "heuristic",
+      "tokens": null,
+      "annotations": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "n2",
+      "target": "n1",
+      "type": "follows_from"
+    },
+    {
+      "source": "n3",
+      "target": "n2",
+      "type": "follows_from"
+    },
+    {
+      "source": "n4",
+      "target": "n3",
+      "type": "follows_from"
+    },
+    {
+      "source": "n5",
+      "target": "n4",
+      "type": "follows_from"
+    }
+  ]
+}
