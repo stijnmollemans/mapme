@@ -79,3 +79,16 @@ test("stopping a run closes the connection to the model", async ({ page }) => {
     ollama.close();
   }
 });
+
+test("a wrong intermediate result is followed to the answer", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Vraag").last().fill("3 broden van 2,50 (6%) en 12 blikjes van 1,20 (21%), plus 5 zakjes?");
+  await page.getByLabel(/Plak modeluitvoer/).fill(RECEIPT);
+  await page.getByRole("button", { name: "Inlezen" }).click();
+  const figures = page.getByRole("region", { name: "Herkomst van de cijfers" });
+  await expect(figures).toContainText("Berekend met een foute tussenuitkomst25,59");
+  await expect(figures).toContainText("Uit de vraag, maar niet gebruikt5");
+  await figures.getByRole("button", { name: "stap 4" }).click();
+  await expect(page.getByRole("complementary")).toContainText("Details: 4/6");
+  await page.screenshot({ path: "e2e-results/figures.png", fullPage: true });
+});

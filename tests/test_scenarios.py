@@ -96,7 +96,8 @@ def check_exports_valid(files: dict[str, bytes]) -> None:
     assert files["pdf"].startswith(b"%PDF") and files["pdf"].rstrip().endswith(b"%%EOF")
     assert "```mermaid" in files["markdown"].decode()
     with zipfile.ZipFile(io.BytesIO(files["csv"])) as z:
-        assert sorted(z.namelist()) == ["edges.csv", "meta.csv", "nodes.csv"]
+        # figures.csv is only there when the answer holds figures (spec-fase4 J3)
+        assert set(z.namelist()) - {"figures.csv"} == {"edges.csv", "meta.csv", "nodes.csv"}
         list(csv.reader(io.StringIO(z.read("nodes.csv").decode("utf-8-sig"))))
 
 

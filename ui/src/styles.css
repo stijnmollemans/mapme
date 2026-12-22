@@ -128,6 +128,10 @@ summary { cursor: pointer; font-weight: 600; }
 .signals.found .note { color: #5f5138; }
 .runs li button { margin-left: .35rem; }
 .runs button[aria-current="true"] { font-weight: 800; text-decoration-thickness: 3px; }
+.figures dl { display: flex; flex-direction: column; gap: .5rem; margin: .4rem 0; }
+.figures dt { font-size: .84rem; font-weight: 600; color: var(--muted); }
+.figures dd { display: inline-block; margin: 0 .9rem 0 0; font-variant-numeric: tabular-nums; }
+.figures :is(.origin-answer, .origin-miscalculated, .origin-tainted) dt { color: var(--warn); }
 .model-summaries form { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin-top: .6rem; }
 .model-summaries .note { margin-top: .4rem; }
 

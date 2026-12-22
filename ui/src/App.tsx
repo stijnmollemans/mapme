@@ -8,6 +8,7 @@ import { AttributionRun } from "./components/AttributionRun";
 import { GraphImport, InternalsView } from "./components/InternalsView";
 import { ExportMenu } from "./components/ExportMenu";
 import { FilterBar } from "./components/FilterBar";
+import { FiguresPanel } from "./components/FiguresPanel";
 import { Icon, Logo } from "./components/Icon";
 import { Legend } from "./components/Legend";
 import { SessionList } from "./components/SessionList";
@@ -196,6 +197,7 @@ export default function App({ initialLang = "nl" as Lang }) {
                 </section>
                 <RunsPanel trace={trace} history={history} lang={lang} onTrace={onTrace} />
                 <SignalsPanel trace={trace} lang={lang} onSelect={onSelect} />
+                <FiguresPanel trace={trace} lang={lang} onSelect={onSelect} />
                 {trace.has_raw && <ModelSummaries key={trace.id} trace={trace} lang={lang}
                   onTrace={onTrace} onError={setError} />}
               </div>

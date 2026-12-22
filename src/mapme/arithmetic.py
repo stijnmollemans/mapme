@@ -91,13 +91,16 @@ def plain_numbers(text: str) -> str:
     return _SPECIAL_SPACE.sub(" ", text)
 
 
-def wrong_calculations(text: str) -> Iterator[WrongCalculation]:
+def calculations(text: str) -> Iterator[tuple[str, str, WrongCalculation | None]]:
+    """Every calculation that can be checked: both sides as stated, and what is wrong with it."""
     text = plain_numbers(text)
     for m in _CALCULATION.finditer(text):
         if not _is_fragment(text[: m.start()]):
-            wrong = _check(m["left"], m["eq"], m["right"])
-            if wrong:
-                yield wrong
+            yield m["left"], m["right"], _check(m["left"], m["eq"], m["right"])
+
+
+def wrong_calculations(text: str) -> Iterator[WrongCalculation]:
+    yield from (wrong for _, _, wrong in calculations(text) if wrong)
 
 
 def _is_fragment(before: str) -> bool:
@@ -106,6 +109,8 @@ def _is_fragment(before: str) -> bool:
         return True  # glued to a word or variable
     if re.search(r"(?:^|\s)\*\*$", before[-3:]):
         return _is_fragment(before[:-2])  # bold starts here; "2 ** 3" has a space after it
+    if re.search(r"(?::\*\*|\*\*:)[ \t]*$", before[-40:]):
+        return False  # a bold label: "**Total:** 8 + 17 = 25"
     if re.search(r"\d(?::|[ \t]+:[ \t]*)$", before[-40:]):
         return True  # a time (17:30) or a division written as 100 : 4
     if before.endswith("-"):

@@ -10,6 +10,7 @@ const NL: Record<Signal["kind"], Describe> = {
   repeated: (s, other) => `Herhaalt ${other} (${s.count}×)`,
   open_doubt: () => "De redenering eindigt op een correctie of zijspoor, zonder conclusie",
   no_answer: () => "Er is geen antwoord: de uitvoer is mogelijk afgebroken",
+  unsourced: (s) => `Het getal ${s.expected} staat niet in de vraag of de redenering`,
 };
 
 const EN: Record<Signal["kind"], Describe> = {
@@ -19,6 +20,7 @@ const EN: Record<Signal["kind"], Describe> = {
   repeated: (s, other) => `Repeats ${other} (${s.count}×)`,
   open_doubt: () => "The reasoning ends on a correction or tangent, without a conclusion",
   no_answer: () => "There is no answer: the output may have been cut off",
+  unsourced: (s) => `The figure ${s.expected} is not in the question or the reasoning`,
 };
 
 export const stepNumber = (trace: TraceView, id: string) =>
