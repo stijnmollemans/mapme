@@ -13,7 +13,13 @@ import json
 import re
 from typing import Literal, Protocol
 
-from mapme.net import RemoteNotAllowedError, Transport, check_url, http_transport
+from mapme.net import (
+    RemoteNotAllowedError,
+    Transport,
+    check_cloud_model,
+    check_url,
+    http_transport,
+)
 
 __all__ = [
     "SUMMARY_MAX",
@@ -112,14 +118,13 @@ class OllamaSummariser:
         self.url = check_url(base_url, allow_remote=allow_remote) + "/api/generate"
         self.timeout = timeout
         self._transport = transport
+        self._allow_remote = allow_remote
         self._base = check_url(base_url, allow_remote=allow_remote)
         self._fallback = HeuristicSummariser()
 
     def check(self) -> None:
         """Fail early with a clear reason instead of falling back on every single step."""
-        if self.model.lower().endswith(("-cloud", ":cloud")):
-            # Ollama forwards these to its own servers, even when it listens on localhost.
-            raise RemoteNotAllowedError("cloudmodellen draaien niet lokaal (N1)")
+        check_cloud_model(self.model, allow_remote=self._allow_remote)
         try:
             lines = self._transport("GET", self._base + "/api/tags", None, {}, 10.0)
             names = {m["name"] for m in json.loads(b"".join(lines)).get("models", [])}

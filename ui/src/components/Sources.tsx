@@ -57,7 +57,8 @@ export function RunForm({ lang, onTrace, onError }: Props) {
   const [answer, setAnswer] = useState("");
   const abort = useRef<AbortController | null>(null);
 
-  const isRemote = (() => {
+  // Ollama forwards cloud models to its own servers, also from localhost (N1).
+  const isRemote = (adapter === "ollama" && /[:-]cloud$/i.test(model.trim())) || (() => {
     try {
       return baseUrl !== "" && !["localhost", "127.0.0.1", "[::1]"].includes(new URL(baseUrl).hostname);
     } catch {
