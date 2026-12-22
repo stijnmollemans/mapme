@@ -51,6 +51,7 @@ docs/sdlc/             SDLC-artefacten per fase + sjablonen
 .claude/settings.json  Hooks en permissies (deterministische controles)
 .claude/hooks/         Hook-scripts
 .claude/skills/        Skills (o.a. /verify)
+site/                  Website (statisch, NL/EN/FR), zie docs/sdlc/spec-site.md
 src/  tests/  ui/  desktop/   Kern, tests, webinterface en desktopapp
 ```
 

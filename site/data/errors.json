@@ -1,0 +1,17 @@
+{
+  "command_line": [
+    {"code": 0, "meaning": "Done. With --fail-on-signals: no signals.", "action": "None."},
+    {"code": 1, "meaning": "No trace files found, a file could not be read, or the output could not be written.", "action": "Read the message on stderr. Other files in the batch are still checked."},
+    {"code": 2, "meaning": "Wrong arguments, or a host that is not local.", "action": "Run mapme --help. MapMe only listens on localhost."},
+    {"code": 3, "meaning": "At least one signal (only with --fail-on-signals).", "action": "Open the steps named in the output. A signal is a hint, not a verdict."}
+  ],
+  "local_api": [
+    {"status": 400, "meaning": "An action needs explicit consent: raw reasoning, a model download or online labels.", "action": "Ask the user first, then send the confirmation field."},
+    {"status": 403, "meaning": "A remote server or cloud model without consent, or a request from another website.", "action": "Use a local model, or ask the user before setting allow_remote."},
+    {"status": 404, "meaning": "Unknown trace, step, graph or model.", "action": "Import the trace again. Traces are kept in memory only while MapMe runs."},
+    {"status": 415, "meaning": "The request body is not JSON.", "action": "Send content-type application/json."},
+    {"status": 422, "meaning": "The input could not be read, the raw text or question it needs is missing, or the model has a chat format that cannot reason on from a step.", "action": "Check the format against the input formats in llms.txt. To change a step, use Qwen3 or DeepSeek-R1."},
+    {"status": 501, "meaning": "The extension for attribution graphs is not installed.", "action": "pip install \"mapme[internals]\""},
+    {"status": 502, "meaning": "The model server cannot be reached or gave an unexpected reply.", "action": "Start Ollama or the server and check its address."}
+  ]
+}

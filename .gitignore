@@ -26,3 +26,6 @@ desktop/src-tauri/binaries/
 desktop/src-tauri/gen/
 ui/demo/data.json
 ui/demo-dist/
+
+# Built with scripts/build_demo.py site/demo.html
+site/demo.html

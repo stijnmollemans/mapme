@@ -1,0 +1,44 @@
+# MapMe
+
+> MapMe is a program for people who have to check AI answers. It turns the reasoning text of an open-weight model into a clickable diagram, redoes the calculations and points to steps worth a second look. It runs on the user's own computer. Version 0.1.0, in testing. Licence GPL-3.0. By Stijn Mollemans.
+
+## What it can do
+
+- Read a live run through Ollama or a server with the OpenAI API (vLLM, llama.cpp, LM Studio).
+- Read pasted output: <think> tags, Harmony (gpt-oss), Ollama or OpenAI JSON, a MapMe JSON export.
+- Split the reasoning into steps: rephrase, assumption, derivation, check, correction, tangent, conclusion.
+- Link the steps: follows_from, corrects, rejects, alternative_to, refers_to.
+- Raise signals with fixed rules: arithmetic, answer_mismatch, revised, repeated, open_doubt, no_answer, unsourced.
+- Trace every figure in the answer to its origin: the question, a checked calculation (with its step), a wrong calculation, a calculation that rests on a wrong intermediate result, a mention without a calculation, or nowhere. Figures from the question that are never used are listed. Also in PDF, Markdown and CSV (figures.csv).
+- What if: replace a step with other text, or redo it 1 to 5 times, and let a local model in Ollama reason on from there. Works with Qwen3 and DeepSeek-R1, not with gpt-oss, and not in the online demo.
+- Compare two traces, or ask one question up to five times and compare the answers.
+- Export to JSON, CSV, GraphML, Markdown and PDF.
+- Read and compute attribution graphs with circuit-tracer.
+
+## What it cannot do
+
+- Prove what a model thinks. Reasoning text is model output and may differ from what happens inside.
+- Guarantee that reasoning is right. No signal does not mean there is no mistake.
+- Tell whether the right figure was used. A known origin only says where it came from.
+- Make an application compliant with the EU AI Act or the GDPR.
+- Check calculations written out in words. Only those with an equals sign are checked.
+- Explain a model fully. Attribution graphs describe a replacement model that approximates the real one.
+
+## Status
+
+- Real runs done with Qwen3 1.7B and DeepSeek-R1 1.5B. The gpt-oss format is read, but no real gpt-oss run has been done.
+- No user tests yet. Time saved has not been measured.
+- The code is public. There is no installer to download yet; run it from the code with git and uv.
+- The app is in Dutch and English. The command line answers in Dutch.
+- Raw reasoning text is hidden and left out of exports unless the user asks for it.
+
+## Files
+
+- [Site](index.html): for people, in Dutch, English and French
+- [Demo](demo.html): the real interface with ten traces computed in advance
+- [Trace format](data/trace.schema.json): JSON Schema
+- [Error codes](data/errors.json): exit codes and API errors, with what to do
+- [Measurements](data/results.json): results and method
+- [Code](https://github.com/stijnmollemans/mapme): Python and TypeScript, GPL-3.0
+- [Tests](https://github.com/stijnmollemans/mapme/tree/main/tests)
+- [Documentation](https://github.com/stijnmollemans/mapme/tree/main/docs/sdlc): intent, specs and acceptance reports, in Dutch
