@@ -11,6 +11,7 @@ import importlib.util
 from dataclasses import asdict, dataclass, field
 
 CIRCUIT_TRACER_SPEC = "circuit-tracer~=0.5.5"
+DTYPE_BYTES = {"float32": 4, "bfloat16": 2}
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,9 @@ class SupportedModel:
     notes: list[str] = field(default_factory=list)
     # (Neuronpedia model id, source with {layer}) for G7 labels; None = no labels known.
     neuronpedia: tuple[str, str] | None = None
+    # Precision the model and transcoders are loaded in. circuit-tracer defaults to float32,
+    # which doubles memory; only the smallest model keeps it (its real graphs were made so).
+    dtype: str = "bfloat16"
 
     @property
     def weights_gb(self) -> float:
@@ -44,8 +48,8 @@ class SupportedModel:
 
     @property
     def min_memory_gb(self) -> float:
-        """Rough working memory: weights plus transcoders and activations (estimate)."""
-        return round(self.params_b * 2 * 2.5 + 2, 0)
+        """Rough working memory in the load dtype: weights, transcoders, activations (estimate)."""
+        return round(self.params_b * DTYPE_BYTES[self.dtype] * 2.5 + 2, 0)
 
     def to_dict(self) -> dict[str, object]:
         data = asdict(self)
@@ -62,6 +66,7 @@ MODELS: tuple[SupportedModel, ...] = (
     SupportedModel(
         "qwen3-0.6b", "Qwen/Qwen3-0.6B", "Qwen3 0.6B", 0.6, "Apache-2.0",
         Transcoders("mwhanna/qwen3-0.6b-transcoders-lowl0", "PLT", "MIT"), default=True,
+        dtype="float32",
     ),
     SupportedModel(
         "qwen3-1.7b", "Qwen/Qwen3-1.7B", "Qwen3 1.7B", 1.7, "Apache-2.0",
