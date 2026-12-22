@@ -82,6 +82,7 @@ def _arithmetic(trace: Trace, texts: list[str]) -> Iterator[Signal]:
 
 # --- conclusions and answer ----------------------------------------------------------------
 
+_SAME_TOPIC = 0.7
 _RESULT = re.compile(
     rf"(?:=|≈|\b(?:is|are|equals|bedraagt|wordt|be)\b:?)[ \t*€$£]*(-?{NUMBER})", re.I
 )
@@ -104,22 +105,39 @@ def _same(a: str, b: str) -> bool:
     return False
 
 
+def _about(text: str) -> frozenset[str]:
+    """The words of a conclusion without its figures: what it is about."""
+    return frozenset(re.findall(r"[^\W\d_]{2,}", text.lower()))
+
+
 def _conclusions(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     results = [
-        (i, n, r)
+        (i, n, r, _about(text))
         for i, (n, text) in enumerate(zip(trace.nodes, texts, strict=True))
         if n.type is NodeType.CONCLUSION and (r := _result(text)) is not None
     ]
     if not results:
         return
-    last_i, last, outcome = results[-1]
-    for i, node, result in results[:-1]:
-        corrected = any(n.type is NodeType.CORRECTION for n in trace.nodes[i + 1 : last_i])
-        if corrected and not _same(result, outcome):
-            yield Signal(SignalKind.REVISED, node.id, related=last.id, expected=result)
+    in_answer = re.findall(NUMBER, trace.answer)
+    corrections = [i for i, n in enumerate(trace.nodes) if n.type is NodeType.CORRECTION]
+    for k, (i, node, result, about) in enumerate(results):
+        # Partial results ("the VAT is 3", "the total is 25") differ without being revised, so
+        # only a later conclusion about the same thing counts, with a correction in between.
+        later = next(
+            (
+                other
+                for j, other, other_result, other_about in results[k + 1 :]
+                if any(i < c < j for c in corrections)
+                and len(about & other_about) >= _SAME_TOPIC * len(about | other_about)
+                and not _same(result, other_result)
+            ),
+            None,
+        )
+        if later is not None and len(about) >= 2:
+            yield Signal(SignalKind.REVISED, node.id, related=later.id, expected=result)
+    last_i, last, outcome, _ = results[-1]
     # Only when it is the last conclusion of all: a later one without a number may differ.
     is_final = not any(n.type is NodeType.CONCLUSION for n in trace.nodes[last_i + 1 :])
-    in_answer = re.findall(NUMBER, trace.answer)
     if is_final and in_answer and not any(_same(outcome, n) for n in in_answer):
         yield Signal(SignalKind.ANSWER_MISMATCH, last.id, expected=outcome)
 

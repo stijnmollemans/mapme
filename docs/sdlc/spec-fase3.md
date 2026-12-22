@@ -42,6 +42,20 @@ Het traceschema wijzigt niet. Signalen worden telkens opnieuw berekend, ook na e
 2. Bestaande tests blijven ongewijzigd groen.
 3. Een run met echte modellen via Ollama (workflow **Live models**) levert traces op waarvan elk rekensignaal met de hand is nagekeken.
 
+### Resultaat (2026-12-22)
+Workflow **Live models** op een GitHub-runner zonder GPU, 4 vragen per model:
+
+| Model | Stappen per vraag | Duur per vraag | Rekensignalen |
+|---|---|---|---|
+| DeepSeek-R1 1.5B | 6–9 | 5–25 s | 0, terecht |
+| Qwen3 1.7B | 13–72 | 14–102 s | 0, terecht |
+
+- MapMe rekende 74 berekeningen na. Alle antwoorden waren juist en er was geen vals rekenalarm.
+- Het signaal "later herzien" gaf eerst 17 keer vals alarm, bij opgaven met meerdere deeluitkomsten. De regel vergelijkt
+  nu alleen conclusies over hetzelfde onderwerp. Drie van deze traces staan als vaste test in `tests/fixtures/live/`.
+- Een fout die in een echte trace wordt ingeplant, wordt gevonden (test).
+- Beperking: met 8 traces is dit een eerste indicatie, geen meting van hoe vaak MapMe een fout mist.
+
 ## 6. Open voorstellen
 - Model-geassisteerde samenvattingen kiesbaar maken in de UI.
 - Dezelfde vraag meermaals draaien en de antwoorden en stappen vergelijken (zelfconsistentie).

@@ -81,6 +81,8 @@ def _is_fragment(before: str) -> bool:
     if before[-1:].isalnum():
         return True  # glued to a word or variable
     before = before[-40:].rstrip(" \t$")
+    if re.search(r"(?:^|\n)[ \t]*[-*+•]$", before):
+        return False  # a list item, not a minus sign
     if before[-1:].isalpha():
         word = re.search(r"[^\W\d_]+$", before)[0].lower()
         return len(word) == 1 or word in _FUNCTIONS
