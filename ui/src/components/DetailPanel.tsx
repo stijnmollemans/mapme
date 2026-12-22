@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { fetchRawText, patchNode } from "../api";
 import { relationsOf, typeStyle } from "../graph";
 import { EDGE_LABELS, LABEL_NAMES, NODE_LABELS, type Lang, translator } from "../i18n";
@@ -37,6 +37,20 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError, h
     setLabel(null);
   }, [nodeId, trace.id]);
 
+  // A screen reader hears a step that was chosen outside the list; the list reads its own steps.
+  const [announced, setAnnounced] = useState("");
+  const announcedStep = useRef(nodeId);
+  useEffect(() => {
+    if (!node || announcedStep.current === nodeId) return;
+    announcedStep.current = nodeId;
+    const inList = document.activeElement?.getAttribute("role") === "listbox";
+    setAnnounced(inList ? "" : [
+      `${t("stepWord")} ${trace.nodes.indexOf(node) + 1} ${t("of")} ${trace.nodes.length}`,
+      `${NODE_LABELS[lang][node.type]}: ${node.summary}`,
+      ...signalsOf(trace, node.id).map((s) => describeSignal(s, trace, lang)),
+    ].join(", "));
+  }, [nodeId]);
+
   if (!node) return <aside className="details"><p>{t("selectNode")}</p></aside>;
   const current = node;
   const index = trace.nodes.indexOf(current) + 1;
@@ -69,7 +83,8 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError, h
   }
 
   return (
-    <aside className="details" aria-live="polite" style={typeStyle(current.type)}>
+    <aside className="details" style={typeStyle(current.type)}>
+      <p className="visually-hidden" role="status">{announced}</p>
       <div className="details-head">
         <h2>{t("details")}: {index}/{trace.nodes.length}</h2>
         <button type="button" className="icon-button" aria-label={t("previousStep")} title={t("previousStep")}

@@ -8,6 +8,8 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+                   clip-path: inset(50%); white-space: nowrap; }
 body { margin: 0; }
 /* Stijn Mollemans' logo as a faint watermark, as on the website */
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .1;
