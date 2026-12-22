@@ -106,6 +106,16 @@ def parse_openai(payload: dict[str, Any] | list[dict[str, Any]]) -> RawTrace:
 
 def parse_any(text: str) -> RawTrace:
     """Detect the format of pasted or imported text and parse it."""
+    # The depth at which Python itself gives up differs per version, so there is an own limit.
+    if _TOO_DEEP.match(text):
+        raise ParseError("JSON is nested too deeply")
+    try:
+        return _parse_any(text)
+    except RecursionError:
+        raise ParseError("JSON is nested too deeply") from None
+
+
+def _parse_any(text: str) -> RawTrace:
     payload = _load_json(text)
     if payload is not None:
         first = payload[0] if isinstance(payload, list) and payload else payload
@@ -166,6 +176,7 @@ def _join_surrogates(text: str) -> str:
 
 
 _JSON_START = re.compile(r'\s*(?:\[\s*)?\{\s*"|\s*data:\s*\{')
+_TOO_DEEP = re.compile(r"\s*(?:[\[{]\s*+){100}")
 _SSE_FIELD = re.compile(r"(?:event|id|retry)?:")
 
 
@@ -177,8 +188,6 @@ def _load_json(text: str) -> Any | None:
         return json.loads(stripped)
     except json.JSONDecodeError:
         pass
-    except RecursionError:
-        raise ParseError("JSON is nested too deeply") from None
     items = []
     lines = stripped.splitlines()
     for i, line in enumerate(lines, start=1):
@@ -195,8 +204,6 @@ def _load_json(text: str) -> Any | None:
             if items and i == len(lines):
                 break  # the stream was cut off: keep what did arrive
             return None
-        except RecursionError:
-            raise ParseError("JSON is nested too deeply") from None
     return items or None
 
 
