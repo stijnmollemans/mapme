@@ -34,6 +34,8 @@ _OP_SIGN = {
     "\\div": "/", "÷": "/", "−": "-",
 }  # fmt: skip
 _FUNCTIONS = {"log", "ln", "sqrt", "sin", "cos", "tan", "mod"}
+_OPERATOR_WORDS = {"times", "plus", "minus", "min", "maal", "keer"}
+_LATEX_SPACE = {"\\quad", "\\qquad"}
 _MAX_READINGS = 512
 _MAX_DIGITS = 30  # longer numbers are not amounts, and slow to convert
 
@@ -84,8 +86,10 @@ def _is_fragment(before: str) -> bool:
     if re.search(r"(?:^|\n)[ \t]*[-*+•]$", before):
         return False  # a list item, not a minus sign
     if before[-1:].isalpha():
-        word = re.search(r"[^\W\d_]+$", before)[0].lower()
-        return len(word) == 1 or word in _FUNCTIONS
+        word = re.search(r"\\?[^\W\d_]+$", before)[0].lower()
+        if word.startswith("\\"):
+            return word not in _LATEX_SPACE  # "\times 3 + 4": the formula started earlier
+        return len(word) == 1 or word in _FUNCTIONS | _OPERATOR_WORDS
     return before[-1:].isdigit() or before[-1:] in tuple("+-−*×·/÷^√\\_)}")
 
 

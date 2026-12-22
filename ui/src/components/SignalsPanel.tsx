@@ -4,6 +4,12 @@ import type { TraceView } from "../types";
 
 const SHOWN = 8;
 
+function showAnswer() {
+  const answer = document.getElementById("answer");
+  answer?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  answer?.focus({ preventScroll: true });
+}
+
 /** Steps worth a second look (spec-fase3 H4). A hint, never a verdict. */
 export function SignalsPanel({ trace, lang, onSelect }: {
   trace: TraceView; lang: Lang; onSelect: (id: string) => void;
@@ -12,9 +18,13 @@ export function SignalsPanel({ trace, lang, onSelect }: {
   const signals = trace.signals ?? [];
   const item = (s: (typeof signals)[number], i: number) => (
     <li key={i}>
-      <button type="button" className="link" onClick={() => onSelect(s.node_id)}>
-        {t("step")} {stepNumber(trace, s.node_id)}
-      </button>{" "}
+      {s.node_id === null ? (
+        <button type="button" className="link" onClick={showAnswer}>{t("answer")}</button>
+      ) : (
+        <button type="button" className="link" onClick={() => onSelect(s.node_id!)}>
+          {t("step")} {stepNumber(trace, s.node_id)}
+        </button>
+      )}{" "}
       {describeSignal(s, trace, lang)}
     </li>
   );

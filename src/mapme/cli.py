@@ -12,7 +12,7 @@ from mapme.export import _csv, export
 from mapme.load import read_trace
 from mapme.net import LOCAL_HOSTS
 from mapme.parsers import ParseError
-from mapme.signals import describe, find_signals, is_complete
+from mapme.signals import describe, find_signals, is_complete, place
 from mapme.trace import Trace
 
 TRACE_SUFFIXES = {".txt", ".json", ".ndjson", ".jsonl", ".sse", ".md"}
@@ -133,7 +133,12 @@ def _rows(results: list[tuple[Path, Trace]]) -> list[dict]:
                 "steps": len(trace.nodes),
                 "complete": is_complete(trace),
                 "signals": [
-                    {**s.to_dict(), "step": index[s.node_id], "text": describe(s, index)}
+                    {
+                        **s.to_dict(),
+                        "step": index[s.node_id] if s.node_id else None,
+                        "place": place(s, index),
+                        "text": describe(s, index),
+                    }
                     for s in find_signals(trace)
                 ],
             }
@@ -146,7 +151,7 @@ def _as_text(results: list[tuple[Path, Trace]]) -> str:
     for r in _rows(results):
         found = len(r["signals"])
         out.append(f"{r['file']}: {r['steps']} stappen, {found or 'geen'} signalen")
-        out += [f"  stap {s['step']}: {s['text']}" for s in r["signals"]]
+        out += [f"  {s['place']}: {s['text']}" for s in r["signals"]]
     return "\n".join(out)
 
 
@@ -156,7 +161,8 @@ def _as_csv(results: list[tuple[Path, Trace]]) -> str:
     rows = []
     for r in _rows(results):
         for s in r["signals"] or [{"step": "", "kind": "", "text": ""}]:
-            rows.append([r["file"], r["model"], r["steps"], s["step"], str(s["kind"]), s["text"]])
+            step = "antwoord" if s["step"] is None else s["step"]
+            rows.append([r["file"], r["model"], r["steps"], step, str(s["kind"]), s["text"]])
     return _csv(header, rows)
 
 

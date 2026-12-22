@@ -18,7 +18,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
-from mapme.signals import describe, find_signals, is_complete
+from mapme.signals import describe, find_signals, is_complete, place
 from mapme.trace import PROMPT_STEP, Trace
 
 TYPE_NL = {
@@ -145,9 +145,9 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
 
 
 def _signal_lines(trace: Trace) -> list[str]:
-    """Signals as "Stap 3: …" lines (spec-fase3 H4)."""
+    """Signals as "Stap 3: …" or "Antwoord: …" lines (spec-fase3 H4, H9)."""
     index = {n.id: i for i, n in enumerate(trace.nodes, start=1)}
-    return [f"Stap {index[s.node_id]}: {describe(s, index)}" for s in find_signals(trace)]
+    return [f"{place(s, index).capitalize()}: {describe(s, index)}" for s in find_signals(trace)]
 
 
 def _signals_note(trace: Trace) -> str:

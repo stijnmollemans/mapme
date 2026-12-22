@@ -7,6 +7,7 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ### Toegevoegd
 - **Signalen**: MapMe rekent berekeningen na en wijst stappen aan die een tweede blik verdienen: rekenfouten,
   een antwoord dat afwijkt van de laatste conclusie, herziene conclusies, herhaling en een afgebroken redenering.
+- Rekenfouten in het antwoord zelf krijgen een signaal, ook zonder redenering.
 - `mapme analyse`: veel traces tegelijk controleren, met uitvoer als tekst, CSV of JSON.
 - Zoeken en filteren op stappen; plaats en geschat tokenaantal per stap.
 - Eerdere traces heropenen na herladen, of wissen.
@@ -19,6 +20,7 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - `mapme convert` leest nu ook MapMe-exports en UTF-16-bestanden van Windows PowerShell.
 - Samenvattingen slaan nietszeggende openingszinnen over ("Let's see.").
 - Lange traces passen nu volledig in de graaf; de buitenste stappen vielen buiten beeld.
+- Halve formules na een LaTeX-commando of een woord als "maal" gaven een vals rekenalarm.
 - De stapinvloed staat nu ook in Markdown- en PDF-rapporten.
 
 ## [0.1.0] - 2026-12-21
