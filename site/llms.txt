@@ -37,7 +37,8 @@
 - Real runs done with Qwen3 1.7B and DeepSeek-R1 1.5B. The gpt-oss format is read, but no real gpt-oss run has been done.
 - The SFT, KTO and DPO trainers of TRL 1.20 read the training files and did one step with a tiny model with random weights. Whether a model gets better from them has not been measured. It can also get worse.
 - No user tests yet. Time saved has not been measured.
-- The code is public. There is no installer to download yet; run it from the code with git and uv.
+- The code is public. Version 0.1.0 is a pre-release with installers for Windows (x64, ARM64), macOS (Apple silicon) and Linux x64 (.deb, AppImage). They have no Microsoft or Apple certificate, so both systems warn at the first start. The command line (`uv run mapme`) needs the code, git and uv.
+- Check that an installer was built from this code: `gh attestation verify FILE --repo stijnmollemans/mapme`.
 - The app is in Dutch and English. The command line answers in Dutch.
 - Raw reasoning text is hidden and left out of exports unless the user asks for it.
 
@@ -49,6 +50,7 @@
 - [Trace format](data/trace.schema.json): JSON Schema
 - [Error codes](data/errors.json): exit codes and API errors, with what to do
 - [Measurements](data/results.json): results and method
+- [Installers](https://github.com/stijnmollemans/mapme/releases/tag/v0.1.0): version 0.1.0, release notes in Dutch
 - [Code](https://github.com/stijnmollemans/mapme): Python and TypeScript, GPL-3.0
 - [Tests](https://github.com/stijnmollemans/mapme/tree/main/tests)
 - [Testing and training](https://github.com/stijnmollemans/mapme/blob/main/docs/training.md): how it works and what to watch for, in Dutch

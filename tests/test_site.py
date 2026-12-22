@@ -21,9 +21,10 @@ RESULTS = json.loads((SITE / "data" / "results.json").read_text(encoding="utf-8"
 def test_every_text_exists_in_english_and_french():
     blocks = re.findall(r"page: \{\n(.*?)\n    \}", TEXT, flags=re.S)
     assert len(blocks) == 2
-    keys = set(re.findall(r'data-t="(\w+)"', PAGE))
+    keys = sorted(re.findall(r'data-t="(\w+)"', PAGE))
+    assert len(keys) == len(set(keys))  # a key used twice shows the wrong text
     for block in blocks:
-        assert set(re.findall(r'(?:^\s*|", )(\w+): "', block, flags=re.M)) == keys
+        assert sorted(re.findall(r'(?:^\s*|", )(\w+): "', block, flags=re.M)) == keys
 
 
 def test_numbers_on_the_page_are_the_measured_ones():
@@ -38,6 +39,15 @@ def test_numbers_on_the_page_are_the_measured_ones():
     assert f"{longest:,}".replace(",", ".") in PAGE
     assert f"{longest:,}" in TEXT
     assert __version__ in PAGE and __version__ == RESULTS["version"]
+
+
+def test_downloads_are_of_this_version():
+    release = "https://github.com/stijnmollemans/mapme/releases/"
+    links = re.findall(rf'href="{re.escape(release)}download/([^"]+)"', PAGE)
+    assert len(links) == 5
+    assert all(link.startswith(f"v{__version__}/MapMe_{__version__}_") for link in links)
+    for text in (PAGE, TEXT, (SITE / "llms.txt").read_text(encoding="utf-8")):
+        assert set(re.findall(r"releases/tag/v([\d.]+)", text)) == {__version__}
 
 
 def test_trace_schema_is_current():

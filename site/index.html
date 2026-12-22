@@ -129,7 +129,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
     <span class="state" data-t="state">Versie 0.1.0, in test</span>
     <h1 data-t="h1">Zie hoe een AI&#8209;model tot zijn antwoord komt</h1>
     <p class="lead" data-t="lead">MapMe is een programma voor ontwikkelaars die met open AI-modellen werken. Het tekent de redenering van een model als een diagram en rekent de berekeningen na. U ziet in welke stap het misging.</p>
-    <div class="cta"><a class="btn primary" href="demo.html" data-t="cta1">Open de demo</a><a href="#dev" data-t="cta2">Probeer het in de terminal</a></div>
+    <div class="cta"><a class="btn primary" href="demo.html" data-t="cta1">Open de demo</a><a href="#install" data-t="cta2">Installeer de app</a></div>
     <p class="small" data-t="credit">De demo toont tien vooraf berekende redeneringen. MapMe werkt met modellen die u zelf kunt draaien, zoals Qwen3 en DeepSeek-R1.</p>
   </div>
   <div class="map">
@@ -154,6 +154,20 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
     <div class="bad"><dt data-t="p5">Antwoord</dt><dd data-n>€ 25,424</dd></div>
     <div class="bad"><dt data-t="p6">De fout, met 7,95 als juiste uitkomst</dt><dd data-n>7,50 + 0,45 = 8,00</dd></div>
   </dl>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2 data-t="b0">De app installeren</h2>
+  <p class="sub" data-t="b1">Met de app hebt u geen git of uv nodig. Kies het bestand voor uw computer.</p>
+  <dl class="rows text">
+    <div><dt>Windows</dt><dd><a href="https://github.com/stijnmollemans/mapme/releases/download/v0.1.0/MapMe_0.1.0_x64-setup.exe">Intel, AMD (.exe)</a> · <a href="https://github.com/stijnmollemans/mapme/releases/download/v0.1.0/MapMe_0.1.0_arm64-setup.exe">ARM (.exe)</a></dd></div>
+    <div><dt>macOS</dt><dd><a href="https://github.com/stijnmollemans/mapme/releases/download/v0.1.0/MapMe_0.1.0_aarch64.dmg">Apple silicon (.dmg)</a></dd></div>
+    <div><dt>Linux x64</dt><dd><a href="https://github.com/stijnmollemans/mapme/releases/download/v0.1.0/MapMe_0.1.0_amd64.deb">Debian, Ubuntu (.deb)</a> · <a href="https://github.com/stijnmollemans/mapme/releases/download/v0.1.0/MapMe_0.1.0_amd64.AppImage">AppImage</a></dd></div>
+  </dl>
+  <div class="cols" style="margin-top:24px">
+    <p data-t="b2">Windows en macOS waarschuwen bij de eerste start, omdat de app nog geen betaald certificaat heeft. In Windows kiest u “Meer informatie” en dan “Toch uitvoeren”. Op een Mac kiest u “Open toch” in Systeeminstellingen, onder Privacy en beveiliging.</p>
+    <p data-t="b3">Uitvoer van een model plakken en controleren kan meteen. Om zelf vragen te stellen hebt u ook <a href="https://ollama.com">Ollama</a> nodig, of een server met de API van OpenAI. <a href="https://github.com/stijnmollemans/mapme/releases/tag/v0.1.0">Alle bestanden en wat er in deze versie zit</a></p>
+  </div>
 </div></section>
 
 <section id="dev"><div class="wrap">
@@ -300,7 +314,7 @@ No training files: they hold raw reasoning. Add --include-raw to write them.</pr
   </div>
   <div id="open">
     <h2 data-t="l0">Wat nog niet af is</h2>
-    <ul class="plain" data-t="l1"><li>Er is nog geen installatiebestand om te downloaden. Wie met code werkt, kan MapMe al starten.</li><li>Het is nog niet getest met gebruikers. De volgende stap is een test met vijf vragen waarin de testpersoon de fout moet vinden.</li><li>Hoeveel tijd MapMe bespaart, is nog niet gemeten.</li><li>Of een model beter wordt door te trainen met de bestanden van MapMe, is nog niet gemeten.</li><li>MapMe leest het formaat van gpt-oss, maar een run met het echte model moet nog gebeuren. Een stap veranderen kan met gpt-oss nog niet.</li><li>De app bestaat in het Nederlands en het Engels, nog niet in het Frans.</li></ul>
+    <ul class="plain" data-t="l1"><li>De app heeft nog geen certificaat van Microsoft of Apple. Daarom krijgt u een waarschuwing bij de eerste start.</li><li>Het is nog niet getest met gebruikers. De volgende stap is een test met vijf vragen waarin de testpersoon de fout moet vinden.</li><li>Hoeveel tijd MapMe bespaart, is nog niet gemeten.</li><li>Of een model beter wordt door te trainen met de bestanden van MapMe, is nog niet gemeten.</li><li>MapMe leest het formaat van gpt-oss, maar een run met het echte model moet nog gebeuren. Een stap veranderen kan met gpt-oss nog niet.</li><li>De app bestaat in het Nederlands en het Engels, nog niet in het Frans.</li></ul>
   </div>
 </div></section>
 
