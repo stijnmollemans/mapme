@@ -2,7 +2,7 @@ import type {
   Annotation, InternalGraphView, InternalsModels, NodeType, TraceView,
 } from "./types";
 
-export type ExportFormat = "json" | "csv" | "graphml" | "markdown" | "pdf";
+export type ExportFormat = "analysis" | "json" | "csv" | "graphml" | "markdown" | "pdf";
 
 export interface RunParams {
   adapter: "ollama" | "openai";
