@@ -31,11 +31,12 @@ QUESTIONS = {
 pytestmark = pytest.mark.skipif(not MODEL, reason="set MAPME_LIVE_MODEL to run")
 
 
-def ollama(path: str, body: dict) -> None:
+def ollama(path: str, body: dict) -> dict:
     data = json.dumps({**body, "stream": False}).encode()
     req = urllib.request.Request(OLLAMA + path, data, {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=1200) as resp:
         assert resp.status == 200
+        return json.loads(resp.read())
 
 
 @pytest.fixture(scope="module")
@@ -113,6 +114,9 @@ def test_two_real_runs_are_compared(model):
 def test_real_model_reasons_on_from_a_corrected_step(model):
     """J4, J5. The wrong trace says 7,50 + 0,45 = 8,00; whether the model recovers is printed."""
     client = TestClient(create_app(), base_url="http://localhost")
+    shown = ollama("/api/show", {"model": model})
+    print("\n  show:", {k: v for k, v in shown.items() if k in ("template", "system", "parser",
+          "renderer", "capabilities", "details")})  # fmt: skip
     path = Path(__file__).parent / "fixtures" / "live" / "deepseek_r1_1.5b_receipt.json"
     before = client.post("/api/import", json={"text": path.read_text(encoding="utf-8")}).json()
     correction = (
@@ -122,7 +126,7 @@ def test_real_model_reasons_on_from_a_corrected_step(model):
         t0 = time.perf_counter()
         body = {"node_id": node, "model": model, "text": text}
         response = client.post(f"/api/traces/{before['id']}/branch", json=body)
-        response.raise_for_status()
+        assert response.status_code == 200, response.text
         kind, data = response.text.strip().split("\n\n")[-1].split("\n", 1)
         assert kind == "event: trace", data
         view = json.loads(data.removeprefix("data: "))
