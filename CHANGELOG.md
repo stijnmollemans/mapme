@@ -5,7 +5,7 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ## [Niet uitgebracht]
 
 ### Toegevoegd
-- **Beoordeling**: een medewerker keurt een analyse goed of af, met naam, datum en opmerking in de app en in elke export.
+- **Beoordeling**: een persoon keurt een analyse goed of af, met naam, datum en opmerking in de app en in elke export.
   Wijzigt een stap daarna, dan staat dat erbij. Zo'n JSON-export (`mapme.trace/3`) is niet leesbaar in oudere versies.
 - **Herkomst van de cijfers**: MapMe toont voor elk cijfer in het antwoord of het uit de vraag komt, berekend en
   nagerekend is, op een foute tussenuitkomst steunt of nergens vandaan komt. Ook in de rapporten en als `figures.csv`.
