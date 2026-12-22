@@ -11,7 +11,7 @@ import json
 import zipfile
 from xml.etree import ElementTree as ET
 
-from mapme.export import GRAPHML_NS, _csv, _data
+from mapme.export import GRAPHML_NS, _csv, _data, xml_text
 from mapme.internals.graph import AttributionGraph, GraphNode
 from mapme.trace import INTERNALS_DISCLAIMER, InternalGraph
 
@@ -114,8 +114,7 @@ def graph_to_graphml(item: InternalGraph) -> str:
             {"id": f"e{i + 1}", "source": link.source, "target": link.target},
         )
         _data(el, "e_weight", link.weight)
-    ET.indent(root)
-    return ET.tostring(root, encoding="unicode", xml_declaration=True)
+    return xml_text(root)
 
 
 def top_features(item: InternalGraph, k: int = 10) -> list[dict[str, object]]:

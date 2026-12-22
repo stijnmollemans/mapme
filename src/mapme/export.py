@@ -10,6 +10,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import zipfile
 from pathlib import Path
 from typing import Literal
@@ -18,6 +19,7 @@ from xml.etree import ElementTree as ET
 from mapme.trace import Trace
 
 Format = Literal["json", "csv", "graphml", "markdown", "pdf"]
+_NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
@@ -124,8 +126,13 @@ def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
             {"id": f"e{i + 1}", "source": e.source, "target": e.target},
         )
         _data(el, "e_type", e.type.value)
+    return xml_text(root)
+
+
+def xml_text(root: ET.Element) -> str:
+    """Serialise, without the control characters that XML does not allow and models can emit."""
     ET.indent(root)
-    return ET.tostring(root, encoding="unicode", xml_declaration=True)
+    return _NOT_XML.sub("", ET.tostring(root, encoding="unicode", xml_declaration=True))
 
 
 def to_csv_zip(trace: Trace, *, include_raw: bool = False) -> bytes:
