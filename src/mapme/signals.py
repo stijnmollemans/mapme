@@ -14,7 +14,7 @@ from enum import StrEnum
 from fractions import Fraction
 from typing import Any
 
-from mapme.arithmetic import NUMBER, readings, wrong_calculations
+from mapme.arithmetic import NUMBER, plain_numbers, readings, wrong_calculations
 from mapme.trace import NodeType, Trace
 
 
@@ -70,7 +70,7 @@ def estimate_tokens(text: str) -> int:
 def _texts(trace: Trace) -> list[str]:
     if not trace.thinking:
         return [n.summary for n in trace.nodes]
-    return [trace.thinking[n.span[0] : n.span[1]] for n in trace.nodes]
+    return [plain_numbers(trace.thinking[n.span[0] : n.span[1]]) for n in trace.nodes]
 
 
 def _arithmetic(trace: Trace, texts: list[str]) -> Iterator[Signal]:
@@ -123,7 +123,7 @@ def _conclusions(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     ]
     if not results:
         return
-    in_answer = re.findall(NUMBER, trace.answer)
+    in_answer = re.findall(NUMBER, plain_numbers(trace.answer))
     corrections = [i for i, n in enumerate(trace.nodes) if n.type is NodeType.CORRECTION]
     for k, (i, node, result, about) in enumerate(results):
         # Partial results ("the VAT is 3", "the total is 25") differ without being revised, so
@@ -198,7 +198,9 @@ def _repeated(trace: Trace, texts: list[str]) -> Iterator[Signal]:
 
 def _ending(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     last = trace.nodes[-1]
-    settled = bool(set(re.findall(NUMBER, texts[-1])) & set(re.findall(NUMBER, trace.answer)))
+    settled = bool(
+        set(re.findall(NUMBER, texts[-1])) & set(re.findall(NUMBER, plain_numbers(trace.answer)))
+    )
     if last.type in {NodeType.CORRECTION, NodeType.TANGENT} and not settled:
         yield Signal(SignalKind.OPEN_DOUBT, last.id)
     if not trace.answer.strip():
