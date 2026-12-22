@@ -60,6 +60,9 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - De pagina past op een scherm van 320 pixels en bij 400% zoom (WCAG 1.4.10).
 
 ### Beveiliging
+- Elke release krijgt een ondertekend bewijs van herkomst: `gh attestation verify <bestand> --repo stijnmollemans/mapme`.
+- CodeQL en OpenSSF Scorecard controleren de code en de repository; Dependabot stelt updates voor.
+- Een kwetsbaarheid is privé te melden, zie [SECURITY.md](SECURITY.md).
 - Een doorverwijzing van een modelserver wordt geweigerd; ze gaf de API-sleutel door aan een andere server.
 - Vragen aan een lokaal model lopen nooit meer via een ingestelde proxy.
 - Andere websites en andere lokale webapps kunnen de API van MapMe niet aanspreken en de app niet inkaderen.

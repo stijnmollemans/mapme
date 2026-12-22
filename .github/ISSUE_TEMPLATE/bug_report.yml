@@ -1,0 +1,51 @@
+name: Fout melden / Bug report
+description: Iets werkt niet zoals verwacht. / Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Plak geen persoonsgegevens, API-sleutels of vertrouwelijke tekst. Deze issue is openbaar.
+        Do not paste personal data, API keys or confidential text. This issue is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: Wat gebeurt er? / What happens?
+      description: Ook wat u verwachtte. / Also say what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Stappen om het na te doen / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versie of commit / Version or commit
+    validations:
+      required: true
+  - type: dropdown
+    id: form
+    attributes:
+      label: Vorm / Form
+      options:
+        - Desktopapp / Desktop app
+        - Webapp (mapme serve)
+        - Opdrachtregel / Command line
+        - Website
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Besturingssysteem en browser / Operating system and browser
+  - type: input
+    id: model
+    attributes:
+      label: Model en server / Model and server
+      placeholder: qwen3:8b, Ollama
