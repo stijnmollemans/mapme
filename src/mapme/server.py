@@ -43,6 +43,8 @@ from mapme.load import load_trace
 from mapme.net import RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError
 from mapme.report import to_markdown, to_pdf
+from mapme.signals import estimate_tokens, find_signals, is_complete
+from mapme.summarise import shorten
 from mapme.trace import (
     DISCLAIMER,
     INTERNALS_DISCLAIMER,
@@ -77,6 +79,13 @@ class TraceStore:
             return self._items[trace_id]
         except KeyError:
             raise HTTPException(404, "trace not found") from None
+
+    def items(self) -> list[tuple[str, Trace]]:
+        return list(self._items.items())
+
+    def remove(self, trace_id: str) -> None:
+        self.get(trace_id)
+        del self._items[trace_id]
 
 
 class GraphStore:
@@ -168,6 +177,12 @@ def view(trace_id: str, trace: Trace) -> dict[str, Any]:
     data = json.loads(trace.to_json(include_raw=False))
     data["id"] = trace_id
     data["has_raw"] = bool(trace.thinking)
+    data["signals"] = [s.to_dict() for s in find_signals(trace)]
+    data["signals_complete"] = is_complete(trace)
+    if trace.thinking:  # F6: where a step sits and how long it is, without its text
+        for shown, node in zip(data["nodes"], trace.nodes, strict=True):
+            shown["position"] = round(node.span[0] / len(trace.thinking), 4)
+            shown["tokens_estimate"] = estimate_tokens(trace.raw_text(node.id))
     return data
 
 
@@ -402,6 +417,26 @@ def create_app(
                 yield _sse("error", {"message": f"{e.__class__.__name__}: {e}"})
 
         return StreamingResponse(events(), media_type="text/event-stream")
+
+    @app.get("/api/traces")
+    def list_traces() -> list[dict[str, Any]]:
+        """H6: traces still in memory, newest first, so a reloaded page can reopen them."""
+        return [
+            {
+                "id": trace_id,
+                "model": t.meta.model,
+                "prompt": shorten(t.prompt),
+                "steps": len(t.nodes),
+                "created": t.meta.created.isoformat(),
+            }
+            for trace_id, t in reversed(store.items())
+        ]
+
+    @app.delete("/api/traces/{trace_id}")
+    def delete_trace(trace_id: str) -> dict[str, str]:
+        """H6: erase a trace, its raw text and its attached graphs from memory (GDPR)."""
+        store.remove(trace_id)
+        return {"deleted": trace_id}
 
     @app.get("/api/traces/{trace_id}")
     def get_trace(trace_id: str) -> dict[str, Any]:

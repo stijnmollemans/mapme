@@ -18,6 +18,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
+from mapme.signals import describe, find_signals, is_complete
 from mapme.trace import PROMPT_STEP, Trace
 
 TYPE_NL = {
@@ -103,6 +104,12 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
         "",
         md_escape(trace.answer) or "_(geen)_",
         "",
+        "## Signalen",
+        "",
+        *([f"- {md_escape(line)}" for line in _signal_lines(trace)] or ["_(geen)_"]),
+        "",
+        f"_{md_escape(_signals_note(trace))}_",
+        "",
         "## Stroom van de redenering",
         "",
         "```mermaid",
@@ -135,6 +142,19 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
         out.append("")
     out += _internals_markdown(trace, include_raw=include_raw)
     return "\n".join(out).rstrip() + "\n"
+
+
+def _signal_lines(trace: Trace) -> list[str]:
+    """Signals as "Stap 3: …" lines (spec-fase3 H4)."""
+    index = {n.id: i for i, n in enumerate(trace.nodes, start=1)}
+    return [f"Stap {index[s.node_id]}: {describe(s, index)}" for s in find_signals(trace)]
+
+
+def _signals_note(trace: Trace) -> str:
+    note = "Automatische controle met vaste regels. Geen signaal betekent niet dat alles klopt."
+    if not is_complete(trace):
+        note += " Alleen de samenvattingen zijn gecontroleerd, want de ruwe tekst ontbreekt."
+    return note
 
 
 def _influence_rows(trace: Trace) -> list[tuple[str, str, str, str]]:
@@ -282,6 +302,9 @@ def to_pdf(trace: Trace, *, include_raw: bool = False) -> bytes:
     pdf.heading("Antwoord")
     pdf.para(trace.answer)
 
+    pdf.heading("Signalen")
+    pdf.para("\n".join(_signal_lines(trace)))
+    pdf.para(_signals_note(trace), 8)
     pdf.heading("Stroom van de redenering")
     _flow(pdf, trace, index)
 
