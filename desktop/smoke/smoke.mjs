@@ -38,6 +38,9 @@ async function until(what, check, seconds = 30) {
   }
   throw new Error(`timeout: ${what}${last ? ` (${last.message})` : ""}`);
 }
+/** A value as JavaScript source, with every character that could end a string or script escaped. */
+const quote = (value) => JSON.stringify(value).replace(/[<>/\u2028\u2029]/g, (c) =>
+  `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 const ok = (text) => console.log(`ok   ${text}`);
 
 /** WebKitGTK: the WebDriver protocol, spoken directly. */
@@ -98,7 +101,7 @@ async function hookDriver() {
     if (error) throw new Error(error);
     return value;
   };
-  const el = (xpath) => `const el = document.evaluate(${JSON.stringify(xpath)}, document, null,
+  const el = (xpath) => `const el = document.evaluate(${quote(xpath)}, document, null,
     XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue; if (!el) throw new Error("not found");`;
   // WebView2 blocks a second download without a real key press or click, as Edge does.
   const pressEnter = async (x) => {
@@ -118,14 +121,14 @@ async function hookDriver() {
       : run(`${el(x)} el.click(); return true`), 30),
     // React only notices a value that is set through the prototype.
     fill: (x, text) => run(`${el(x)} Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,
-      "value").set.call(el, ${JSON.stringify(text)});
+      "value").set.call(el, ${quote(text)});
       el.dispatchEvent(new Event("input", { bubbles: true })); return true`),
     text: (x) => run(`${el(x)} return el.innerText`),
     screenshot: async (file) => {
       if (process.platform === "darwin") spawnSync("screencapture", ["-x", file]);
     },
     goto: async (url) => {
-      await run(`setTimeout(() => location.assign(${JSON.stringify(url)}), 100); return true`);
+      await run(`setTimeout(() => location.assign(${quote(url)}), 100); return true`);
       await sleep(8000);
       if (!(await run("return document.title")).includes("Example")) throw new Error("not loaded");
     },
