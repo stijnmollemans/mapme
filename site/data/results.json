@@ -58,7 +58,7 @@
   },
   "speed": {
     "method": "Median time to read one of these runs and compute its signals, 50 rounds. Without the time the model itself needs.",
-    "milliseconds": 3.3,
+    "milliseconds": 7.3,
     "machine": "Linux x86_64, 4 CPUs, Python 3.13.18"
   },
   "limits": "Small sample: four runs of two small models on two kinds of question. Only calculations written with an equals sign are checked, not those written out in words."
