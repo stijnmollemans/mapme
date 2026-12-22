@@ -9,6 +9,7 @@ that state-changing requests come from the app itself, not from another website 
 
 from __future__ import annotations
 
+import http.client
 import json
 import queue
 import threading
@@ -226,7 +227,8 @@ class ClosingStream(StreamingResponse):
 
 
 def _sse(event: str, data: Any) -> str:
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+    # ASCII only: half an emoji at the end of a chunk cannot be sent as UTF-8.
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
 def create_app(
@@ -264,11 +266,17 @@ def create_app(
             adapter=adapter, model="", prompt="", base_url=base_url, allow_remote=allow_remote
         )
         try:
-            return _adapter(req, transport).list_models()
+            source = _adapter(req, transport)
         except RemoteNotAllowedError as e:
             raise HTTPException(403, str(e)) from None
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+        try:
+            return source.list_models()
         except OSError as e:
             raise HTTPException(502, f"server not reachable: {e.__class__.__name__}") from None
+        except (http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError):
+            raise HTTPException(502, "server gave an unexpected reply") from None
 
     @app.post("/api/import")
     def import_trace(req: ImportRequest) -> dict[str, Any]:
@@ -349,6 +357,8 @@ def create_app(
             context, segments = step_influence.context_for_step(trace, req.node_id)
         except KeyError:
             raise HTTPException(404, "unknown model or step") from None
+        if not trace.thinking:
+            raise HTTPException(422, "stapinvloed vraagt de ruwe tekst, en die ontbreekt")
         if not registry.extra_installed():
             raise HTTPException(501, 'installeer de uitbreiding: pip install "mapme[internals]"')
         if not req.confirm_download:

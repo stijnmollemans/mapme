@@ -8,6 +8,7 @@ Only JSON is accepted; pickle/``.pt`` files are never loaded (M3).
 
 from __future__ import annotations
 
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -28,7 +29,7 @@ FeatureType = Literal[
 class _Open(BaseModel):
     """Unknown fields from newer circuit-tracer versions are kept, so export round-trips."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", allow_inf_nan=False)
 
 
 class GraphMetadata(_Open):
@@ -64,6 +65,12 @@ class GraphNode(_Open):
     influence: float | None = None
     activation: float | None = None
 
+    @property
+    def index(self) -> int:
+        """Feature index within its layer: ids are ``{layer}_{index}_{position}``."""
+        parts = self.node_id.split("_")
+        return int(parts[1]) if len(parts) > 1 and parts[1].isdecimal() else self.feature
+
 
 class GraphLink(_Open):
     source: str
@@ -88,6 +95,8 @@ class AttributionGraph(_Open):
                 raise ValueError(f"link {link.source}->{link.target} references unknown node")
         n_tokens = len(self.metadata.prompt_tokens)
         for n in self.nodes:
+            if n.layer != "E" and not re.fullmatch(r"-?\d{1,6}", n.layer, re.ASCII):
+                raise ValueError(f"node {n.node_id} has an unknown layer")
             if n_tokens and n.ctx_idx >= n_tokens:
                 raise ValueError(f"node {n.node_id} has ctx_idx beyond the prompt tokens")
         return self

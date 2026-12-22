@@ -145,8 +145,10 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError }:
         </dd>
       </dl>
 
-      <StepInfluence key={`${trace.id}:${current.id}`} trace={trace} nodeId={current.id} lang={lang}
-        onSelect={onSelect} onTrace={onTrace} onError={onError} />
+      {(trace.has_raw || trace.internals?.step_influence[current.id]) && (
+        <StepInfluence key={`${trace.id}:${current.id}`} trace={trace} nodeId={current.id}
+          lang={lang} onSelect={onSelect} onTrace={onTrace} onError={onError} />
+      )}
 
       {trace.has_raw && raw.step === "hidden" && (
         <>

@@ -11,7 +11,7 @@ import json
 import zipfile
 from xml.etree import ElementTree as ET
 
-from mapme.export import GRAPHML_NS, _csv, _data
+from mapme.export import GRAPHML_NS, _csv, _data, xml_text
 from mapme.internals.graph import AttributionGraph, GraphNode
 from mapme.trace import INTERNALS_DISCLAIMER, InternalGraph
 
@@ -25,7 +25,7 @@ def node_label(graph: AttributionGraph, n: GraphNode) -> str:
         return n.clerp or f"logit {n.feature}"
     if n.feature_type == "mlp reconstruction error":
         return f"L{n.layer} fout"
-    return n.clerp or f"L{n.layer}/F{n.node_id.split('_')[1]}"
+    return n.clerp or f"L{n.layer}/F{n.index}"
 
 
 def meta_rows(item: InternalGraph) -> list[tuple[str, str]]:
@@ -115,7 +115,7 @@ def graph_to_graphml(item: InternalGraph) -> str:
         )
         _data(el, "e_weight", link.weight)
     ET.indent(root)
-    return ET.tostring(root, encoding="unicode", xml_declaration=True)
+    return xml_text(root)
 
 
 def top_features(item: InternalGraph, k: int = 10) -> list[dict[str, object]]:
