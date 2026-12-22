@@ -70,6 +70,7 @@ from mapme.trace import (
     Review,
     Trace,
 )
+from mapme.training import dataset_zip, judge_all
 
 MAX_TRACES = 100
 LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "::1"]
@@ -642,6 +643,13 @@ def create_app(
                 yield _sse("error", {"message": f"{e.__class__.__name__}: {e}"})
 
         return ClosingStream(events())
+
+    @app.get("/api/dataset")
+    def dataset(include_raw: bool = False) -> Response:
+        """T6: every trace in memory as test results, and as training data with include_raw (N3)."""
+        body = dataset_zip(judge_all(store.items()), include_raw=include_raw)
+        headers = {"Content-Disposition": 'attachment; filename="mapme-tests.zip"'}
+        return Response(body, media_type="application/zip", headers=headers)
 
     @app.get("/api/schema/analysis")
     def schema() -> dict[str, Any]:

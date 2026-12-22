@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from mapme import cli
 from mapme.server import create_app
 
 MODEL = os.environ.get("MAPME_LIVE_MODEL", "")
@@ -148,3 +149,16 @@ def test_real_model_reasons_on_from_a_corrected_step(model):
         ]
         if text:
             assert "14.40 × 0.06 = 0.864" in view["nodes"][same]["summary"]
+
+
+def test_command_test_with_a_real_model(model, tmp_path):
+    """T1-T3. How many answers are right is up to the model; a reader judges the printed result."""
+    questions = tmp_path / "q.jsonl"
+    questions.write_text('{"question": "What is 47 × 38 + 129?", "expected": 1915}')
+    out = tmp_path / "round"
+    args = ["test", str(questions), "--model", model, "--runs", "2", "--output", str(out)]
+    assert cli.main([*args, "--include-raw"]) == 0
+    results = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    for r in results:
+        print("\n ", r["label"], r["label_source"], r["outcome"], "|", r["answer"][-120:])
+    assert len(results) == 2

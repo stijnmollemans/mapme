@@ -1,25 +1,37 @@
-"""Command line: ``mapme serve`` (UI/API), ``convert``, ``analyse`` (batch) and ``schema``."""
+"""Command line: ``mapme serve`` (UI/API), ``convert``, ``analyse`` (batch), ``schema``,
+``test`` (questions to a local model) and ``dataset`` (test results and training data)."""
 
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import sys
 from pathlib import Path
 
 from mapme import __version__
+from mapme.adapters import OllamaAdapter, OpenAICompatAdapter
 from mapme.analysis import analysis_schema, to_analysis
 from mapme.export import FORMATS, _csv, export
 from mapme.load import read_trace
-from mapme.net import LOCAL_HOSTS
+from mapme.net import LOCAL_HOSTS, RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError
 from mapme.signals import describe, find_signals, is_complete, place
 from mapme.trace import Trace
+from mapme.training import (
+    Judged,
+    Question,
+    judge,
+    judge_all,
+    read_questions,
+    summary,
+    write_dataset,
+)
 
 TRACE_SUFFIXES = {".txt", ".json", ".ndjson", ".jsonl", ".sse", ".md"}
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, transport: Transport = http_transport) -> int:
     parser = argparse.ArgumentParser(prog="mapme", description="MapMe " + __version__)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -69,7 +81,30 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("schema", help="print the JSON Schema of the analysis export")
 
+    test = sub.add_parser(
+        "test", help="put a file with questions to a local model and judge the answers"
+    )
+    test.add_argument("questions", type=Path, help="JSON Lines: question, expected, split")
+    test.add_argument("--model", required=True)
+    test.add_argument("--runs", type=int, default=1, help="times each question is asked")
+    test.add_argument("--adapter", choices=["ollama", "openai"], default="ollama")
+    test.add_argument("--base-url", help="another address on this computer, for example of vLLM")
+    data = sub.add_parser(
+        "dataset", help="turn traces, with their reviews, into test results and training data"
+    )
+    data.add_argument("inputs", nargs="+", type=Path, help="files or folders")
+    data.add_argument("--questions", type=Path, help="JSON Lines: question, expected, split")
+    for command in (test, data):
+        command.add_argument("--output", type=Path, required=True, help="new folder")
+        command.add_argument(
+            "--include-raw",
+            action="store_true",
+            help="also write raw reasoning and the training files (see spec N3)",
+        )
+
     args = parser.parse_args(argv)
+    if args.cmd in ("test", "dataset"):
+        return _dataset(args, transport)
     if args.cmd == "schema":
         print(json.dumps(analysis_schema(), ensure_ascii=False, indent=2))
         return 0
@@ -109,20 +144,93 @@ def _cannot_write(path: Path, error: OSError) -> int:
     return 1
 
 
-def _analyse(args: argparse.Namespace) -> int:
-    """H5: signals for a batch of traces. One unreadable file does not stop the rest."""
+def _dataset(args: argparse.Namespace, transport: Transport) -> int:
+    """T1-T5: judge runs and write the results, and with --include-raw the training files."""
+    if args.output.exists() and (not args.output.is_dir() or any(args.output.iterdir())):
+        print(f"{args.output} is not empty; choose a new folder.", file=sys.stderr)
+        return 2
+    questions: list[Question] = []
+    if args.questions:
+        try:
+            questions = read_questions(args.questions.read_text(encoding="utf-8-sig"))
+        except (OSError, UnicodeDecodeError, ParseError) as e:
+            print(f"Cannot read {args.questions}: {e}", file=sys.stderr)
+            return 1
+    if args.cmd == "test":
+        return _test(args, questions, transport)
+    traces, failed = _read_all(args.inputs)
+    if not traces:
+        print("No traces found.", file=sys.stderr)
+        return 1
+    items = judge_all([(str(path), trace) for path, trace in traces], questions)
+    return _write_results(args, items) or (1 if failed else 0)
+
+
+def _test(args: argparse.Namespace, questions: list[Question], transport: Transport) -> int:
+    """T1: the traces are saved one by one, so that stopping halfway loses nothing."""
+    if args.runs < 1:
+        print("--runs must be at least 1.", file=sys.stderr)
+        return 2
+    options = {"model": args.model, "transport": transport}
+    if args.base_url:
+        options["base_url"] = args.base_url
+    try:
+        cls = OllamaAdapter if args.adapter == "ollama" else OpenAICompatAdapter
+        adapter = cls(**options)
+    except (RemoteNotAllowedError, ValueError) as e:
+        print(f"Cannot use this model: {e}", file=sys.stderr)
+        return 2
+    items: list[Judged] = []
+    failed = 0
+    traces = args.output / "traces"
+    try:
+        traces.mkdir(parents=True)
+        for number, question in enumerate(questions, start=1):
+            for run in range(1, args.runs + 1):
+                name = f"q{number:04}-run{run:02}.json"
+                try:
+                    trace = adapter.complete(question.question)
+                except (OSError, RuntimeError, ValueError, http.client.HTTPException) as e:
+                    failed += 1
+                    print(f"{name}: no result ({e.__class__.__name__}: {e})", file=sys.stderr)
+                    if not items and failed == 3:
+                        print("Three failures and no result yet, so stopping.", file=sys.stderr)
+                        return 1
+                    continue
+                export(trace, "json", traces / name, include_raw=args.include_raw)
+                items.append(judge(trace, question, f"traces/{name}"))
+                verdict = {True: "right", False: "wrong", None: "unknown"}
+                print(f"{name}: {verdict[items[-1].result.label]}", flush=True)
+    except OSError as e:
+        return _cannot_write(args.output, e)
+    return _write_results(args, items) or (1 if failed else 0)
+
+
+def _write_results(args: argparse.Namespace, items: list[Judged]) -> int:
+    try:
+        write_dataset(args.output, items, include_raw=args.include_raw)
+    except OSError as e:
+        return _cannot_write(args.output, e)
+    for g in summary(items)["groups"]:
+        print(
+            f"{g['model']} ({g['split']}): {g['runs']} runs, {g['right']} right, "
+            f"{g['wrong']} wrong, {g['unknown']} unknown"
+        )
+    if not args.include_raw:
+        print("No training files: they hold raw reasoning. Add --include-raw to write them.")
+    return 0
+
+
+def _read_all(inputs: list[Path]) -> tuple[list[tuple[Path, Trace]], int]:
+    """Every readable trace, and how many files could not be read (each reported on stderr)."""
     files: list[Path] = []
-    for path in args.inputs:
+    for path in inputs:
         if path.is_dir():
             files += sorted(p for p in path.iterdir() if p.suffix.lower() in TRACE_SUFFIXES)
         elif "*" in path.name:  # Windows shells leave wildcards to the program
             files += sorted(path.parent.glob(path.name))
         else:
             files.append(path)
-    if not files:
-        print("No trace files found.", file=sys.stderr)
-        return 1
-
     results, failed = [], 0
     for path in files:
         try:
@@ -130,6 +238,15 @@ def _analyse(args: argparse.Namespace) -> int:
         except ParseError as e:
             failed += 1
             print(f"Cannot read trace: {e}", file=sys.stderr)
+    return results, failed
+
+
+def _analyse(args: argparse.Namespace) -> int:
+    """H5: signals for a batch of traces. One unreadable file does not stop the rest."""
+    results, failed = _read_all(args.inputs)
+    if not results and not failed:
+        print("No trace files found.", file=sys.stderr)
+        return 1
     text = _FORMATS[args.format](results)
     if args.output:
         # The BOM makes Excel show accents correctly.

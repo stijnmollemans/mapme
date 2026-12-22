@@ -1,0 +1,2 @@
+{"question":"A client retries a failed request 5 times. It waits 200 ms before the first retry and doubles the wait each time. How many milliseconds does it wait in total?","expected":6200}
+{"question":"An API gets 250 requests per second. Each response is 12 KB. How many GB does it send per day? Use 1 GB = 1,000,000 KB.","expected":"259.2","split":"test"}
