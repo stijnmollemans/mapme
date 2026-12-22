@@ -62,6 +62,12 @@ TYPE_RGB = {
     "conclusion": (187, 247, 208),
 }
 
+VERDICT_NL = {"approved": "Goedgekeurd", "rejected": "Afgekeurd"}
+REVIEW_NOTE = (
+    "Oordeel van een persoon, ingevuld in MapMe. De naam is niet gecontroleerd en dit is geen "
+    "elektronische handtekening."
+)
+
 _MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|<>~])")
 
 
@@ -74,6 +80,32 @@ def _mermaid_label(text: str, limit: int = 60) -> str:
     text = " ".join(text.split())
     text = text if len(text) <= limit else text[: limit - 1] + "…"
     return re.sub(r'["<>`{}\[\]|#;]', " ", text)
+
+
+def _review_rows(trace: Trace) -> list[tuple[str, str]]:
+    """The review as (field, value) rows (spec-fase5 K2, K3); empty without one."""
+    r = trace.review
+    if r is None:
+        return []
+    rows = [
+        ("Oordeel", VERDICT_NL[r.verdict]),
+        ("Beoordelaar", r.reviewer),
+        ("Datum", r.date.astimezone().strftime("%d-%m-%Y %H:%M (UTC%z)")),
+    ]
+    if r.remark:
+        rows.append(("Opmerking", r.remark))
+    if r.outdated:
+        rows.append(("Let op", "stappen zijn gewijzigd na deze beoordeling"))
+    return rows
+
+
+def _review_markdown(trace: Trace) -> list[str]:
+    rows = _review_rows(trace)
+    if not rows:
+        return []
+    table = [f"| {md_escape(key)} | {md_escape(value)} |" for key, value in rows]
+    head = ["## Beoordeling", "", "| Veld | Waarde |", "|---|---|"]
+    return [*head, *table, "", f"_{md_escape(REVIEW_NOTE)}_", ""]
 
 
 def _labels(node) -> str:
@@ -99,6 +131,7 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
         f"| Stappen | {len(trace.nodes)} |",
         f"| Ruwe tekst opgenomen | {'ja' if include_raw else 'nee'} |",
         "",
+        *_review_markdown(trace),
         "## Vraag",
         "",
         md_escape(trace.prompt) or "_(geen)_",
@@ -328,6 +361,10 @@ def to_pdf(trace: Trace, *, include_raw: bool = False) -> bytes:
         pdf.set_font(pdf._family, size=9)
         pdf.cell(45, 5, pdf.text_(key))
         pdf.multi_cell(0, 5, pdf.text_(value))
+    if review := _review_rows(trace):
+        pdf.heading("Beoordeling")
+        pdf.para("\n".join(f"{key}: {value}" for key, value in review), 10)
+        pdf.para(REVIEW_NOTE, 8)
     pdf.heading("Vraag")
     pdf.para(trace.prompt)
     pdf.heading("Antwoord")

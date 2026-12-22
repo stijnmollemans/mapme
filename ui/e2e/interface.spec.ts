@@ -1,5 +1,17 @@
 import { expect, test } from "@playwright/test";
 
+test("the logo is a faint watermark behind the app", async ({ page }) => {
+  const logo = page.waitForResponse(/logo-watermark.*\.webp/);
+  await page.goto("/");
+  expect((await logo).ok()).toBe(true);
+  const style = await page.evaluate(() => {
+    const s = getComputedStyle(document.body, "::before");
+    return { opacity: Number(s.opacity), events: s.pointerEvents, layer: s.zIndex };
+  });
+  expect(style.opacity).toBeLessThanOrEqual(0.1);
+  expect(style).toMatchObject({ events: "none", layer: "-1" });
+});
+
 test("the example fits one screen: question, answer, signals, graph and step", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

@@ -95,6 +95,15 @@ window.fetch = async (input, init) => {
     return reply([...traces.values()].reverse().map(({ view: v }) => ({
       id: v.id, model: v.meta.model, prompt: v.prompt, steps: v.nodes.length, created: v.meta.created })));
 
+  const reviewed = /^\/api\/traces\/([^/]+)\/review$/.exec(path);
+  if (reviewed) {
+    const found = traces.get(reviewed[1]!);
+    if (!found) return refuse("trace not found", 404);
+    if (method === "DELETE") delete found.view.review;
+    else found.view.review = { ...body, date: new Date().toISOString(), outdated: false };
+    return reply(structuredClone(found.view));
+  }
+
   const trace = /^\/api\/traces\/([^/]+)(?:\/nodes\/([^/]+)(\/raw)?)?$/.exec(path);
   if (trace) {
     const [, id = "", nodeId = "", raw] = trace;
@@ -103,7 +112,10 @@ window.fetch = async (input, init) => {
     if (method === "DELETE") return reply({ deleted: traces.delete(id) && id });
     if (raw) return reply({ text: found.sample.raw[nodeId] });
     const node = found.view.nodes.find((n) => n.id === nodeId);
-    if (node && method === "PATCH") Object.assign(node, body);
+    if (node && method === "PATCH") {
+      Object.assign(node, body);
+      if (found.view.review) found.view.review.outdated = true;
+    }
     return reply(structuredClone(found.view));
   }
 

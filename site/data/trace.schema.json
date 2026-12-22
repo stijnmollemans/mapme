@@ -490,6 +490,49 @@
       "title": "QParams",
       "type": "object"
     },
+    "Review": {
+      "additionalProperties": false,
+      "description": "A person's judgement of the whole analysis (spec-fase5 K1). Not a signature.",
+      "properties": {
+        "verdict": {
+          "enum": [
+            "approved",
+            "rejected"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "reviewer": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Reviewer",
+          "type": "string"
+        },
+        "remark": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Remark",
+          "type": "string"
+        },
+        "date": {
+          "format": "date-time",
+          "title": "Date",
+          "type": "string"
+        },
+        "outdated": {
+          "default": false,
+          "description": "True if a step was changed after the review (K3)",
+          "title": "Outdated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "verdict",
+        "reviewer"
+      ],
+      "title": "Review",
+      "type": "object"
+    },
     "StepShare": {
       "additionalProperties": false,
       "properties": {
@@ -558,7 +601,8 @@
       "default": "mapme.trace/1",
       "enum": [
         "mapme.trace/1",
-        "mapme.trace/2"
+        "mapme.trace/2",
+        "mapme.trace/3"
       ],
       "title": "Schema",
       "type": "string"
@@ -596,6 +640,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/Internals"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "review": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Review"
         },
         {
           "type": "null"

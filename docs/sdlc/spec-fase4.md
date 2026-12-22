@@ -67,5 +67,5 @@ Stap 7 werd vervangen door een bewust foute "correctie": 6% btw op frisdrank, te
   voor DeepSeek-R1 een ander sjabloon terug, en stappen vóór de wijziging verloren hun aangepaste type en samenvatting.
 
 ## 6. Open voorstellen
-- Beoordeling door een persoon (goedgekeurd of afgekeurd, naam en datum) in het rapport vastleggen.
+- Beoordeling door een persoon (goedgekeurd of afgekeurd, naam en datum) in het rapport vastleggen: goedgekeurd door de PO en uitgewerkt in `spec-fase5.md`.
 - Varianten voor gpt-oss: het Harmony-formaat vraagt een eigen aanpak en een groter model om te testen.

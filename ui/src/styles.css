@@ -9,6 +9,10 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
+/* Stijn Mollemans' logo as a faint watermark, as on the website */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .1;
+               background: url("./assets/logo-watermark.webp") center 55% / min(82vw, 660px) no-repeat; }
+@media print { body::before { display: none; } }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
 h2 { font-size: 1.05rem; line-height: 1.3; }
 h3 { font-size: .95rem; }
@@ -132,6 +136,13 @@ summary { cursor: pointer; font-weight: 600; }
 .figures dt { font-size: .84rem; font-weight: 600; color: var(--muted); }
 .figures dd { display: inline-block; margin: 0 .9rem 0 0; font-variant-numeric: tabular-nums; }
 .figures :is(.origin-answer, .origin-miscalculated, .origin-tainted) dt { color: var(--warn); }
+.review { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem;
+  display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
+.review form { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin-top: .6rem; }
+.review-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.review-remark { white-space: pre-wrap; overflow-wrap: anywhere; }
+.badge.verdict-approved { background: #dcf5e4; color: #14532d; border-color: #15803d; }
+.badge.verdict-rejected { background: #fdecec; color: #8f1d1d; border-color: #d65a5a; }
 .what-if { margin-top: .9rem; }
 .what-if form { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin: .6rem 0; }
 .details .what-if ul { list-style: none; padding: 0; margin: .4rem 0; display: flex; flex-direction: column; gap: .35rem; font-size: .92rem; }
@@ -155,9 +166,9 @@ summary { cursor: pointer; font-weight: 600; }
 .graph-wrap { display: flex; flex-direction: column; gap: .6rem; min-height: 0; flex: 1; }
 .graph-stage { position: relative; flex: 1; min-height: 20rem; }
 .graph { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); height: 640px;
-         background: #fff radial-gradient(#dfe4ef 1px, transparent 1px) 0 0 / 22px 22px; }
+         background: radial-gradient(#d3daea 1px, transparent 1px) 0 0 / 22px 22px; }
 .graph-stage .graph { position: absolute; inset: 0; height: auto; overflow: hidden; }
-.graph.layered { background: linear-gradient(to top, #eef3fd, #fff 60%); }
+.graph.layered { background: linear-gradient(to top, #e4ebfa, transparent 60%); }
 .zoom { position: absolute; right: .75rem; bottom: .75rem; display: flex; gap: .3rem; z-index: 5; }
 .zoom button { padding: .45rem; box-shadow: var(--shadow); }
 

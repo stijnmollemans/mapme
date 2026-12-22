@@ -33,7 +33,14 @@ def to_json(trace: Trace, *, include_raw: bool = False) -> str:
 
 
 def meta_rows(trace: Trace, *, include_raw: bool) -> list[tuple[str, str]]:
-    m = trace.meta
+    m, r = trace.meta, trace.review
+    review = [
+        ("review_verdict", r.verdict),
+        ("reviewer", r.reviewer),
+        ("review_date", r.date.isoformat()),
+        ("review_remark", r.remark),
+        ("review_outdated", str(r.outdated).lower()),
+    ] if r else []  # fmt: skip
     return [
         ("schema", trace.schema_),
         ("model", m.model),
@@ -43,6 +50,7 @@ def meta_rows(trace: Trace, *, include_raw: bool) -> list[tuple[str, str]]:
         ("remote", str(m.remote).lower()),
         ("raw_reasoning_included", str(include_raw).lower()),
         ("disclaimer", m.disclaimer),
+        *review,
     ]
 
 

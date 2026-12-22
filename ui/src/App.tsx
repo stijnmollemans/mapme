@@ -13,6 +13,7 @@ import { Icon, Logo } from "./components/Icon";
 import { Legend } from "./components/Legend";
 import { SessionList } from "./components/SessionList";
 import { ModelSummaries } from "./components/ModelSummaries";
+import { ReviewPanel } from "./components/ReviewPanel";
 import { RunsPanel } from "./components/RunsPanel";
 import { SignalsPanel } from "./components/SignalsPanel";
 import { ImportForm, RunForm, SampleButton } from "./components/Sources";
@@ -167,6 +168,8 @@ export default function App({ initialLang = "nl" as Lang }) {
               {trace && <p className="meta">
                 <span>{modelName(trace.meta.model, lang)} · {trace.nodes.length} {t("steps")}</span>
                 {trace.meta.remote && <span className="badge">{t("remoteBadge")}</span>}
+                {trace.review && <span className={`badge verdict-${trace.review.verdict}`}>
+                  {t(trace.review.verdict)}{trace.review.outdated && ` · ${t("reviewOutdatedShort")}`}</span>}
                 {branch && <span className="badge">{t("variantFrom")} {branch.step}</span>}
                 {origin && <button type="button" className="link" onClick={() => onTrace(origin)}>
                   {t("variantOrigin")}</button>}
@@ -207,6 +210,8 @@ export default function App({ initialLang = "nl" as Lang }) {
                 <RunsPanel trace={trace} history={history} lang={lang} onTrace={onTrace} />
                 <SignalsPanel trace={trace} lang={lang} onSelect={onSelect} />
                 <FiguresPanel trace={trace} lang={lang} onSelect={onSelect} />
+                <ReviewPanel key={`review-${trace.id}`} trace={trace} lang={lang}
+                  onTrace={onTrace} onError={setError} />
                 {trace.has_raw && <ModelSummaries key={trace.id} trace={trace} lang={lang}
                   onTrace={onTrace} onError={setError} />}
               </div>

@@ -5,6 +5,8 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ## [Niet uitgebracht]
 
 ### Toegevoegd
+- **Beoordeling**: een persoon keurt een analyse goed of af, met naam, datum en opmerking in de app en in elke export.
+  Wijzigt een stap daarna, dan staat dat erbij. Zo'n JSON-export (`mapme.trace/3`) is niet leesbaar in oudere versies.
 - **Herkomst van de cijfers**: MapMe toont voor elk cijfer in het antwoord of het uit de vraag komt, berekend en
   nagerekend is, op een foute tussenuitkomst steunt of nergens vandaan komt. Ook in de rapporten en als `figures.csv`.
 - **Wat als**: vervang een stap door eigen tekst, of laat een lokaal model vanaf die stap 1 tot 5 keer opnieuw
@@ -24,6 +26,7 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ### Gewijzigd
 - **Nieuwe interface**: vraag, antwoord, signalen, diagram en gekozen stap staan samen op één scherm. De invoer klapt
   dicht zodra een analyse open is, en de exports staan in één menu.
+- Het logo staat als vaag watermerk achter de applicatie, de demo en het opstartscherm van de desktopapp.
 - Startscherm met een ingebouwd voorbeeld; technische instellingen staan onder "Meer opties".
 - Legenda die op staptype filtert, zoomknoppen, en vorige en volgende stap.
 - Een gekozen stap in een lange trace komt leesbaar dichtbij.
