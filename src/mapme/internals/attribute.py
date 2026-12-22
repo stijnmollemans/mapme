@@ -158,7 +158,6 @@ def compute(
             raise CancelledError("geannuleerd")
         progress(stage)
 
-    import torch
     from circuit_tracer import attribute
     from circuit_tracer.graph import prune_graph
     from circuit_tracer.utils.create_graph_files import (
@@ -178,6 +177,8 @@ def compute(
         targets: Any = [opts.target] if opts.target else None
         effect = None
         if opts.target_char is not None:
+            import torch
+
             prompt, token = split_at(tokenizer, opts.prompt, opts.target_char)
             targets = torch.tensor([token])
             if opts.without:
