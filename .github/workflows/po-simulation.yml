@@ -7,8 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: "Model id for SC1 and SC4"
+        description: "Model id for SC1"
         default: qwen3-1.7b
+      sc4_model:
+        description: "Model id for SC4"
+        default: qwen3-0.6b
   pull_request:
     paths:
       - "tests/test_po_simulation.py"
@@ -31,10 +34,8 @@ jobs:
       - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install "circuit-tracer~=0.5.5"
       - run: nproc && free -h && df -h .
-      # Log memory every 5 s (the runner is shut down when it runs out of memory)
-      - run: |
-          (while true; do free -m | awk 'NR==2{print "MEM used=" $3 "MB avail=" $7 "MB"}'; sleep 5; done) &
-          uv run --no-sync pytest -q -s tests/test_po_simulation.py
+      # The test logs memory and stops itself before the runner runs out of memory.
+      - run: uv run --no-sync pytest -q -s tests/test_po_simulation.py
       - if: always()
         run: du -sh ~/.cache/huggingface/hub/* || true
   sc4:
@@ -46,6 +47,8 @@ jobs:
         case: [hoofdstad, btw_brood, eieren, correctie, eiffel_en]
     env:
       MAPME_PO_SIM: sc4
+      # 1.7B does not finish on a 4-core, 16 GB runner; 0.6B is the default local model.
+      MAPME_PO_MODEL: ${{ inputs.sc4_model || 'qwen3-0.6b' }}
       MAPME_PO_CASE: ${{ matrix.case }}
     steps: *heavy
   labels:

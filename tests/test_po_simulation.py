@@ -7,6 +7,8 @@ SIMULATED in the report. Each test prints one ``MAPME-SIM <json>`` line for the 
 
 import json
 import os
+import sys
+import threading
 import time
 
 import pytest
@@ -19,6 +21,49 @@ from mapme.trace import PROMPT_STEP
 
 SIM = os.environ.get("MAPME_PO_SIM", "")
 MODEL = os.environ.get("MAPME_PO_MODEL", "qwen3-1.7b")
+MIN_AVAILABLE_MB = 800  # stop before the runner itself starves (its logs would be lost)
+TIME_BUDGET_S = int(os.environ.get("MAPME_PO_BUDGET", "2700"))
+
+
+def _meminfo() -> dict[str, int]:
+    with open("/proc/meminfo") as f:
+        return {k: int(v.split()[0]) // 1024 for k, v in (line.split(":", 1) for line in f)}
+
+
+def _rss_mb() -> int:
+    with open("/proc/self/status") as f:
+        for line in f:
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) // 1024
+    return 0
+
+
+def _watchdog() -> None:
+    start, peak = time.monotonic(), 0
+    while True:
+        info, rss = _meminfo(), _rss_mb()
+        peak = max(peak, rss)
+        elapsed = round(time.monotonic() - start)
+        print(
+            f"MEM t={elapsed}s rss={rss}MB peak={peak}MB avail={info['MemAvailable']}MB",
+            file=sys.stderr,
+            flush=True,
+        )
+        reason = None
+        if info["MemAvailable"] < MIN_AVAILABLE_MB:
+            reason = "out_of_memory"
+        elif elapsed > TIME_BUDGET_S:
+            reason = "time_budget"
+        if reason:
+            emit(
+                "abort", reason=reason, seconds=elapsed, peak_rss_mb=peak, total_mb=info["MemTotal"]
+            )
+            os._exit(3)
+        time.sleep(10)
+
+
+if SIM in {"sc1", "sc4"} and sys.platform == "linux":
+    threading.Thread(target=_watchdog, daemon=True).start()
 
 
 def probability(item) -> float | None:
