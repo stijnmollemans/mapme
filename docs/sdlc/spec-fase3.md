@@ -52,7 +52,8 @@ Workflow **Live models** op een GitHub-runner zonder GPU, 4 vragen per model:
 
 - MapMe rekende 74 berekeningen na. Alle antwoorden waren juist en er was geen vals rekenalarm.
 - Het signaal "later herzien" gaf eerst 17 keer vals alarm, bij opgaven met meerdere deeluitkomsten. De regel vergelijkt
-  nu alleen conclusies over hetzelfde onderwerp. Drie van deze traces staan als vaste test in `tests/fixtures/live/`.
+  nu alleen conclusies over hetzelfde onderwerp, en negeert een uitkomst die na de correctie nog gebruikt wordt (gevonden
+  in een tweede run). Vier van deze traces staan als vaste test in `tests/fixtures/live/`.
 - Een fout die in een echte trace wordt ingeplant, wordt gevonden (test).
 - Beperking: met 8 traces is dit een eerste indicatie, geen meting van hoe vaak MapMe een fout mist.
 
