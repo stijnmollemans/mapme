@@ -1,6 +1,6 @@
 # MapMe
 
-> MapMe is a program for people who have to check AI answers. It turns the reasoning text of an open-weight model into a clickable diagram, redoes the calculations and points to steps worth a second look. It runs on the user's own computer. Version 0.1.0, in testing. Licence GPL-3.0. By Stijn Mollemans.
+> MapMe is a program for developers who work with open-weight AI models. It turns the reasoning text of an open-weight model into a clickable diagram, redoes the calculations and points to steps worth a second look. It runs on the user's own computer. Version 0.1.0, in testing. Licence GPL-3.0. By Stijn Mollemans.
 
 ## What it can do
 
@@ -12,6 +12,7 @@
 - Trace every figure in the answer to its origin: the question, a checked calculation (with its step), a wrong calculation, a calculation that rests on a wrong intermediate result, a mention without a calculation, or nowhere. Figures from the question that are never used are listed. Also in PDF, Markdown and CSV (figures.csv).
 - What if: replace a step with other text, or redo it 1 to 5 times, and let a local model in Ollama reason on from there. Works with Qwen3 and DeepSeek-R1, not with gpt-oss, and not in the online demo.
 - Compare two traces, or ask one question up to five times and compare the answers.
+- Check a folder of traces from a script or CI: `uv run mapme analyse FOLDER --format json --fail-on-signals` (exit code 3 when there is a signal).
 - Export to JSON, CSV, GraphML, Markdown and PDF.
 - Read and compute attribution graphs with circuit-tracer.
 
