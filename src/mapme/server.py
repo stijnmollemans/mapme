@@ -48,7 +48,12 @@ from mapme.net import RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError
 from mapme.report import to_markdown, to_pdf
 from mapme.signals import estimate_tokens, find_signals, is_complete
-from mapme.summarise import shorten
+from mapme.summarise import (
+    HeuristicSummariser,
+    ModelUnavailableError,
+    OllamaSummariser,
+    shorten,
+)
 from mapme.trace import (
     DISCLAIMER,
     INTERNALS_DISCLAIMER,
@@ -180,6 +185,10 @@ class RunRequest(BaseModel):
     reasoning_effort: Literal["low", "medium", "high"] | None = None
     allow_remote: bool = False
     api_key: str | None = Field(default=None, repr=False)
+
+
+class SummariesRequest(BaseModel):
+    model: str | None = Field(None, max_length=200, description="None: the default summaries")
 
 
 class NodePatch(BaseModel):
@@ -505,6 +514,39 @@ def create_app(
         if patch.annotations is not None:
             node.annotations = patch.annotations
         return view(trace_id, trace)
+
+    @app.post("/api/traces/{trace_id}/summaries")
+    def summarise_steps(trace_id: str, req: SummariesRequest) -> StreamingResponse:
+        """H10: rewrite the summaries with a local model, or restore the default ones.
+
+        Only the local Ollama: the raw text of every step goes to the model (N1, N3). The trace
+        changes when all steps are done, so stopping halfway leaves it as it was.
+        """
+        trace = store.get(trace_id)
+        if not trace.thinking:
+            raise HTTPException(
+                422, "zonder ruwe tekst zijn er geen nieuwe samenvattingen mogelijk"
+            )
+        summarise = HeuristicSummariser()
+        if req.model:
+            summarise = OllamaSummariser(req.model, timeout=120.0, transport=transport)
+            try:
+                summarise.check()
+            except RemoteNotAllowedError as e:
+                raise HTTPException(403, str(e)) from None
+            except ModelUnavailableError as e:
+                raise HTTPException(502, str(e)) from None
+
+        def events() -> Generator[str]:
+            found = {}
+            for i, node in enumerate(trace.nodes):
+                yield _sse("progress", {"done": i, "total": len(trace.nodes)})
+                found[node.id] = summarise(trace.raw_text(node.id))
+            for node in trace.nodes:
+                node.summary, node.summary_source = found[node.id]
+            yield _sse("trace", view(trace_id, trace))
+
+        return ClosingStream(events())
 
     @app.get("/api/traces/{trace_id}/export")
     def export(

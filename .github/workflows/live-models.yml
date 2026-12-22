@@ -10,6 +10,7 @@ on:
       - "src/mapme/arithmetic.py"
       - "src/mapme/signals.py"
       - "src/mapme/adapters.py"
+      - "src/mapme/summarise.py"
       - "tests/test_live_models.py"
       - ".github/workflows/live-models.yml"
 permissions:
