@@ -119,6 +119,7 @@ schermlezers zijn niet getest, en een blinde gebruiker heeft MapMe nog niet gepr
 **Gevonden en hersteld** (eerst de falende test):
 - Links in de desktopapp openden nergens. Een script van `tauri-plugin-shell` ving de klik op.
 - Op Linux zonder ingestelde gebruikersmappen werd geen export bewaard.
+- De bouwtools van de AppImage zouden mee op de releasepagina gekomen zijn.
 - Op macOS en Linux zei de app niet waar een export stond.
 - NVDA las bij elke stap het hele detailpaneel voor, door elkaar. Nu leest ze alleen de gekozen stap.
 - Bij het diagram stond voor een schermlezer geen verwijzing naar de lijst met dezelfde stappen.
