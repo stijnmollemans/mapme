@@ -81,7 +81,12 @@ async function linuxDriver() {
       // WebKit reports a failed load as an error page, not as an error.
       if (!(await run("return document.title")).includes("Example")) throw new Error("not loaded");
     },
-    close: () => call("DELETE", s),
+    close: async () => {
+      await call("DELETE", s);
+      // The driver stops what it started. For an AppImage that is a wrapper, not the app itself.
+      await sleep(1000);
+      if (spawnSync("pkill", ["-x", "mapme-desktop"]).status === 0) console.log("     app closed");
+    },
   };
 }
 
