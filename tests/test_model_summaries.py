@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from mapme.server import create_app
-from mapme.summarise import prompt_for
+from mapme.summarise import OllamaSummariser, prompt_for
 
 TEXT = "<think>Wait, first 17 + 25.\n\nSo it is 42.</think>42"
 
@@ -101,3 +101,22 @@ def test_needs_the_raw_text():
 def test_the_instruction_is_in_the_language_of_the_step(step, start):
     prompt = prompt_for(step)
     assert prompt.startswith(start) and prompt.endswith(step)
+
+
+def reply(**fields):
+    def transport(method, url, body, headers, timeout):
+        yield json.dumps(fields).encode()
+
+    return OllamaSummariser("m", transport=transport)
+
+
+def test_a_summary_with_invented_figures_is_not_used():
+    """DeepSeek-R1 1.5B made "2 cups at 3.50 euro" out of 3 bottles at 2.50."""
+    step = "First, 3 bottles at 2.50 euro each, so 1.200 in all."
+    assert reply(response="Next, 2 cups at 3.50 euro.")(step)[1] == "heuristic"
+    assert reply(response="3 flessen van 2,50 euro, samen 1200.")(step)[1] == "model"
+
+
+def test_a_summary_that_was_cut_off_is_not_used():
+    assert reply(response="I'll", done_reason="length")("I'll add them.")[1] == "heuristic"
+    assert reply(response="Adds them.", done_reason="stop")("I'll add them.")[1] == "model"

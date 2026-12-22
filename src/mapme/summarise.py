@@ -13,6 +13,7 @@ import json
 import re
 from typing import Literal, Protocol
 
+from mapme.arithmetic import NUMBER, readings
 from mapme.net import RemoteNotAllowedError, Transport, check_url, http_transport
 
 __all__ = [
@@ -153,7 +154,7 @@ class OllamaSummariser:
                 "prompt": prompt_for(text),
                 "stream": False,
                 "think": False,
-                "options": {"temperature": 0, "num_predict": 300},  # no endless replies,
+                "options": {"temperature": 0, "num_predict": 800},  # no endless replies,
             }
         ).encode()
         try:
@@ -164,4 +165,15 @@ class OllamaSummariser:
             summary = shorten(answer.strip().strip('"'))
         except Exception:  # noqa: BLE001 - any failure falls back to the offline heuristic
             return self._fallback(text)
-        return (summary, "model") if summary else self._fallback(text)
+        if not summary or reply.get("done_reason") == "length" or _invents_numbers(summary, text):
+            return self._fallback(text)
+        return summary, "model"
+
+
+def _invents_numbers(summary: str, step: str) -> bool:
+    """True for a figure that is not in the step: small models make up amounts."""
+    known = {r.value for n in re.findall(NUMBER, step) for r in readings(n)}
+    return any(
+        known.isdisjoint(r.value for r in readings(n))
+        for n in re.findall(NUMBER, summary.removesuffix("…"))
+    )
