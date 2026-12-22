@@ -39,10 +39,10 @@ from mapme.internals.importer import (
     target_of,
     unexplained_share,
 )
+from mapme.load import load_trace
 from mapme.net import RemoteNotAllowedError, Transport, http_transport
-from mapme.parsers import ParseError, parse_any
+from mapme.parsers import ParseError
 from mapme.report import to_markdown, to_pdf
-from mapme.segment import build_trace
 from mapme.trace import (
     DISCLAIMER,
     INTERNALS_DISCLAIMER,
@@ -180,17 +180,6 @@ def _adapter(req: RunRequest, transport: Transport):
     return OpenAICompatAdapter(api_key=req.api_key, reasoning_effort=req.reasoning_effort, **common)
 
 
-def _mapme_export(text: str) -> Trace | None:
-    """A MapMe JSON export is reloaded as is, annotations and corrections included (F8)."""
-    stripped = text.strip()
-    if not stripped.startswith("{") or '"mapme.trace/' not in stripped[:2000]:
-        return None
-    try:
-        return Trace.from_json(stripped)  # validated against the trace schema (N8)
-    except ValueError as e:
-        raise HTTPException(422, f"invalid MapMe export: {e}") from None
-
-
 def _sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
@@ -238,14 +227,10 @@ def create_app(
 
     @app.post("/api/import")
     def import_trace(req: ImportRequest) -> dict[str, Any]:
-        exported = _mapme_export(req.text)
-        if exported is not None:
-            return view(store.add(exported), exported)
         try:
-            raw = parse_any(req.text)
+            trace = load_trace(req.text, prompt=req.prompt)
         except ParseError as e:
             raise HTTPException(422, str(e)) from None
-        trace = build_trace(raw, prompt=req.prompt, adapter="import")
         return view(store.add(trace), trace)
 
     @app.post("/api/internals/import")

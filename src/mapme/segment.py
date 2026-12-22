@@ -89,8 +89,9 @@ _MARKERS: dict[NodeType, tuple[str, ...]] = {
         r"thus",
         r"in conclusion",
         r"final answer",
-        r"so ",
-        r"dus",
+        # "So far …", "So let me …", "Dus eerst …" announce work, they do not conclude.
+        r"so (?!(?:far|that|long|let|we need|i need|we have to|i have to|first|now|if|how|what)\b)",
+        r"dus(?! (?:eerst|laat|als|ik moet|we moeten|nu)\b)",
         r"conclusie",
         r"kortom",
         r"samengevat",
