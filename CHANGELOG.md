@@ -22,6 +22,8 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Samenvattingen slaan nietszeggende openingszinnen over ("Let's see.").
 - Lange traces passen nu volledig in de graaf; de buitenste stappen vielen buiten beeld.
 - Halve formules na een LaTeX-commando of een woord als "maal" gaven een vals rekenalarm.
+- Cloudmodellen van Ollama (`…:cloud`) vragen nu toestemming en krijgen het label "extern"; ze draaien niet lokaal.
+- Berekeningen in vetgedrukte tekst werden niet nagerekend.
 - De stapinvloed staat nu ook in Markdown- en PDF-rapporten.
 - Ruwe redenering kon in het antwoord belanden bij afgebroken, dubbele of geneste `<think>`-tags, een afgebroken
   stream, SSE met commentaarregels en Harmony binnen JSON (spec N3).

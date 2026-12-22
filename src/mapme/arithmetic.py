@@ -21,7 +21,7 @@ _AMOUNT = rf"(?:[€$£][ ]?)?{NUMBER}(?:[ ]?\\?%)?+(?:[ ]?(?:euro?\b|€))?+"
 _OP = r"(?:\\times|\\cdot|\\div|[x×*·+\-−/÷])"
 _CALCULATION = re.compile(
     rf"(?<![\d.,])(?!0x)(?P<left>{_AMOUNT}(?:{_WS}{_OP}{_WS}{_AMOUNT}){{1,12}}+)"
-    rf"{_WS}(?P<eq>=|≈){_WS}\**(?:[€$£][ ]?)?(?P<right>-?{NUMBER}(?:[ ]?\\?%)?+)"
+    rf"(?:\*\*)?+{_WS}(?P<eq>=|≈){_WS}\**(?:[€$£][ ]?)?(?P<right>-?{NUMBER}(?:[ ]?\\?%)?+)"
     # What follows must not continue the formula, glue a unit to it, ask or cut it off.
     rf"(?!{_WS}{_OP}{_WS}[\d(a-z\\]|{_WS}[\d(^²³?…]|[a-z]|[.,]…"
     rf"|{_WS}(?:mod|million|miljoen|miljard|billion|thousand|duizend"
@@ -93,6 +93,8 @@ def _is_fragment(before: str) -> bool:
     """True when the match seems to start halfway a formula ("x + 3 × 4 = 20")."""
     if before[-1:].isalnum():
         return True  # glued to a word or variable
+    if re.search(r"(?:^|\s)\*\*$", before[-3:]):
+        return _is_fragment(before[:-2])  # bold starts here; "2 ** 3" has a space after it
     if re.search(r"\d(?::|[ \t]+:[ \t]*)$", before[-40:]):
         return True  # a time (17:30) or a division written as 100 : 4
     if before.endswith("-"):
