@@ -11,6 +11,7 @@ import { FilterBar } from "./components/FilterBar";
 import { FiguresPanel } from "./components/FiguresPanel";
 import { Icon, Logo } from "./components/Icon";
 import { Legend } from "./components/Legend";
+import { SavedNotice } from "./components/SavedNotice";
 import { SessionList } from "./components/SessionList";
 import { ModelSummaries } from "./components/ModelSummaries";
 import { ReviewPanel } from "./components/ReviewPanel";
@@ -133,6 +134,8 @@ export default function App({ initialLang = "nl" as Lang }) {
             onClick={() => setError(null)}><Icon name="close" /></button>
         </div>
       )}
+
+      <SavedNotice lang={lang} />
 
       {/* Hidden instead of removed, so that a run in progress goes on and keeps its stop button. */}
       <section className="start" id="sources" ref={sources} hidden={!showSources}>

@@ -232,6 +232,7 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
           <button type="button" onClick={() => setCollapsed(new Set())}>{t("expandAll")}</button>
         </div>
       )}
+      <p className="visually-hidden">{t("graphInList")}</p>
       <div className="graph-stage">
         <div ref={container} className="graph" role="img" aria-label={label} />
         <div className="zoom">

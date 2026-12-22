@@ -10,7 +10,7 @@
 | §9.1 F1–F8 en F10 met DeepSeek-R1, Qwen3, gpt-oss via Ollama en één OpenAI-compatibel model | 🟡 Deels | Alle formaten getest met opgenomen golden traces (§2) en 5 scenario's (§7). Een live run met echte modellen staat open (§4.1). |
 | §9.2 Succescriteria 1–4 aangetoond | 🟡 Deels | SC1, SC3 en SC4 zijn automatisch aangetoond. SC2 is een gebruikerstest (§4.2). |
 | §9.3 JSON-export → import geeft een identieke graaf | ✅ | `test_json_export_reimports_as_identical_graph`. Tijdens deze test gevonden en hersteld (§5). |
-| §9.4 Web- en desktopapp starten zonder internet (Windows + één ander OS) | 🟡 Deels | Linux: verpakte server start zonder netwerk (§2.3). Windows: test door de PO (§4.3). |
+| §9.4 Web- en desktopapp starten zonder internet (Windows + één ander OS) | ✅ | De geïnstalleerde app op Windows en Linux, automatisch getest zonder internet (§9). |
 
 ## 2. Geautomatiseerde tests
 
@@ -68,7 +68,7 @@ Op je eigen pc met [Ollama](https://ollama.com):
 Vijf vragen waarbij het model een fout maakt en zichzelf (niet) herstelt. Een testpersoon zoekt in de graaf, **zonder ruwe tekst**, de stap waar het ontspoort. Geslaagd als dat lukt bij minstens 4 van de 5. Noteer per vraag: gevonden ja/nee, tijd, opmerkingen.
 
 ### 4.3 Desktop op Windows zonder internet (§9.4)
-Download de Windows-installer uit de Actions-run (§2). Zet wifi uit, installeer en start MapMe en importeer een trace. Let op: de installer is niet gesigneerd (PO-beslissing 2026-12-20), dus Windows toont een SmartScreen-waarschuwing.
+Sinds 2026-12-22 automatisch getest (§9), dus niet meer nodig voor §9.4. Zelf proberen kan zo: download de Windows-installer uit de Actions-run (§2). Zet wifi uit, installeer en start MapMe en importeer een trace. Let op: de installer is niet gesigneerd (PO-beslissing 2026-12-20), dus Windows toont een SmartScreen-waarschuwing.
 
 ## 5. Gevonden en hersteld tijdens deze test
 - **Een MapMe-JSON-export kon niet terug worden ingelezen** in de app (alleen via code). Werkwijze volgens CLAUDE.md: eerst de falende test gecommit, daarna de fix. `/api/import` herkent nu `mapme.trace/1` en laadt de trace met annotaties en correcties.
@@ -99,3 +99,27 @@ van §4.1. De grotere modellen, waaronder gpt-oss:20b, blijven een test op de pc
 
 Correctie op §3: F6 stond op ✅, maar de plaats in de trace en het tokenaantal ontbraken in het detailpaneel. Beide zijn
 toegevoegd (`spec-fase3.md`, H7); het tokenaantal is een schatting.
+
+## 9. Desktopapp en schermlezer (2026-12-22)
+De workflow **Desktop** installeert na elke bouw de installers zoals een gebruiker dat doet en bedient de app met
+`desktop/smoke/smoke.mjs`: starten, het voorbeeld openen, alle zes de exports bewaren en nakijken, een trace plakken, en
+controleren dat de Python-kern mee stopt. Een link openen in de browser is alleen op Linux getest.
+
+| Systeem | Installer | Internet voor de app | Bediend |
+|---|---|---|---|
+| Windows x64 en ARM64 | `setup.exe` en `.msi` | geblokkeerd met de firewall | De geïnstalleerde app start; de rest met een bouw van dezelfde code met een testhaak |
+| Linux x64 | `.deb` en `.AppImage` | netwerknaamruimte zonder internet | De geïnstalleerde app zelf |
+| macOS (Apple silicon) | `.dmg`, alleen het zegel nagekeken | aanwezig | Een bouw van dezelfde code met een testhaak |
+
+De waarschuwingen van Windows en macOS bij de eerste start, en de weergave op een echte pc, zijn niet getest.
+
+De workflow **Screen reader** bedient de interface in Chrome met NVDA op Windows en controleert wat die zegt. Andere
+schermlezers zijn niet getest, en een blinde gebruiker heeft MapMe nog niet geprobeerd.
+
+**Gevonden en hersteld** (eerst de falende test):
+- Links in de desktopapp openden nergens. Een script van `tauri-plugin-shell` ving de klik op.
+- Op Linux zonder ingestelde gebruikersmappen werd geen export bewaard.
+- De bouwtools van de AppImage zouden mee op de releasepagina gekomen zijn.
+- Op macOS en Linux zei de app niet waar een export stond.
+- NVDA las bij elke stap het hele detailpaneel voor, door elkaar. Nu leest ze alleen de gekozen stap.
+- Bij het diagram stond voor een schermlezer geen verwijzing naar de lijst met dezelfde stappen.

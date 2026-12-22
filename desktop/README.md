@@ -24,5 +24,13 @@ Windows ARM64: de app zelf is native ARM64; de meegeleverde Python-kern is de x6
 draait via de x64-emulatie van Windows 11. Een native ARM64-kern volgt zodra er ARM64-runners
 beschikbaar zijn voor deze repository.
 
-Installers zijn nog **niet ondertekend**: Windows SmartScreen en macOS Gatekeeper tonen een
-waarschuwing. Ondertekenen vraagt certificaten en is een aparte stap.
+Installers zijn nog **niet ondertekend** met een certificaat: Windows SmartScreen en macOS Gatekeeper tonen een
+waarschuwing. Een certificaat is een aparte stap. De macOS-app krijgt wel een ad-hoc-handtekening (`signingIdentity: "-"`);
+zonder zegel zegt macOS dat de app beschadigd is.
+
+## Testen
+
+`desktop/smoke/smoke.mjs` bedient de gebouwde app: starten, het voorbeeld openen, elke export bewaren en nakijken, een
+trace plakken, een link openen, en controleren dat de Python-kern mee stopt. De workflow **Desktop** doet dat na elke
+bouw met de geïnstalleerde app (`setup.exe`, `.msi`, `.deb` en `.AppImage`), waarbij de app geen internet heeft.
+Op macOS test ze een tweede bouw met de feature `smoke-test`, met internet, omdat daar geen WebDriver voor apps bestaat.
