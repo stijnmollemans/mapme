@@ -8,6 +8,7 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - **Signalen**: MapMe rekent berekeningen na en wijst stappen aan die een tweede blik verdienen: rekenfouten,
   een antwoord dat afwijkt van de laatste conclusie, herziene conclusies, herhaling en een afgebroken redenering.
 - Rekenfouten in het antwoord zelf krijgen een signaal, ook zonder redenering.
+- Samenvattingen op verzoek laten herschrijven door een lokaal model in Ollama.
 - `mapme analyse`: veel traces tegelijk controleren, met uitvoer als tekst, CSV of JSON.
 - Zoeken en filteren op stappen; plaats en geschat tokenaantal per stap.
 - Eerdere traces heropenen na herladen, of wissen.

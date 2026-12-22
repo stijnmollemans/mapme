@@ -100,3 +100,5 @@ select:focus-visible, textarea:focus-visible { outline: 3px solid #1d4ed8; outli
 .session li { margin-bottom: .3rem; }
 .details dd ul { margin: 0; padding-left: 1rem; }
 @media (max-width: 480px) { .details dl { grid-template-columns: minmax(0, 1fr); } }
+.model-summaries { margin: .75rem 0; }
+.model-summaries form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
