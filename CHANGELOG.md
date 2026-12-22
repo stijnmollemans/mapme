@@ -4,6 +4,14 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Gewijzigd
+- Interne invloed telt alleen nog wat bij het antwoord uitkomt. Eerder telden alle verbindingen van een stap, waardoor
+  een verworpen gok zwaarder kon wegen dan de correctie. Oude analyses blijven leesbaar en vermelden de oude weging.
+- Het model krijgt de tekst in zijn eigen gespreksvorm, en MapMe verklaart het begin van het antwoordwoord.
+
+### Toegevoegd
+- Per stap staat erbij of ze het antwoord helpt, tegenwerkt of weinig effect heeft, met de kans met en zonder die stap.
+
 ## [0.1.0] - 2026-12-22
 
 Eerste versie. MapMe zet de redeneertekst van een open-weight AI-model om in een doorklikbaar diagram, rekent
