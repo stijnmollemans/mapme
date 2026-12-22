@@ -7,6 +7,8 @@
     <style>
       body { font-family: system-ui, sans-serif; display: grid; place-items: center; height: 100vh;
              margin: 0; background: #f9fafb; color: #111827; }
+      body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .1;
+                     background: url("logo-watermark.webp") center / min(82vw, 660px) no-repeat; }
     </style>
   </head>
   <body>
