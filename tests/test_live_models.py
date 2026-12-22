@@ -1,0 +1,69 @@
+"""Real open-weight models through Ollama and the MapMe server (workflow "Live models").
+
+Skipped unless ``MAPME_LIVE_MODEL`` names a model. The questions are synthetic, so the full trace
+may be printed: that lets a reviewer check each signal by hand (spec-fase3 §5.3).
+"""
+
+import base64
+import gzip
+import json
+import os
+import time
+import urllib.request
+
+import pytest
+from fastapi.testclient import TestClient
+
+from mapme.server import create_app
+
+MODEL = os.environ.get("MAPME_LIVE_MODEL", "")
+OLLAMA = "http://localhost:11434"
+QUESTIONS = {
+    "receipt": "Een klant koopt 3 broden van 2,50 euro (6% btw) en 12 blikjes frisdrank van 1,20 "
+    "euro (21% btw). De prijzen zijn exclusief btw. Wat is het totaal inclusief btw?",
+    "discount": "A shop sells a coat for 180 euro with a 15% discount, then adds 21% VAT. "
+    "What does the customer pay?",
+    "multiply": "What is 47 × 38 + 129?",
+    "logic": "Anna is ouder dan Bram. Bram is ouder dan Chris. Wie is de jongste?",
+}
+
+pytestmark = pytest.mark.skipif(not MODEL, reason="set MAPME_LIVE_MODEL to run")
+
+
+def ollama(path: str, body: dict) -> None:
+    data = json.dumps({**body, "stream": False}).encode()
+    req = urllib.request.Request(OLLAMA + path, data, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=1200) as resp:
+        assert resp.status == 200
+
+
+@pytest.fixture(scope="module")
+def model() -> str:
+    """The model with a fixed seed and a cap, because small models can reason endlessly."""
+    ollama("/api/pull", {"model": MODEL})
+    parameters = {"num_predict": 2500, "num_ctx": 4096, "seed": 1, "temperature": 0.6}
+    ollama("/api/create", {"model": "mapme-live", "from": MODEL, "parameters": parameters})
+    return "mapme-live"
+
+
+@pytest.mark.parametrize("name", QUESTIONS)
+def test_real_reasoning_becomes_a_graph(model, name):
+    client = TestClient(create_app(), base_url="http://localhost")
+    body = {"adapter": "ollama", "model": model, "prompt": QUESTIONS[name]}
+    t0 = time.perf_counter()
+    events = client.post("/api/run", json=body).text.strip().split("\n\n")
+    seconds = time.perf_counter() - t0
+    kind, data = events[-1].split("\n", 1)
+    assert kind == "event: trace", data
+    view = json.loads(data.removeprefix("data: "))
+    t0 = time.perf_counter()
+    raw = client.get(f"/api/traces/{view['id']}/export?format=json&include_raw=true").content
+    client.get(f"/api/traces/{view['id']}/export?format=pdf").raise_for_status()
+    print(f"\n{MODEL} {name}: {len(view['nodes'])} steps, model {seconds:.0f} s, "
+          f"exports {time.perf_counter() - t0:.2f} s")  # fmt: skip
+    print("  answer:", " ".join(view["answer"].split())[:300])
+    for s in view["signals"]:
+        print("  signal:", {k: v for k, v in s.items() if v is not None})
+    print(f"MAPME-TRACE {name} {base64.b64encode(gzip.compress(raw, 9)).decode()}")
+    assert len(view["nodes"]) >= 2
+    assert view["thinking"] == ""

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { importTrace, runModel, type RunParams } from "../api";
 import { type Lang, translator } from "../i18n";
 import type { TraceView } from "../types";
@@ -55,6 +55,7 @@ export function RunForm({ lang, onTrace, onError }: Props) {
   const [apiKey, setApiKey] = useState("");
   const [received, setReceived] = useState<number | null>(null);
   const [answer, setAnswer] = useState("");
+  const abort = useRef<AbortController | null>(null);
 
   const isRemote = (() => {
     try {
@@ -66,6 +67,8 @@ export function RunForm({ lang, onTrace, onError }: Props) {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const controller = new AbortController();
+    abort.current = controller;
     setReceived(0);
     setAnswer("");
     const params: RunParams = {
@@ -82,9 +85,9 @@ export function RunForm({ lang, onTrace, onError }: Props) {
         else if (ev.event === "answer") setAnswer((a) => a + ev.data.text);
         else if (ev.event === "trace") onTrace(ev.data);
         else if (ev.event === "error") onError(ev.data.message);
-      });
+      }, controller.signal);
     } catch (err) {
-      onError((err as Error).message);
+      if (!controller.signal.aborted) onError((err as Error).message);
     } finally {
       setReceived(null);
     }
@@ -145,6 +148,9 @@ export function RunForm({ lang, onTrace, onError }: Props) {
       <button type="submit" disabled={received !== null || (isRemote && !allowRemote)}>
         {t("runButton")}
       </button>
+      {received !== null && (
+        <button type="button" onClick={() => abort.current?.abort()}>{t("stopButton")}</button>
+      )}
       {received !== null && (
         <p role="status">{t("streaming")} {received} {t("chars")}</p>
       )}

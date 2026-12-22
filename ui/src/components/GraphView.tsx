@@ -5,6 +5,7 @@ import {
 } from "../graph";
 import { type Lang, translator } from "../i18n";
 import { influentialSteps } from "../internals";
+import { signalsOf } from "../signals";
 import type { TraceView } from "../types";
 
 interface Props {
@@ -13,13 +14,15 @@ interface Props {
   selected: string | null;
   onSelect: (id: string) => void;
   label: string;
+  /** Steps that match the filter; the others fade. Null when nothing is filtered. */
+  matches?: Set<string> | null;
 }
 
 /** Long traces can have hundreds of phases: show a few buttons, the rest on request. */
 const MAX_PHASE_BUTTONS = 12;
 
 /** Spider diagram: the question in the centre, the reasoning steps around it. */
-export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
+export function GraphView({ trace, lang, selected, onSelect, label, matches = null }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const cy = useRef<Core | null>(null);
   const t = translator(lang);
@@ -51,7 +54,7 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
       toSpiderElements(trace, lang, tr("prompt")),
       phases,
       collapsed,
-      (p) => `${tr("phase")} ${p.index} · ${phaseName(p, lang, tr("phaseStart"))}\n${p.nodeIds.length} ${tr("steps")}`,
+      (p) => `${tr("phase")} ${p.index} · ${phaseName(p, lang, tr("phaseStart"))}\n${p.nodeIds.length} ${tr("steps")}${p.nodeIds.some((id) => signalsOf(trace, id).length) ? " ⚠" : ""}`,
     );
     const instance = cytoscape({
       container: container.current,
@@ -151,6 +154,12 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
     const instance = cy.current;
     if (!instance) return;
     instance.elements().unselect().removeClass("faded influential");
+    if (matches) {
+      const hits = instance.nodes().filter((n) => matches.has(n.id()) || n.id() === CENTER_ID);
+      instance.elements().not(hits).addClass("faded");
+      if (selected) instance.getElementById(selected).select();
+      return;
+    }
     if (!selected) return;
     const node = instance.getElementById(selected);
     if (node.empty()) return; // inside a collapsed phase
@@ -162,7 +171,7 @@ export function GraphView({ trace, lang, selected, onSelect, label }: Props) {
     // Highlight the selected step, its neighbours, the centre and influential steps; fade the rest.
     const keep = node.closedNeighborhood().union(instance.getElementById(CENTER_ID)).union(influential);
     instance.elements().not(keep).addClass("faded");
-  }, [selected, trace, collapsed]);
+  }, [selected, trace, collapsed, matches]);
 
   return (
     <div className="graph-wrap">

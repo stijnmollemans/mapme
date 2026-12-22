@@ -17,6 +17,15 @@ Wijzigingen per versie staan in [CHANGELOG.md](CHANGELOG.md).
   http://127.0.0.1:8765.
 - Voor live runs heb je [Ollama](https://ollama.com) nodig met een redeneermodel, bv. `ollama pull qwen3:8b`.
 
+## Traces in bulk controleren
+
+```bash
+uv run mapme analyse map-met-traces/ --format csv --output signalen.csv
+```
+Dit controleert elke trace in de map op rekenfouten, herhaling en een antwoord dat niet bij de redenering past.
+Alles gebeurt lokaal, zonder model. Met `--fail-on-signals` is de afsluitcode 3 als er signalen zijn, handig in scripts.
+Geen signaal betekent niet dat alles klopt.
+
 ## Werkwijze
 
 Dit project volgt het [AI-Native SDLC Playbook van Anthropic](https://claude.com/resources/articles/the-ai-native-sdlc-playbook).

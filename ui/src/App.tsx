@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { type ExportFormat, exportUrl } from "./api";
 import { remember } from "./compare";
 import { CompareView } from "./components/CompareView";
@@ -7,8 +7,12 @@ import { GraphView } from "./components/GraphView";
 import { ListView } from "./components/ListView";
 import { AttributionRun } from "./components/AttributionRun";
 import { GraphImport, InternalsView } from "./components/InternalsView";
+import { FilterBar } from "./components/FilterBar";
+import { SessionList } from "./components/SessionList";
+import { SignalsPanel } from "./components/SignalsPanel";
 import { ImportForm, RunForm } from "./components/Sources";
 import { type Lang, translator } from "./i18n";
+import { matchingSteps, NO_FILTER, type StepFilter } from "./signals";
 import type { InternalGraphView, TraceView } from "./types";
 
 const EXPORTS: [ExportFormat, string][] = [
@@ -24,6 +28,8 @@ export default function App({ initialLang = "nl" as Lang }) {
   const [error, setError] = useState<string | null>(null);
   const [exportRaw, setExportRaw] = useState(false);
   const [history, setHistory] = useState<TraceView[]>([]);
+  const [filter, setFilter] = useState<StepFilter>(NO_FILTER);
+  const matches = useMemo(() => (trace ? matchingSteps(trace, filter) : null), [trace, filter]);
   const t = translator(lang);
 
   const currentId = useRef<string | null>(null);
@@ -33,12 +39,23 @@ export default function App({ initialLang = "nl" as Lang }) {
       currentId.current = tv.id;
       setSelected(tv.nodes[0]?.id ?? null);
       setExportRaw(false);
+      setFilter(NO_FILTER);
     }
     setTrace(tv);
     setHistory((h) => remember(h, tv));
     setError(null);
   }, []);
   const onSelect = useCallback((id: string) => setSelected(id), []);
+  const onDeleted = useCallback((id: string) => {
+    setHistory((h) => h.filter((x) => x.id !== id));
+    if (currentId.current === id) {
+      currentId.current = null;
+      setTrace(null);
+      setSelected(null);
+      setInternal(null); // it may belong to the erased trace
+      setView("graph");
+    }
+  }, []);
   const onGraph = useCallback((g: InternalGraphView) => {
     setInternal(g);
     setView("internals");
@@ -74,6 +91,8 @@ export default function App({ initialLang = "nl" as Lang }) {
           </div>
         )}
       </section>
+
+      <SessionList lang={lang} onTrace={onTrace} onDeleted={onDeleted} onError={setError} />
 
       {error && <p className="error" role="alert">{t("error")}: {error}</p>}
 
@@ -134,13 +153,16 @@ export default function App({ initialLang = "nl" as Lang }) {
             <CompareView key={trace.id} history={history} currentId={trace.id} lang={lang} />
           ) : (
             <>
+            <SignalsPanel trace={trace} lang={lang} onSelect={onSelect} />
+            <FilterBar filter={filter} onChange={setFilter} matches={matches?.size ?? null}
+              total={trace.nodes.length} lang={lang} />
             <div className="workspace">
               {view === "graph" ? (
                 <GraphView trace={trace} lang={lang} selected={selected} onSelect={onSelect}
-                  label={t("graph")} />
+                  label={t("graph")} matches={matches} />
               ) : (
                 <ListView trace={trace} lang={lang} selected={selected} onSelect={onSelect}
-                  label={t("list")} />
+                  label={t("list")} matches={matches} />
               )}
               <DetailPanel trace={trace} lang={lang} nodeId={selected} onSelect={onSelect}
                 onTrace={onTrace} onError={setError} />

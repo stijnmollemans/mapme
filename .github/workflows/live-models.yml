@@ -1,0 +1,35 @@
+name: Live models
+# Real open-weight reasoning models through Ollama and the MapMe server (spec §9.1, spec-fase3 §5).
+# Heavy: downloads models, so it only runs when the reasoning core changes, weekly, or on request.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"
+  pull_request:
+    paths:
+      - "src/mapme/arithmetic.py"
+      - "src/mapme/signals.py"
+      - "src/mapme/adapters.py"
+      - "tests/test_live_models.py"
+      - ".github/workflows/live-models.yml"
+permissions:
+  contents: read
+jobs:
+  ollama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ["qwen3:1.7b", "deepseek-r1:1.5b"]
+    services:
+      ollama:
+        image: ollama/ollama
+        ports: ["11434:11434"]
+    env:
+      MAPME_LIVE_MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - run: uv run pytest -q -s --durations=0 tests/test_live_models.py
