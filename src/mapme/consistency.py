@@ -47,7 +47,7 @@ def outcome(answer: str) -> str | None:
     return figures[0] if len(figures) == 1 else plain
 
 
-def _same(a: str, b: str) -> bool:
+def same_outcome(a: str, b: str) -> bool:
     if re.fullmatch(rf"-?{NUMBER}", a) and re.fullmatch(rf"-?{NUMBER}", b):
         return a.startswith("-") == b.startswith("-") and same_number(a, b)
     return a.casefold() == b.casefold()
@@ -62,7 +62,7 @@ def compare_answers(traces: Sequence[tuple[str, Trace]]) -> tuple[list[Group], l
         if found is None:
             unclear.append(trace_id)
             continue
-        group = next((g for g in groups if _same(g.outcome, found)), None)
+        group = next((g for g in groups if same_outcome(g.outcome, found)), None)
         if group:
             group.trace_ids.append(trace_id)
         else:

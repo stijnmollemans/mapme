@@ -58,8 +58,16 @@ uv run mapme convert uitvoer.txt analyse.json --format analysis          # één
 uv run mapme analyse map-met-traces/ --format jsonl --output alles.jsonl  # één analyse per regel
 uv run mapme schema                                                       # het JSON Schema
 ```
-In de app staat hetzelfde bestand onder Exporteren, als **JSON voor code en AI**. Velden, een voorbeeld in Python en
+In de app staat dat bestand onder Exporteren, als **JSON voor code en AI**. Velden, een voorbeeld in Python en
 aandachtspunten staan in [docs/export.md](docs/export.md).
+
+## Een model testen en bijtrainen
+
+```bash
+uv run mapme test vragen.jsonl --model qwen3:1.7b --runs 5 --output ronde1 --include-raw
+```
+Dit stelt uw vragen aan een lokaal model, beoordeelt elke run en schrijft testresultaten en trainingsbestanden voor SFT, KTO en
+DPO. Hoe u daarmee een model in rondes verbetert, en waar u op moet letten, staat in [docs/training.md](docs/training.md).
 
 ## Werkwijze
 

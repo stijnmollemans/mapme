@@ -111,3 +111,14 @@ it("dismisses an error message", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Melding sluiten" }));
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+it("offers the session as test results, and training data only after a choice", async () => {
+  const item = { id: "abc", model: "m", prompt: "17+25?", steps: 3, created: "2026-12-22T05:00:00Z" };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify([item])));
+  render(<App initialLang="en" />);
+  await userEvent.click(screen.getByRole("button", { name: "Earlier traces" }));
+  expect(await screen.findByRole("link", { name: "Download test results" })).toHaveAttribute("href", "/api/dataset");
+  await userEvent.click(screen.getByRole("checkbox", { name: /training files/ }));
+  expect(screen.getByRole("alert")).toHaveTextContent("raw reasoning");
+  expect(screen.getByRole("link", { name: /training data/ })).toHaveAttribute("href", "/api/dataset?include_raw=true");
+});

@@ -134,6 +134,8 @@ export function findExport(href: string): { title: string; text: string } | null
   const url = new URL(href, location.href);
   const format = url.searchParams.get("format") ?? "";
   const raw = url.searchParams.get("include_raw") === "true";
+  if (url.pathname === "/api/dataset")
+    return { title: "ZIP", text: "Testresultaten en trainingsdata downloaden kan alleen in de lokale app." };
   const [, kind, id] = /^\/api\/(traces|internals\/graphs)\/([^/]+)\/export$/.exec(url.pathname) ?? [];
   if (!kind || !id) return null;
   if (format === "pdf")

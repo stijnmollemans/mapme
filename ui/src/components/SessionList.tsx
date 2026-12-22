@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { deleteTrace, getTrace, listTraces, type TraceSummary } from "../api";
+import { datasetUrl, deleteTrace, getTrace, listTraces, type TraceSummary } from "../api";
 import { type Lang, modelName, translator } from "../i18n";
 import type { TraceView } from "../types";
 import { useDismiss } from "../useDismiss";
@@ -15,6 +15,7 @@ export function SessionList({ lang, onTrace, onDeleted, onError }: {
   const t = translator(lang);
   const [items, setItems] = useState<TraceSummary[] | null>(null);
 
+  const [raw, setRaw] = useState(false);
   const root = useRef<HTMLElement>(null);
   useDismiss(root, items !== null, useCallback(() => setItems(null), []));
 
@@ -59,6 +60,17 @@ export function SessionList({ lang, onTrace, onDeleted, onError }: {
                 </li>
               ))}
             </ul>
+          )}
+          {items.length > 0 && (
+            <div className="dataset">
+              <a href={datasetUrl(raw)} download>{t(raw ? "datasetRaw" : "dataset")}</a>
+              <p className="note">{t("datasetNote")}</p>
+              <label className="inline">
+                <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} />
+                {t("datasetRawOption")}
+              </label>
+              {raw && <p className="warning" role="alert">{t("datasetRawWarning")}</p>}
+            </div>
           )}
         </div>
       )}

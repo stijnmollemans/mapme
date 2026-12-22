@@ -13,6 +13,21 @@ on:
 permissions:
   contents: read
 jobs:
+  training:
+    # The training files must be readable by a real trainer (spec-training.md, criterion 1).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - run: uv sync --locked
+      - run: >-
+          uv run mapme dataset tests/fixtures/live_dev tests/fixtures/live_errors
+          --questions tests/fixtures/live_dev/questions.jsonl --output /tmp/round --include-raw
+      - run: |
+          uv venv -q --python 3.12 /tmp/trl
+          uv pip install -q --python /tmp/trl --torch-backend cpu trl==1.20.0 torch
+          /tmp/trl/bin/python scripts/train_check.py /tmp/round
   ollama:
     runs-on: ubuntu-latest
     timeout-minutes: 45

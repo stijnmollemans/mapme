@@ -78,6 +78,9 @@ export function exportUrl(
   return `/api/traces/${encodeURIComponent(traceId)}/export?format=${format}${raw}`;
 }
 
+/** T6: all traces of this session as test results, with raw text also as training data. */
+export const datasetUrl = (includeRaw: boolean) => `/api/dataset${includeRaw ? "?include_raw=true" : ""}`;
+
 const nodeUrl = (traceId: string, nodeId: string) =>
   `/api/traces/${encodeURIComponent(traceId)}/nodes/${encodeURIComponent(nodeId)}`;
 

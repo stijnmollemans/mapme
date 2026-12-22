@@ -5,6 +5,9 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ## [Niet uitgebracht]
 
 ### Toegevoegd
+- **Testresultaten en trainingsdata**: `mapme test` stelt een bestand met vragen aan een lokaal model en beoordeelt elke run.
+  `mapme dataset` doet dat met bestaande traces, en in de app staat het onder Eerdere traces. Met ruwe tekst ook bestanden
+  voor SFT, KTO en DPO. Zie `docs/training.md`.
 - **JSON voor code en AI** (`mapme.analysis/1`): stappen, signalen, herkomst van cijfers en beoordeling in één bestand dat
   zichzelf uitlegt, met een JSON Schema. In het exportmenu, met `mapme convert --format analysis`, en voor veel traces
   tegelijk met `mapme analyse --format jsonl`. Zie `docs/export.md`.
