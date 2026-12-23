@@ -21,6 +21,7 @@ Nooit standaard tonen of exporteren. Alleen achter een expliciete opt-in (`inclu
 
 ## Conventies
 - Documentatie en gebruikersteksten in het Nederlands; code, identifiers en commits in het Engels.
+- `README.md` is Engels (voor GitHub en PyPI), `README.nl.md` Nederlands. Wijzig ze samen.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`).
 - Eén onderwerp per PR; elke PR verwijst naar de intent of spec die ze uitvoert.
 - Geen secrets of `.env`-bestanden lezen of committen.
