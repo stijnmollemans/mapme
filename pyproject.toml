@@ -5,6 +5,14 @@ description = "Visualise and export the reasoning of open-weight AI models"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.12"
+authors = [{ name = "Stijn Mollemans" }]
+keywords = ["llm", "reasoning", "debugger", "ollama", "chain-of-thought", "evaluation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "fastapi>=0.168.3",
     "fpdf2>=2.8",
@@ -18,6 +26,11 @@ internals = [
     "circuit-tracer~=0.5.5",
     "torch>=2.4",
 ]
+
+[project.urls]
+Homepage = "https://stijnmollemans.github.io/mapme/"
+Repository = "https://github.com/stijnmollemans/mapme"
+Changelog = "https://github.com/stijnmollemans/mapme/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -34,6 +47,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mapme"]
+# The built interface is in .gitignore; without this line it would be missing from the package.
+artifacts = ["src/mapme/ui/**"]
 
 [tool.ruff]
 line-length = 100
