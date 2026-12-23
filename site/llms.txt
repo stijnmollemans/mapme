@@ -20,6 +20,7 @@
 - Write training files with `--include-raw`: sft.jsonl, kto.jsonl and dpo.jsonl, in the formats of TRL. Runs with an unknown verdict and questions with split "test" are left out. DPO needs a right and a wrong run on the same question.
 - Export to JSON, CSV, GraphML, Markdown and PDF.
 - Read and compute attribution graphs with circuit-tracer.
+- For a chosen step, show the share of influence of each earlier step, and whether leaving that step out makes the first token of the answer word more or less likely (helps, little effect, works against). This describes the model without that text, not whether a step is true. In the source code, not in the installers of v0.1.0. Also in PDF, Markdown and CSV (step_effects.csv); such a trace has format mapme.trace/4.
 
 ## What it cannot do
 
