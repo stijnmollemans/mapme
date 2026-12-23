@@ -4,15 +4,15 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Installeren
+- Het Python-pakket bevat nu ook de webinterface, zodat `mapme serve` werkt zonder de broncode. Een workflow kan het pakket
+  op PyPI zetten.
+
 ### Toegevoegd
 - De app is er ook in het **Frans**, met een Frans voorbeeld. MapMe start in de eerste taal van de browser die het kent.
 - MapMe herkent redeneerstappen in het Frans ("Attendez", "Vérifions", "Donc"), en Franse getallen in woorden, maanden
   en verwijzingen. Een samenvatting door een model komt bij een Franse stap ook in het Frans.
 - De online demo is er in het Nederlands, Engels en Frans. Rapporten (PDF, Markdown) blijven in het Nederlands.
-
-### Installeren
-- Het Python-pakket bevat nu ook de webinterface, zodat `mapme serve` werkt zonder de broncode. Een workflow kan het pakket
-  op PyPI zetten.
 
 ## [0.1.0] - 2026-12-22
 
