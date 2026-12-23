@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { datasetUrl, deleteTrace, getTrace, listTraces, type TraceSummary } from "../api";
-import { type Lang, modelName, translator } from "../i18n";
+import { type Lang, LOCALES, modelName, translator } from "../i18n";
 import type { TraceView } from "../types";
 import { useDismiss } from "../useDismiss";
 import { Icon } from "./Icon";
@@ -53,7 +53,7 @@ export function SessionList({ lang, onTrace, onDeleted, onError }: {
                     {x.prompt || t("noPrompt")}
                   </button>{" "}
                   <span className="note">
-                    {modelName(x.model, lang)} · {x.steps} {t("steps")} · {new Date(x.created).toLocaleString(lang)}
+                    {modelName(x.model, lang)} · {x.steps} {t("steps")} · {new Date(x.created).toLocaleString(LOCALES[lang])}
                   </span>{" "}
                   <button type="button" className="quiet" onClick={() => erase(x.id)}
                     aria-label={`${t("erase")}: ${x.prompt || x.id}`}>{t("erase")}</button>

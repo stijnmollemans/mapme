@@ -44,15 +44,19 @@ class Figures:
     unused: list[str]  # figures of the question that never come back
 
 
-_PERCENT = r"(?:[ ]?\\?%|[ ]?(?:procent|percent)\b)"
+_PERCENT = r"(?:[ ]?\\?%|[ ]?(?:procent|percent|pour cent|pourcent)\b)"
 _LOOSE = re.compile(rf"(?P<num>{NUMBER})(?P<pct>{_PERCENT})?+", re.I)
 _STRICT = re.compile(rf"(?<![\w.,^])(?P<num>{NUMBER})(?P<pct>{_PERCENT})?+(?![\w^])", re.I)
-_MONTH = r"(?:jan|feb|mar|maa|mrt|apr|may|mei|jun|jul|aug|sep|oct|okt|nov|dec)[a-z]{0,6}\b\.?"
+_MONTH = (
+    r"(?:jan|feb|fév|mar|maa|mrt|apr|avr|may|mei|mai|jun|juin|jul|juil|aug|août|sep|oct|okt|nov"
+    r"|dec|déc)[a-z]{0,6}\b\.?"
+)
 # Numbers that are a name, a place or a date, not a quantity.
 _REFERENCE = re.compile(
     r"^[ \t]*+(?:#++[ \t]*+)?(?:\*\*)?\d{1,3}[.)](?=\s|\*)"  # list numbering
-    r"|\b(?:stap|step|art|artikel|article|artikelen|articles|lid|paragraph|paragraaf|vak|rooster"
-    r"|box|grid|hoofdstuk|chapter|nr|no|bijlage|annex|punt|point|factuur|invoice)\b\.?[ ]?"
+    r"|\b(?:stap|step|étape|art|artikel|article|artikelen|articles|lid|paragraph|paragraaf"
+    r"|paragraphe|vak|rooster|box|grid|hoofdstuk|chapter|chapitre|nr|no|bijlage|annex|annexe"
+    r"|punt|point|factuur|invoice|facture)\b\.?[ ]?"
     r"\d++(?:[./]\d++)*+"
     r"|§[ ]?\d++"
     r"|\b\d{1,4}([/.-])\d{1,2}\1\d{1,4}\b"
@@ -68,8 +72,9 @@ _FRACTION = re.compile(r"\\[dt]?frac\{([^{}]*+)\}\{([^{}]*+)\}")
 _WORDS = {
     word: str(i)
     for i, words in enumerate(
-        "een één one|twee two|drie three|vier four|vijf five|zes six|zeven seven|acht eight|"
-        "negen nine|tien ten|elf eleven|twaalf twelve".split("|"),
+        "een één one un une|twee two deux|drie three trois|vier four quatre|vijf five cinq|zes six|"
+        "zeven seven sept|acht eight huit|negen nine neuf|tien ten dix|elf eleven onze|"
+        "twaalf twelve douze".split("|"),
         start=1,
     )
     for word in words.split()

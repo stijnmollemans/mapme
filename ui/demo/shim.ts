@@ -1,9 +1,14 @@
 /** Answers the /api calls of the UI from results that the Python core computed beforehand. */
 import type { InternalGraphView, InternalsModels, TraceView } from "../src/types";
+import { type Lang, preferredLanguage } from "../src/i18n";
 import data from "./data.json";
 
 interface Sample {
   label: string;
+  label_en: string;
+  label_fr: string;
+  /** A translation of the first example, only shown in its own language. */
+  lang?: Lang;
   prompt: string;
   text: string;
   outcome: string | null;
@@ -14,10 +19,17 @@ interface Sample {
 interface GraphSample {
   name: string;
   label: string;
+  label_en: string;
+  label_fr: string;
   text: string;
   view: InternalGraphView;
   exports: Record<string, string>;
 }
+/** The site links to demo.html?lang=fr; without it, the browser decides. */
+const asked = new URLSearchParams(location.search).get("lang");
+export const LANG: Lang = preferredLanguage(asked ? [asked] : navigator.languages);
+const say = (nl: string, en: string, fr: string) => ({ nl, en, fr })[LANG];
+
 export const DATA = data as unknown as {
   built: string; samples: Sample[]; graphs: GraphSample[]; models: InternalsModels;
 };
@@ -70,7 +82,10 @@ window.fetch = async (input, init) => {
   if (path === "/api/import") {
     const sample = DATA.samples.find((s) => s.text.trim() === body.text.trim());
     return sample ? reply(open(sample, { prompt: body.prompt || sample.prompt }))
-      : refuse("Demo: alleen de voorbeelden bovenaan werken hier. Installeer MapMe voor eigen teksten.");
+      : refuse(say(
+        "Demo: alleen de voorbeelden bovenaan werken hier. Installeer MapMe voor eigen teksten.",
+        "Demo: only the examples at the top work here. Install MapMe for your own texts.",
+        "Démo : seuls les exemples du haut fonctionnent ici. Installez MapMe pour vos propres textes."));
   }
   if (path === "/api/run") {
     // Two real runs of one question, so that several runs can disagree as they did for real.
@@ -122,11 +137,19 @@ window.fetch = async (input, init) => {
   if (path === "/api/internals/models") return reply(DATA.models);
   if (path === "/api/internals/import") {
     if (/\.(pt|pth|pkl|pickle|bin|ckpt|npy|npz)$/i.test(body.filename ?? ""))
-      return refuse("Dit bestandstype wordt geweigerd: het kan code uitvoeren bij het laden.");
+      return refuse(say(
+        "Dit bestandstype wordt geweigerd: het kan code uitvoeren bij het laden.",
+        "This file type is refused: it can run code while loading.",
+        "Ce type de fichier est refusé : il peut exécuter du code lors du chargement."));
     const graph = DATA.graphs.find((g) => g.text.trim() === body.text.trim());
-    return graph ? reply(graph.view) : refuse("Demo: alleen de voorbeeldgrafen bovenaan werken hier.");
+    return graph ? reply(graph.view) : refuse(say(
+      "Demo: alleen de voorbeeldgrafen bovenaan werken hier.",
+      "Demo: only the example graphs at the top work here.",
+      "Démo : seuls les graphes d'exemple du haut fonctionnent ici."));
   }
-  return refuse("Dit kan alleen in de lokale app, niet in de demo.", 404);
+  return refuse(say("Dit kan alleen in de lokale app, niet in de demo.",
+    "This only works in the local app, not in the demo.",
+    "Cela ne fonctionne que dans l'application locale, pas dans la démo."), 404);
 };
 
 /** Downloads are blocked in the demo page, so an export opens in a dialog. */
@@ -135,11 +158,17 @@ export function findExport(href: string): { title: string; text: string } | null
   const format = url.searchParams.get("format") ?? "";
   const raw = url.searchParams.get("include_raw") === "true";
   if (url.pathname === "/api/dataset")
-    return { title: "ZIP", text: "Testresultaten en trainingsdata downloaden kan alleen in de lokale app." };
+    return { title: "ZIP", text: say(
+      "Testresultaten en trainingsdata downloaden kan alleen in de lokale app.",
+      "Test results and training data can only be downloaded in the local app.",
+      "Les résultats de test et les données d'entraînement ne se téléchargent que dans l'application locale.") };
   const [, kind, id] = /^\/api\/(traces|internals\/graphs)\/([^/]+)\/export$/.exec(url.pathname) ?? [];
   if (!kind || !id) return null;
   if (format === "pdf")
-    return { title: "PDF", text: "Een PDF downloaden kan alleen in de lokale app. De inhoud is gelijk aan het Markdown-rapport." };
+    return { title: "PDF", text: say(
+      "Een PDF downloaden kan alleen in de lokale app. De inhoud is gelijk aan het Markdown-rapport.",
+      "A PDF can only be downloaded in the local app. It holds the same as the Markdown report.",
+      "Un PDF ne se télécharge que dans l'application locale. Son contenu est celui du rapport Markdown.") };
   const key = decodeURIComponent(id);
   const text = kind === "traces" ? traces.get(key)?.sample.exports[`${format}:${raw ? 1 : 0}`]
     : DATA.graphs.find((g) => g.view.id === key)?.exports[format];

@@ -36,4 +36,21 @@ So the total is 180 + 240 = 420 euros.
 </think>
 The calls cost 430 euros.`,
   },
+  fr: {
+    prompt: "Combien coûtent 40 000 appels d'API avec chacun 1 500 tokens en entrée et 400 tokens en sortie, à 3 et 15 euros par million de tokens ?",
+    text: `<think>
+L'utilisateur demande ce que coûtent 40 000 appels d'API.
+
+D'abord l'entrée : 40 000 × 1 500 = 60 000 000 tokens, donc 60 × 3 = 180 euros.
+
+Ensuite la sortie : 40 000 × 400 = 16 000 000 tokens, donc 16 × 15 = 250 euros.
+
+Donc le total est 180 + 250 = 430 euros.
+
+Attendez, je dois vérifier la sortie. 16 × 15 = 240 euros.
+
+Donc le total est 180 + 240 = 420 euros.
+</think>
+Les appels coûtent 430 euros.`,
+  },
 };

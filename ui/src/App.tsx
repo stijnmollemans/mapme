@@ -18,7 +18,7 @@ import { ReviewPanel } from "./components/ReviewPanel";
 import { RunsPanel } from "./components/RunsPanel";
 import { SignalsPanel } from "./components/SignalsPanel";
 import { ImportForm, RunForm, SampleButton } from "./components/Sources";
-import { inLanguage, type Lang, modelName, translator } from "./i18n";
+import { inLanguage, type Lang, LANGUAGES, modelName, translator } from "./i18n";
 import { matchingSteps, NO_FILTER, type StepFilter } from "./signals";
 import type { InternalGraphView, TraceView } from "./types";
 
@@ -121,8 +121,9 @@ export default function App({ initialLang = "nl" as Lang }) {
           )}
           <SessionList lang={lang} onTrace={onReopen} onDeleted={onDeleted} onError={setError} />
           <select aria-label={t("language")} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-            <option value="nl">Nederlands</option>
-            <option value="en">English</option>
+            {Object.entries(LANGUAGES).map(([code, name]) => (
+              <option key={code} value={code} lang={code}>{name}</option>
+            ))}
           </select>
         </div>
       </header>
