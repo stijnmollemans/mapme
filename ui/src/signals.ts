@@ -23,12 +23,25 @@ const EN: Record<Signal["kind"], Describe> = {
   unsourced: (s) => `The figure ${s.expected} is not in the question or the reasoning`,
 };
 
+const FR: Record<Signal["kind"], Describe> = {
+  arithmetic: (s) => `Calcul incorrect : ${s.expression} (attendu ${s.expected})`,
+  answer_mismatch: (s) => `Le résultat ${s.expected} de cette conclusion n'est pas dans la réponse`,
+  revised: (s, other) => `Le résultat ${s.expected} est revu plus tard, à l'${other}`,
+  repeated: (s, other) => `Répète l'${other} (${s.count}×)`,
+  open_doubt: () => "Le raisonnement se termine par une correction ou une digression, sans conclusion",
+  no_answer: () => "Il n'y a pas de réponse : la sortie a peut-être été coupée",
+  unsourced: (s) => `Le nombre ${s.expected} ne figure ni dans la question ni dans le raisonnement`,
+};
+
+const DESCRIBE: Record<Lang, typeof NL> = { nl: NL, en: EN, fr: FR };
+const STEP: Record<Lang, string> = { nl: "stap", en: "step", fr: "étape" };
+
 export const stepNumber = (trace: TraceView, id: string) =>
   trace.nodes.findIndex((n) => n.id === id) + 1;
 
 export function describeSignal(s: Signal, trace: TraceView, lang: Lang): string {
-  const other = s.related ? `${lang === "nl" ? "stap" : "step"} ${stepNumber(trace, s.related)}` : "";
-  return (lang === "nl" ? NL : EN)[s.kind](s, other);
+  const other = s.related ? `${STEP[lang]} ${stepNumber(trace, s.related)}` : "";
+  return DESCRIBE[lang][s.kind](s, other);
 }
 
 export const signalsOf = (trace: TraceView, nodeId: string): Signal[] =>

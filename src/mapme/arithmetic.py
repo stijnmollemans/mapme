@@ -25,7 +25,7 @@ _CALCULATION = re.compile(
     # What follows must not continue the formula, glue a unit to it, ask or cut it off.
     rf"(?!{_WS}{_OP}{_WS}[\d(a-z\\]|{_WS}[\d(^²³?…]|[a-z]|[.,]…"
     rf"|{_WS}(?:mod|million|miljoen|miljard|billion|thousand|duizend"
-    r"|km|kg|kwh|kb|mb|gb|uur|hours?|h|min|minuten|minutes)\b)",
+    r"|millions|milliards?|mille|heures?|km|kg|kwh|kb|mb|gb|uur|hours?|h|min|minuten|minutes)\b)",
     re.I,
 )
 _TOKEN = re.compile(rf"(?P<num>{NUMBER})(?P<pct>[ ]?\\?%)?|(?P<op>{_OP})", re.I)
@@ -37,7 +37,7 @@ _OP_SIGN = {
     "\\div": "/", "÷": "/", "−": "-",
 }  # fmt: skip
 _FUNCTIONS = {"log", "ln", "sqrt", "sin", "cos", "tan", "mod"}
-_OPERATOR_WORDS = {"times", "plus", "minus", "min", "maal", "keer"}
+_OPERATOR_WORDS = {"times", "plus", "minus", "min", "maal", "keer", "fois", "moins"}
 _LATEX_SPACE = {"\\quad", "\\qquad"}
 _MAX_READINGS = 512
 _MAX_DIGITS = 30  # longer numbers are not amounts, and slow to convert

@@ -28,7 +28,7 @@ Modelinterne analyse (attributiegrafen) is Fase 2 en valt buiten deze spec, maar
 | N3 | **Ruwe redeneertekst standaard verborgen** (aanbeveling OpenAI voor gpt-oss, door de PO toegepast op alle modellen): knopen tonen standaard een **samenvatting** van de stap. De ruwe tekst verschijnt pas na een bewuste keuze van de gebruiker ("Toon ruwe tekst"), met een waarschuwing dat ze schadelijke inhoud of systeeminstructies kan bevatten. Exports bevatten standaard alleen samenvattingen; ruwe tekst exporteren is een expliciete optie. |
 | N4 | **Performance**: een trace van 5.000 tokens is binnen 10 s na het antwoord als graaf zichtbaar op een gewone laptop (heuristische segmentatie). |
 | N5 | **Toegankelijkheid**: graaf heeft een lijst-/boomweergave als alternatief, volledig bedienbaar met toetsenbord (WCAG 2.1 AA). |
-| N6 | **Taal**: UI in Nederlands en Engels (i18n vanaf de start). |
+| N6 | **Taal**: UI in Nederlands, Engels en Frans (i18n vanaf de start; Frans op vraag van de PO, 2026-12-23). Rapporten (PDF, Markdown) en de opdrachtregel zijn in het Nederlands. |
 | N7 | **Licentie**: GPL-3.0; afhankelijkheden moeten compatibel zijn. Modelgewichten worden niet meegeleverd. |
 | N8 | **Security**: geen `pickle`-modelbestanden laden; importbestanden valideren tegen een JSON-schema. |
 

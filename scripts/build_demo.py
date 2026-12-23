@@ -58,8 +58,7 @@ def graph(client: TestClient, item: dict) -> dict:
     view = client.post("/api/internals/import", json=body).raise_for_status().json()
     url = f"/api/internals/graphs/{view['id']}/export?format=graphml"
     exports = {"json": text, "graphml": client.get(url).text, "csv": "In de app: een zip met CSV."}
-    return {"name": path.name, "label": item["label"], "text": text, "view": view,
-            "exports": exports}  # fmt: skip
+    return {**item, "name": path.name, "text": text, "view": view, "exports": exports}
 
 
 def main() -> None:

@@ -4,6 +4,12 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Toegevoegd
+- De app is er ook in het **Frans**, met een Frans voorbeeld. MapMe start in de eerste taal van de browser die het kent.
+- MapMe herkent redeneerstappen in het Frans ("Attendez", "Vérifions", "Donc"), en Franse getallen in woorden, maanden
+  en verwijzingen. Een samenvatting door een model komt bij een Franse stap ook in het Frans.
+- De online demo is er in het Nederlands, Engels en Frans. Rapporten (PDF, Markdown) blijven in het Nederlands.
+
 ### Documentatie
 - `README.md` is voortaan Engels en toont MapMe in beeld. De Nederlandse versie staat in `README.nl.md`.
 

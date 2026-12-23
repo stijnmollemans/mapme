@@ -24,7 +24,7 @@ echo '<think>16 × 15 = 250 euro.</think>The output costs 250 euro.' > output.tx
 uv run mapme analyse output.txt
 ```
 
-MapMe reports that the calculation is wrong and that 240 was expected. The app speaks English and Dutch. The command line
+MapMe reports that the calculation is wrong and that 240 was expected. The app is in English, Dutch and French. The command line
 answers in Dutch for now (*Berekening klopt niet ... verwacht 240*). Its JSON export has fixed English field names.
 
 ## What you can do with it
