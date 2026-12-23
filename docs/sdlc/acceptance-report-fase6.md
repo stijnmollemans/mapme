@@ -1,6 +1,6 @@
 # Testverslag MapMe fase 6: eerlijkere invloed per stap
 
-**Status:** CONCEPT, wacht op het oordeel van de PO. · **Datum:** 2026-12-22 · **Toetst:** `spec-fase6.md` §6
+**Status:** Beoordeeld door de PO op 2026-12-23: 5 van 5 ja. Criterium 2 is deels gehaald. · **Datum:** 2026-12-22 · **Toetst:** `spec-fase6.md` §6
 
 ## 1. Oordeel van de PO over de oude weging (SC4)
 1 ja, 2 ja, 3 ja, 4 nee, 5 ja: 4 van 5, de norm was 3. Bij vraag 4 (btw op een boek) woog de verworpen gok zwaarder dan de correctie.
@@ -37,8 +37,8 @@ De vijf nieuwe vragen zijn vooraf geschreven en daarna niet meer gewijzigd. Per 
 | 1. Boek: correctie zwaarder dan de gok, gok werkt tegen | ✅ | 37% tegen 26%; zonder de gok stijgt de kans van 15% naar 94% |
 | 2. Afleider het kleinst en zonder label | 🟡 Deels | Het kleinst bij alle vijf. Bij de hoofdstad van België krijgt ze wel "werkt tegen" (77% → 90%) |
 | 3. Vijf nieuwe vragen | ✅ | Afleider het kleinst en zonder label bij alle vijf |
-| 4. Nieuw oordeel van de PO | ⏳ Open | |
-| 5. Oude analyses leesbaar, tests slagen | ⏳ | Kern groen op Windows ARM; UI-controles nog te draaien |
+| 4. Nieuw oordeel van de PO | ✅ | 2026-12-23: 1 ja, 2 ja, 3 ja, 4 ja, 5 ja (norm: 4 van 5) |
+| 5. Oude analyses leesbaar, tests slagen | ✅ | Windows ARM: 580 geslaagd, 17 overgeslagen. Linux: 579 geslaagd, 18 overgeslagen, plus 79 UI-tests en 26 e2e-tests. Boekvraag nagemeten op commit 7125f95: zelfde cijfers |
 
 ## 4. Bevindingen
 - De afleider bij de hoofdstad is "Parijs is de hoofdstad van Frankrijk". Die zin noemt een andere hoofdstad en is dus minder onschuldig dan bedoeld. De grens is niet aangepast om het criterium te halen.
