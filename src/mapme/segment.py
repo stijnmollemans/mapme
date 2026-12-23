@@ -1,8 +1,8 @@
 """Heuristic segmentation of reasoning text into typed steps and relations (spec §5, F4, F5).
 
 Offline and fast: splits on blank lines and on discourse markers ("Wait", "Alternatively",
-"Let me check", ...) in English, Dutch and Chinese, then types each step and links it to earlier
-steps. Every node keeps exact character offsets into the original reasoning text.
+"Let me check", ...) in English, Dutch, French and Chinese, then types each step and links it to
+earlier steps. Every node keeps exact character offsets into the original reasoning text.
 
 Edge direction: ``source <type> target`` reads as a sentence, with ``source`` the later step,
 e.g. "n3 corrects n2" or "n2 follows_from n1".
@@ -36,6 +36,12 @@ _MARKERS: dict[NodeType, tuple[str, ...]] = {
         r"nee,? wacht",
         r"dat klopt niet",
         r"dat is fout",
+        r"(?:mais |non,? )?attend(?:s(?= ?[,.!…:])|ez)",
+        r"en fait",
+        r"non,? (?:ce n['’]est pas|c['’]est faux)",
+        r"ce n['’]est pas (?:correct|juste|exact)",
+        r"c['’]est (?:faux|incorrect)",
+        r"je me suis trompée?",
         r"等等",
         r"不对",
     ),
@@ -51,6 +57,9 @@ _MARKERS: dict[NodeType, tuple[str, ...]] = {
         r"laat me (?:dat )?(?:nog eens )?(?:nakijken|nagaan|checken|narekenen)",
         r"even (?:nakijken|controleren|checken|narekenen)",
         r"(?:ter )?controle",
+        r"(?:re)?vérifi(?:ons|er)",
+        r"vérification",
+        r"(?:je (?:dois|vais)|il faut|laisse(?:z)?-moi) (?:re)?vérifier",
         r"验证",
         r"检查",
     ),
@@ -65,6 +74,10 @@ _MARKERS: dict[NodeType, tuple[str, ...]] = {
         r"alternatief",
         r"aan de andere kant",
         r"of misschien",
+        r"une autre (?:approche|manière|façon|méthode|interprétation|lecture|possibilité|option)",
+        r"d['’]un autre côté",
+        r"ou (?:bien|peut-être)",
+        r"alternativement",
         r"或者",
         r"另一种",
     ),
@@ -81,6 +94,12 @@ _MARKERS: dict[NodeType, tuple[str, ...]] = {
         r"waarschijnlijk",
         r"ik ga ervan uit",
         r"ik neem aan",
+        r"supposons",
+        r"je suppose",
+        r"en supposant",
+        r"admettons",
+        r"probablement",
+        r"je pense que",
         r"假设",
     ),
     NodeType.CONCLUSION: (
@@ -96,6 +115,10 @@ _MARKERS: dict[NodeType, tuple[str, ...]] = {
         r"kortom",
         r"samengevat",
         r"het antwoord is",
+        r"donc(?! (?:d['’]abord|je dois|il faut|nous devons|on doit|si|maintenant|voyons)\b)",
+        r"par conséquent",
+        r"en (?:conclusion|résumé)",
+        r"la réponse (?:finale )?est",
         r"所以",
         r"因此",
     ),
@@ -105,20 +128,28 @@ _MARKERS: dict[NodeType, tuple[str, ...]] = {
         r"okay,? (?:so )?the",
         r"de gebruiker (?:vraagt|wil)",
         r"de vraag is",
+        r"l['’]utilisat(?:eur|rice) (?:demande|veut|souhaite)",
+        r"la question est",
+        r"on (?:me )?demande",
         r"用户",
     ),
 }
 
 
+_CJK = re.compile(r"[\u3040-\u9fff]")
+
+
 def _alt(patterns: Iterable[str]) -> str:
     """Alternation with a word boundary after Latin-script markers (CJK has no word boundaries)."""
-    return "|".join(p + r"\b" if p.isascii() else p for p in patterns)
+    return "|".join(p if _CJK.search(p) else p + r"\b" for p in patterns)
 
 
 _COMPILED = {t: re.compile(r"^\s*(?:" + _alt(p) + ")", re.I) for t, p in _MARKERS.items()}
 _ANYWHERE = {
-    NodeType.CHECK: re.compile(r"\b(?:double-check|verify|controleren)\b", re.I),
-    NodeType.ASSUMPTION: re.compile(r"\b(?:assume|assuming|suppose|veronderstel)\b", re.I),
+    NodeType.CHECK: re.compile(r"\b(?:double-check|verify|controleren|vérifier)\b", re.I),
+    NodeType.ASSUMPTION: re.compile(
+        r"\b(?:assume|assuming|suppose|veronderstel|supposons)\b", re.I
+    ),
 }
 # A step that discards an earlier step or option ("that doesn't work") rejects it (F5).
 _REJECT_MARKERS = (
@@ -130,6 +161,9 @@ _REJECT_MARKERS = (
     r"dat (?:valt af|vervalt|gaat niet op)",
     r"die (?:optie|mogelijkheid|lezing) valt af",
     r"dat sluit ik uit",
+    r"(?:non,? )?(?:ça|cela) ne (?:marche|fonctionne|va|convient) pas",
+    r"c['’]est impossible",
+    r"on peut (?:exclure|écarter) (?:ça|cela|cette (?:option|possibilité|lecture))",
     r"这不行",
     r"排除",
 )
@@ -165,6 +199,17 @@ _SPLIT_STARTERS = (
     r"even (?:nakijken|controleren)",
     r"kortom",
     r"samengevat",
+    r"(?:mais |non,? )?attend(?:s(?= ?[,.!…:])|ez)",
+    r"en fait",
+    r"donc",
+    r"par conséquent",
+    r"(?:re)?vérifions",
+    r"(?:je (?:dois|vais)|il faut|laisse(?:z)?-moi) (?:re)?vérifier",
+    r"(?:ça|cela) ne (?:marche|fonctionne|va|convient) pas",
+    r"d['’]un autre côté",
+    r"une autre (?:approche|manière|façon|méthode|interprétation|lecture)",
+    r"ou peut-être",
+    r"en résumé",
     r"等等",
     r"或者",
     r"所以",

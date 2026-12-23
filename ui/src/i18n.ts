@@ -1,6 +1,7 @@
+import { DISCLAIMERS_FR, fr } from "./fr";
 import type { EdgeType, NodeType } from "./types";
 
-export type Lang = "nl" | "en";
+export type Lang = "nl" | "en" | "fr";
 
 const nl = {
   title: "MapMe",
@@ -487,6 +488,8 @@ export const NODE_LABELS: Record<Lang, Record<NodeType, string>> = {
         check: "Controle", correction: "Correctie", tangent: "Zijspoor", conclusion: "Conclusie" },
   en: { rephrase: "Rephrase", assumption: "Assumption", derivation: "Derivation",
         check: "Check", correction: "Correction", tangent: "Tangent", conclusion: "Conclusion" },
+  fr: { rephrase: "Reformulation", assumption: "Hypothèse", derivation: "Déduction",
+        check: "Contrôle", correction: "Correction", tangent: "Digression", conclusion: "Conclusion" },
 };
 
 export const EDGE_LABELS: Record<Lang, Record<EdgeType, string>> = {
@@ -494,14 +497,29 @@ export const EDGE_LABELS: Record<Lang, Record<EdgeType, string>> = {
         alternative_to: "alternatief voor", refers_to: "controleert" },
   en: { follows_from: "follows from", corrects: "corrects", rejects: "rejects",
         alternative_to: "alternative to", refers_to: "checks" },
+  fr: { follows_from: "découle de", corrects: "corrige", rejects: "rejette",
+        alternative_to: "alternative à", refers_to: "vérifie" },
 };
 
 export const LABEL_NAMES: Record<Lang, Record<"error" | "crucial" | "doubtful", string>> = {
   nl: { error: "fout", crucial: "cruciaal", doubtful: "twijfelachtig" },
   en: { error: "error", crucial: "crucial", doubtful: "doubtful" },
+  fr: { error: "erreur", crucial: "crucial", doubtful: "douteux" },
 };
 
-export const STRINGS: Record<Lang, Record<Key, string>> = { nl, en };
+export const STRINGS: Record<Lang, Record<Key, string>> = { nl, en, fr };
+
+/** Names of the languages, each in its own language. */
+export const LANGUAGES: Record<Lang, string> = { nl: "Nederlands", en: "English", fr: "Français" };
+
+/** Date and number format per language, as used in Belgium. */
+export const LOCALES: Record<Lang, string> = { nl: "nl-BE", en: "en-GB", fr: "fr-BE" };
+
+/** The first language of the browser that MapMe knows; English when there is none. */
+export function preferredLanguage(wanted: readonly string[]): Lang {
+  const codes = wanted.map((w) => w.toLowerCase().split("-")[0]!);
+  return (codes.find((c) => c in LANGUAGES) as Lang | undefined) ?? "en";
+}
 
 /** Imported text often does not say which model wrote it; the core then stores "unknown". */
 export const modelName = (model: string, lang: Lang) =>
@@ -511,8 +529,10 @@ export function translator(lang: Lang) {
   return (key: Key) => STRINGS[lang][key];
 }
 
-/** The server sends a disclaimer as "Dutch / English"; show the part in the chosen language. */
+/** The server sends a disclaimer as "Dutch / English"; show it in the chosen language. */
 export function inLanguage(text: string, lang: Lang): string {
   const parts = text.split(" / ");
-  return parts.length === 2 ? parts[lang === "nl" ? 0 : 1]! : text;
+  if (parts.length !== 2) return text;
+  const [dutch, english] = parts as [string, string];
+  return lang === "nl" ? dutch : lang === "fr" ? (DISCLAIMERS_FR[english] ?? english) : english;
 }
