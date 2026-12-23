@@ -4,6 +4,9 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Documentatie
+- `README.md` is voortaan Engels en toont MapMe in beeld. De Nederlandse versie staat in `README.nl.md`.
+
 ## [0.1.0] - 2026-12-22
 
 Eerste versie. MapMe zet de redeneertekst van een open-weight AI-model om in een doorklikbaar diagram, rekent

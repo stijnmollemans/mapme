@@ -1,114 +1,97 @@
-# MapMe (MMai)
+# MapMe
 
 [![CI](https://github.com/stijnmollemans/mapme/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/stijnmollemans/mapme/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/stijnmollemans/mapme/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/stijnmollemans/mapme/actions/workflows/codeql.yml)
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](https://github.com/stijnmollemans/mapme/blob/main/LICENSE)
 
-[Website en demo](https://stijnmollemans.github.io/mapme/) · [Bijdragen / Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+**Find the step where a model's reasoning goes wrong.**
 
-MapMe is een debugger voor de redenering van open-weight AI-modellen, voor ontwikkelaars. Het zet de redeneertekst om in
-een doorklikbaar diagram, rekent berekeningen na, en wijst stappen aan die een tweede blik verdienen. Het resultaat
-exporteert u als JSON voor uw eigen code of voor een ander AI-model. Alles draait op uw computer.
+MapMe is a debugger for the reasoning of open-weight AI models. It turns the reasoning text into a diagram you can click
+through, recalculates every sum it finds, and points at the steps that deserve a second look. Everything runs on your
+own computer.
 
-## Snel beginnen
+![MapMe reads a reasoning trace and marks step 3: 16 × 15 = 250, expected 240](https://raw.githubusercontent.com/stijnmollemans/mapme/main/site/img/demo.gif)
 
-Met [uv](https://docs.astral.sh/uv/) en Git:
+[Website and live demo](https://stijnmollemans.github.io/mapme/) · [Nederlands](https://github.com/stijnmollemans/mapme/blob/main/README.nl.md) · [Contributing](https://github.com/stijnmollemans/mapme/blob/main/CONTRIBUTING.md) · [Security](https://github.com/stijnmollemans/mapme/blob/main/SECURITY.md)
+
+## Quick start
+
+With [uv](https://docs.astral.sh/uv/) and Git, no model needed:
+
 ```bash
 git clone https://github.com/stijnmollemans/mapme && cd mapme
-echo '<think>16 × 15 = 250 euro.</think>De uitvoer kost 250 euro.' > uitvoer.txt
-uv run mapme analyse uitvoer.txt
+echo '<think>16 × 15 = 250 euro.</think>The output costs 250 euro.' > output.txt
+uv run mapme analyse output.txt
 ```
-MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 
-## Waarvoor
+MapMe reports that the calculation is wrong and that 240 was expected. The app speaks English and Dutch. The command line
+answers in Dutch for now (*Berekening klopt niet ... verwacht 240*). Its JSON export has fixed English field names.
 
-- **Een fout antwoord uitzoeken**: zie in welke stap het misging, en of het antwoord de eigen conclusie volgt.
-- **Modeluitvoer controleren in een script of CI**: `mapme analyse` leest een hele map en geeft een afsluitcode.
-- **Modellen of prompts vergelijken**: leg twee traces naast elkaar, of stel dezelfde vraag tot vijf keer.
-- **Een stap aanpassen**: laat een lokaal model vanaf die stap verder redeneren en kijk of het antwoord verandert.
-- **Een ander AI-model laten meelezen**: geef het de export, die zichzelf uitlegt.
+## What you can do with it
+
+- **Trace a wrong answer**: see in which step it went wrong, and whether the answer follows the model's own conclusion.
+- **Check model output in a script or in CI**: `mapme analyse` reads a whole folder and returns an exit code.
+- **Compare models or prompts**: put two traces side by side, or ask the same question up to five times.
+- **Change a step**: let a local model continue from there and see whether the answer changes.
+- **Hand it to another AI model**: the JSON export explains itself.
+
+It reads `<think>` tags, Harmony (gpt-oss), and the JSON of Ollama and of servers with the OpenAI API.
+
+## Install
+
+- **Desktop app**: installers for Windows, macOS and Linux are on the
+  [releases page](https://github.com/stijnmollemans/mapme/releases). They have no Microsoft or Apple certificate, so both
+  systems warn at the first start. On Windows choose "More info" and then "Run anyway". On macOS choose "Open Anyway" in
+  System Settings, under Privacy & Security.
+- **Web app on your own computer** (needs Node.js to build the interface):
+
+  ```bash
+  uv sync
+  cd ui && npm ci && npm run build && cd ..
+  uv run mapme serve            # open http://127.0.0.1:8765
+  ```
+- To put questions to a model you need [Ollama](https://ollama.com) with a reasoning model, for example
+  `ollama pull qwen3:8b`. Pasting output works without it.
+
+## Check traces in bulk
+
+```bash
+uv run mapme analyse folder-with-traces/ --format csv --output signals.csv
+```
+
+This checks every trace for calculation errors, repetition and an answer that does not match the reasoning. With
+`--fail-on-signals` the exit code is 3 when there is a signal. No signal does not mean that everything is right.
+
+## Export for code and AI
+
+```bash
+uv run mapme convert output.txt analysis.json --format analysis           # one trace
+uv run mapme analyse folder-with-traces/ --format jsonl --output all.jsonl # one analysis per line
+uv run mapme schema                                                        # the JSON Schema
+```
+
+Fields and an example in Python: [docs/export.md](https://github.com/stijnmollemans/mapme/blob/main/docs/export.md) (in Dutch).
+
+## Test and fine-tune a model
+
+```bash
+uv run mapme test questions.jsonl --model qwen3:1.7b --runs 5 --output round1 --include-raw
+```
+
+This asks a local model your questions, grades each run, and writes test results and training files for SFT, KTO and DPO.
+How to improve a model in rounds: [docs/training.md](https://github.com/stijnmollemans/mapme/blob/main/docs/training.md) (in Dutch).
 
 ## Status
 
-**v0.1.0 (pre-release).** MapMe is automatisch getest, ook als geïnstalleerde app zonder internet op Windows en Linux.
-Tests met gebruikers staan nog open (`docs/sdlc/acceptance-report.md`). Wat de versie kan, staat in [CHANGELOG.md](CHANGELOG.md).
+**v0.1.0, a pre-release.** MapMe is tested automatically, also as an installed app without internet on Windows and Linux.
+It has not been tested with users yet. If you try it, an [issue](https://github.com/stijnmollemans/mapme/issues) about
+what was unclear helps a lot. What this version does is in the [changelog](https://github.com/stijnmollemans/mapme/blob/main/CHANGELOG.md) (in Dutch).
 
-## Installeren
+The reasoning text is output of the model. It does not prove how the model really got to its answer.
 
-- **Desktopapp**: download de installer voor uw systeem bij de [releases](../../releases).
-  De installers hebben geen certificaat van Microsoft of Apple, dus beide tonen bij de eerste start een waarschuwing.
-  Op Windows kiest u "Meer informatie" en dan "Toch uitvoeren". Op macOS kiest u "Open toch" in Systeeminstellingen,
-  onder Privacy en beveiliging. Exports komen in uw map Downloads.
-- **Webapp (lokaal)**: zie *Ontwikkelen* hieronder. Daarna start `uv run mapme serve` MapMe op
-  http://127.0.0.1:8765.
-- Voor live runs hebt u [Ollama](https://ollama.com) nodig met een redeneermodel, bv. `ollama pull qwen3:8b`.
+## Contributing
 
-## Traces in bulk controleren
+Bug reports and ideas are welcome in English or Dutch, see [CONTRIBUTING.md](https://github.com/stijnmollemans/mapme/blob/main/CONTRIBUTING.md). Report a vulnerability in
+private, see [SECURITY.md](https://github.com/stijnmollemans/mapme/blob/main/SECURITY.md). How the project is run: [docs/sdlc](https://github.com/stijnmollemans/mapme/blob/main/docs/sdlc/README.md) (in Dutch).
 
-```bash
-uv run mapme analyse map-met-traces/ --format csv --output signalen.csv
-```
-Dit controleert elke trace in de map op rekenfouten, herhaling en een antwoord dat niet bij de redenering past.
-Alles gebeurt lokaal, zonder model. Met `--fail-on-signals` is de afsluitcode 3 als er signalen zijn, handig in scripts.
-Geen signaal betekent niet dat alles klopt.
-
-## Exporteren voor code en AI
-
-```bash
-uv run mapme convert uitvoer.txt analyse.json --format analysis          # één trace
-uv run mapme analyse map-met-traces/ --format jsonl --output alles.jsonl  # één analyse per regel
-uv run mapme schema                                                       # het JSON Schema
-```
-In de app staat dat bestand onder Exporteren, als **JSON voor code en AI**. Velden, een voorbeeld in Python en
-aandachtspunten staan in [docs/export.md](docs/export.md).
-
-## Een model testen en bijtrainen
-
-```bash
-uv run mapme test vragen.jsonl --model qwen3:1.7b --runs 5 --output ronde1 --include-raw
-```
-Dit stelt uw vragen aan een lokaal model, beoordeelt elke run en schrijft testresultaten en trainingsbestanden voor SFT, KTO en
-DPO. Hoe u daarmee een model in rondes verbetert, en waar u op moet letten, staat in [docs/training.md](docs/training.md).
-
-## Werkwijze
-
-Dit project volgt het [AI-Native SDLC Playbook van Anthropic](https://claude.com/resources/articles/the-ai-native-sdlc-playbook).
-Elke fase levert een geversioneerd artefact op dat de volgende fase start. De Git-historiek is het auditspoor.
-
-| Fase | Artefact | Eigenaar van de beslissing |
-|---|---|---|
-| 1. Plan | `docs/sdlc/intent.md` | Product owner |
-| 2. Design | `docs/sdlc/spec.md` | Product owner + policy owner (privacy/security) |
-| 3. Build | `docs/sdlc/plan.md`, code, `CLAUDE.md`, `.claude/` | Engineer |
-| 4. Test | failing-first tests, evals in CI | Engineer |
-| 5. Deploy | PR + `REVIEW.md`, menselijke goedkeuring | Code owner |
-| 6. Maintain | diagnose als nieuwe `intent.md` | Automatisch, mens beslist |
-
-Zie [docs/sdlc/README.md](docs/sdlc/README.md) voor de volledige uitleg en de risiconiveaus.
-
-## Structuur
-
-```
-CLAUDE.md              Instructies en conventies voor Claude Code
-REVIEW.md              Reviewbeleid voor PR's (mens en Claude)
-docs/sdlc/             SDLC-artefacten per fase + sjablonen
-.claude/settings.json  Hooks en permissies (deterministische controles)
-.claude/hooks/         Hook-scripts
-.claude/skills/        Skills (o.a. /verify)
-site/                  Website (statisch, NL/EN/FR), zie docs/sdlc/spec-site.md
-src/  tests/  ui/  desktop/   Kern, tests, webinterface en desktopapp
-```
-
-## Ontwikkelen
-
-```bash
-uv sync                       # Python-kern
-cd ui && npm ci && npm run build && cd ..   # UI bouwen naar src/mapme/ui
-uv run mapme serve            # open http://127.0.0.1:8765
-```
-Tijdens UI-ontwikkeling: `uv run mapme serve` in één terminal en `npm run dev` in `ui/` (proxy naar de API).
-
-## Bijdragen en beveiliging
-
-Fouten en voorstellen zijn welkom, zie [CONTRIBUTING.md](CONTRIBUTING.md). Een kwetsbaarheid meldt u privé, zie
-[SECURITY.md](SECURITY.md). MapMe valt onder de [GPL-3.0](LICENSE).
+MapMe is licensed under the [GPL-3.0](https://github.com/stijnmollemans/mapme/blob/main/LICENSE).
