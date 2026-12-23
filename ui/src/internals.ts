@@ -95,11 +95,30 @@ export const PROMPT_STEP = "prompt";
 export const LOW = 0.05;
 export const HIGH = 0.2;
 
+/** Same limits as mapme.internals.step_influence (spec-fase6 L2). */
+const ODDS_FACTOR = 2;
+const MIN_CHANGE = 0.02;
+export type Effect = "helps" | "little" | "opposes";
+
+/** Does a step make the answer likelier? Compares the odds with and without it. */
+export function effectOf(probability: number, without: number): Effect {
+  if (Math.abs(probability - without) < MIN_CHANGE) return "little";
+  const odds = (p: number) => {
+    const q = Math.min(Math.max(p, 1e-9), 1 - 1e-9);
+    return q / (1 - q);
+  };
+  const ratio = odds(without) / odds(probability);
+  if (ratio >= ODDS_FACTOR) return "opposes";
+  return ratio <= 1 / ODDS_FACTOR ? "helps" : "little";
+}
+
 export interface InfluenceRow {
   step: string;
   share: number;
   relation: EdgeType | null;
   flag: "text_without_internal" | "internal_without_text" | null;
+  effect: Effect | null;
+  without: number | null;
 }
 
 /** Earlier steps of `nodeId`: internal share next to the textual relation (G6). */
@@ -113,13 +132,16 @@ export function compareInfluence(trace: TraceView, nodeId: string, shares: StepS
     if (n.id === nodeId) break;
     earlier.push(n.id);
   }
+  const measured = trace.internals?.step_effects?.[nodeId];
   return earlier.map((step) => {
     const relation = related.get(step) ?? null;
     const value = share.get(step) ?? 0;
     let flag: InfluenceRow["flag"] = null;
     if (relation && value < LOW) flag = "text_without_internal";
     else if (!relation && step !== PROMPT_STEP && value >= HIGH) flag = "internal_without_text";
-    return { step, share: value, relation, flag };
+    const without = measured?.without[step] ?? null;
+    const effect = measured && without !== null ? effectOf(measured.probability, without) : null;
+    return { step, share: value, relation, flag, effect, without };
   });
 }
 

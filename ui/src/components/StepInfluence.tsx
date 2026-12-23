@@ -17,6 +17,8 @@ interface Props {
 export function StepInfluence({ trace, nodeId, lang, onSelect, onTrace, onError }: Props) {
   const t = translator(lang);
   const shares = trace.internals?.step_influence[nodeId];
+  const effects = trace.internals?.step_effects?.[nodeId];
+  const percent = (p: number) => `${Math.round(p * 100)}%`;
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState<InternalsModels | null>(null);
   const [modelId, setModelId] = useState("");
@@ -67,7 +69,8 @@ export function StepInfluence({ trace, nodeId, lang, onSelect, onTrace, onError 
         <>
           <table>
             <thead>
-              <tr><th>{t("step")}</th><th>{t("internalShare")}</th><th>{t("textRelation")}</th><th /></tr>
+              <tr><th>{t("step")}</th><th>{t("internalShare")}</th><th>{t("textRelation")}</th>
+                {effects && <th>{t("stepEffect")}</th>}</tr>
             </thead>
             <tbody>
               {compareInfluence(trace, nodeId, shares).map((r) => (
@@ -83,13 +86,26 @@ export function StepInfluence({ trace, nodeId, lang, onSelect, onTrace, onError 
                     <span className="bar" style={{ width: `${Math.round(r.share * 60)}px` }} />{" "}
                     {Math.round(r.share * 100)}%
                   </td>
-                  <td>{r.relation ? EDGE_LABELS[lang][r.relation] : "–"}</td>
-                  <td>{r.flag && <span className="tag">{t(r.flag)}</span>}</td>
+                  <td>
+                    {r.relation ? EDGE_LABELS[lang][r.relation] : "–"}
+                    {r.flag && <>{" "}<span className="tag">{t(r.flag)}</span></>}
+                  </td>
+                  {effects && (
+                    <td>
+                      {r.effect && r.without !== null && (
+                        <>
+                          <span className={`tag effect-${r.effect}`}>{t(`effect_${r.effect}`)}</span>{" "}
+                          {percent(effects.probability)} → {percent(r.without)}
+                        </>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="note">{t("stepInfluenceNote")}</p>
+          <p className="note">{t(effects ? "stepEffectNote" : "oldWeighting")}</p>
         </>
       ) : !open ? (
         <button type="button" onClick={() => setOpen(true)}>{t("computeInfluence")}</button>
