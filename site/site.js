@@ -76,7 +76,8 @@
     document.documentElement.lang = lang;
     for (const e of slots) e.innerHTML = lang === "nl" ? dutch[e.dataset.t] : (t.page[e.dataset.t] ?? dutch[e.dataset.t]);
     numbers.forEach((e, i) => (e.textContent = localNumber(dutchNumbers[i])));
-    $("work").src = `img/work-${lang === "nl" ? "nl" : "en"}.webp`; // the app itself speaks Dutch and English
+    $("work").src = `img/work-${lang}.webp`;
+    for (const a of document.querySelectorAll('a[href^="demo.html"]')) a.href = `demo.html?lang=${lang}`;
     $("work").alt = t.workAlt;
     $("insideimg").alt = t.insideAlt;
     $("types").innerHTML = Object.keys(COLORS).map((k) => `<li><i style="--c:${COLORS[k]}"></i>${t.types[k]}</li>`).join("");

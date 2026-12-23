@@ -11,6 +11,10 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ### Toegevoegd
 - Per stap staat erbij of ze het antwoord helpt, tegenwerkt of weinig effect heeft, met de kans met en zonder die stap.
+- De app is er ook in het **Frans**, met een Frans voorbeeld. MapMe start in de eerste taal van de browser die het kent.
+- MapMe herkent redeneerstappen in het Frans ("Attendez", "Vérifions", "Donc"), en Franse getallen in woorden, maanden
+  en verwijzingen. Een samenvatting door een model komt bij een Franse stap ook in het Frans.
+- De online demo is er in het Nederlands, Engels en Frans. Rapporten (PDF, Markdown) blijven in het Nederlands.
 
 ## [0.1.0] - 2026-12-22
 

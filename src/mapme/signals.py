@@ -91,7 +91,7 @@ def _calculations(text: str, node_id: str | None) -> Iterator[Signal]:
 
 _SAME_TOPIC = 0.7
 _RESULT = re.compile(
-    rf"(?:=|≈|\b(?:is|are|equals|bedraagt|wordt|be)\b:?)[ \t*€$£]*(-?{NUMBER})", re.I
+    rf"(?:=|≈|\b(?:is|are|equals|bedraagt|wordt|be|est|sont|vaut)\b:?)[ \t*€$£]*(-?{NUMBER})", re.I
 )
 
 

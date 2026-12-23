@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { setReview, withdrawReview } from "../api";
-import { type Lang, translator } from "../i18n";
+import { type Lang, LOCALES, translator } from "../i18n";
 import type { TraceView } from "../types";
 
 /** The last name used, for a series of reviews. Only in memory, gone after a reload (GDPR). */
@@ -60,7 +60,7 @@ export function ReviewPanel({ trace, lang, onTrace, onError }: {
         <>
           <p>
             <strong>{t(review.verdict)}</strong> {t("reviewBy")} {review.reviewer},{" "}
-            {new Date(review.date).toLocaleString(lang === "nl" ? "nl-BE" : "en-GB",
+            {new Date(review.date).toLocaleString(LOCALES[lang],
               { dateStyle: "long", timeStyle: "short" })}
           </p>
           {review.remark && <p className="review-remark">{review.remark}</p>}
