@@ -10,6 +10,9 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
   en verwijzingen. Een samenvatting door een model komt bij een Franse stap ook in het Frans.
 - De online demo is er in het Nederlands, Engels en Frans. Rapporten (PDF, Markdown) blijven in het Nederlands.
 
+### Documentatie
+- `README.md` is voortaan Engels en toont MapMe in beeld. De Nederlandse versie staat in `README.nl.md`.
+
 ## [0.1.0] - 2026-12-22
 
 Eerste versie. MapMe zet de redeneertekst van een open-weight AI-model om in een doorklikbaar diagram, rekent
