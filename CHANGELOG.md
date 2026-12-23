@@ -4,6 +4,10 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Installeren
+- Het Python-pakket bevat nu ook de webinterface, zodat `mapme serve` werkt zonder de broncode. Een workflow kan het pakket
+  op PyPI zetten.
+
 ## [0.1.0] - 2026-12-22
 
 Eerste versie. MapMe zet de redeneertekst van een open-weight AI-model om in een doorklikbaar diagram, rekent
