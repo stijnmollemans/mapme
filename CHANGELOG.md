@@ -7,7 +7,9 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 ### Toegevoegd
 - **Echte verbanden tussen stappen**: een stap verwijst nu naar elke eerdere stap waarvan ze een cijfer, een naam of een
   stapnummer overneemt, en dat kunnen er meerdere zijn. Eerder wees bijna elke stap alleen naar de vorige. De app, de
-  rapporten en de exports zeggen waarom een relatie er is, en ook wanneer er geen verband gevonden is.
+  rapporten en de exports zeggen waarom een relatie er is, en ook wanneer er geen verband gevonden is. Op 31 redeneringen
+  die mensen labelden is 47% van de verbanden met een verder gelegen stap juist. MapMe vindt er 3% van, dus de meeste nog
+  niet.
 - De graaf heeft een tweede weergave, **Verbanden**: elke stap staat onder de stappen waarop ze steunt. Bij een gekozen
   stap licht het hele spoor op.
 

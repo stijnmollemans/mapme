@@ -2,7 +2,9 @@
 
 A link needs evidence in the text: a figure or a name taken over from an earlier step, or an
 explicit reference such as "step 2". Without evidence a step only comes after the previous one,
-and the link says so. A shared figure is a strong hint, not proof of what the model used.
+and the link says so. Sharing words, formulas or a heading in a numbered list was measured too and
+left out: too many of those links were wrong. A shared figure is a hint, not proof of what the
+model used.
 
 Edge direction as in ``segment``: the later step is the source.
 """
@@ -10,7 +12,7 @@ Edge direction as in ``segment``: the later step is the source.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -20,7 +22,7 @@ from mapme.trace import EdgeType, NodeType, Trace
 
 Basis = Literal[
     "figure",  # uses a figure of the other step
-    "name",  # uses a variable or a name from code of the other step
+    "name",  # uses a name from code, or a variable that the other step introduces
     "reference",  # names the other step ("step 2")
     "wording",  # the words point back ("so", "wait"), without a figure or name
     "order",  # only comes after the other step
@@ -29,6 +31,8 @@ Basis = Literal[
 MAX_LINKS = 6  # a step that sums up everything would otherwise hide the rest of the diagram
 MAX_SHOWN = 4
 _SMALL = 12  # such numbers come back by chance
+# Chosen on 240 traces of ReasoningFlow (scripts/measure_links.py, docs/sdlc/spec-verbanden.md).
+NEAR = 10  # steps since the last mention; further back it is mostly chance
 
 
 @dataclass
@@ -47,23 +51,28 @@ class Reason:
 
 
 _FIGURE = re.compile(rf"(?<![A-Za-z0-9_.,^])(?P<num>{NUMBER})(?P<pct>[ ]?\\?%)?+(?![A-Za-z_]*\d)")
-_RESULT_SIGN = re.compile(r"(?:=|≈|\\approx)[ \t]*(?:\\boxed\{|\$|€|£|\*\*)*[ \t]*-?$")
 _FORMULA = re.compile(r"[\d)][ \t]*(?:\\times|\\cdot|\\div|[x×*·+\-−/÷])[ \t]*[\d(]")
 
-# Names: `code`, snake_case, camelCase, call(), and variables that get a value.
+# Names: `code`, snake_case, camelCase and call(). A variable only counts at its first use after
+# "let x = ...": later on it is everywhere, and only 12% of those links were right.
 _CODE = re.compile(
     r"`(?P<tick>[^`\n]{2,40})`"
     r"|(?<![\w\\])(?P<bare>[A-Za-z]\w*_\w+|[a-z]+(?:[A-Z][a-z0-9]+)+|[A-Za-z_]\w+(?=\(\)))"
 )
-_VARIABLE = r"(?<![A-Za-z\\_])(?P<var>[A-Za-z](?:_\{?\w{1,3}\}?|\d)?)"
-_DEFINES = re.compile(_VARIABLE + r"(?:\([a-z]\))?[ \t]*=(?!=)")
+# "let k = 7", "stel x = 3", "soit n = 2"
+_VARIABLE = r"(?<![A-Za-z\\_])(?P<var>(?![aAI]\b)[A-Za-z](?:_\{?\w{1,3}\}?|\d)?)"
+_DEFINES = re.compile(
+    r"\b(?:let|set|define|denote|call|stel|noem|soit|posons)\b[^.\n]{0,25}?"
+    + _VARIABLE
+    + r"[ \t]*+(?:=|(?:be|denote|represent)\b)",
+    re.I,
+)
 _USES = re.compile(_VARIABLE + r"(?![A-Za-z'’_])")
+_Add = Callable[..., None]
 
 _STEP_WORD = r"(?:step|stap|étape|equation|vergelijking|équation|eq\.)"
 _STEP_REFERENCE = re.compile(rf"\b{_STEP_WORD}[ ]\(?(?P<n>\d{{1,2}})\b", re.I)
-_STEP_HEADING = re.compile(
-    rf"^\W*(?:{_STEP_WORD}[ ]\(?(?P<a>\d{{1,2}})\b|(?P<b>\d{{1,2}})[.)](?=\s))", re.I
-)
+_STEP_HEADING = re.compile(rf"^\W*{_STEP_WORD}[ ]\(?(?P<n>\d{{1,2}})\b", re.I)
 _POINTS_BACK = re.compile(
     r"^\W*(?:so|thus|hence|therefore|that|this|these|those|then|yes|yep|adding|which|but|and"
     r"|dus|dat|dit|deze|daarom|daarna|vervolgens|ja|kortom|maar|en"
@@ -92,83 +101,115 @@ def _figures(text: str) -> list[_Figure]:
         keys = [round(v, 9) for v, _ in values]
         keys += [round(v, 2) for v, d in values if d > 2 and scale == 1 and v >= 1]  # 25.374: 25.37
         small = all(d == 0 and v <= _SMALL for v, d in values) and scale == 1
-        result = bool(_RESULT_SIGN.search(text[max(0, m.start() - 20) : m.start()]))
+        before = text[max(0, m.start() - 20) : m.start()].rstrip(" \t$€£*-")
+        before = before.removesuffix("\\boxed{").rstrip(" \t$")
+        result = before.endswith(("=", "≈", "\\approx"))
         found.append(_Figure(m[0].strip(), tuple(dict.fromkeys(keys)), result, small))
     return found
 
 
+class _Memory:
+    """Where each figure or name was mentioned, as runs of consecutive steps."""
+
+    def __init__(self) -> None:
+        self.runs: dict[object, list[list[int]]] = {}
+
+    def add(self, key: object, i: int) -> None:
+        runs = self.runs.setdefault(key, [])
+        if runs and i - runs[-1][1] <= 1:
+            runs[-1][1] = i
+        else:
+            runs.append([i, i])
+
+    def previous(self, key: object, i: int) -> bool:
+        runs = self.runs.get(key)
+        return bool(runs) and runs[-1][1] == i - 1
+
+    def source(self, key: object, i: int) -> int | None:
+        """The one place it can come from: mentioned in a single stretch, not long ago."""
+        runs = self.runs.get(key, [])
+        return runs[0][1] if len(runs) == 1 and i - runs[0][1] <= NEAR else None
+
+
+_Evidence = dict[int, tuple[Basis, bool, list[str]]]
+
+
 class _Linker:
-    """Reads the steps in order and remembers where each figure and name was last seen."""
+    """Reads the steps in order and remembers where everything was mentioned."""
 
     def __init__(self, prompt: str) -> None:
         self.given = {k for f in _figures(prompt) for k in f.keys}
-        self.seen: dict[float, int] = {}
+        self.figures, self.names = _Memory(), _Memory()
+        self.variables: dict[str, int] = {}  # introduced, and not used yet since then
         self.calculated: set[float] = set()  # result of a calculation in the reasoning
-        self.names: dict[str, int] = {}
-        self.variables: dict[str, int] = {}
         self.headings: dict[int, int] = {}
 
-    def evidence(self, i: int, text: str) -> dict[int, tuple[Basis, bool, list[str]]]:
+    def evidence(self, i: int, text: str) -> _Evidence:
         """Per earlier step: the basis, whether this step only recalculates it, and on what."""
-        found: dict[int, tuple[Basis, bool, list[str]]] = {}
+        found: _Evidence = {}
 
-        def add(target: int | None, basis: Basis, again: bool, on: str) -> None:
+        def add(target: int | None, basis: Basis, on: Iterable[str], again: bool = False) -> None:
             if target is None or target == i:
                 return
-            old = found.get(target)
-            if old is None:
-                found[target] = (basis, again, [on])
-            else:
-                shown = old[2] if on in old[2] else [*old[2], on]
-                found[target] = (old[0], old[1] or again, shown)
+            old_basis, old_again, shown = found.get(target, (basis, False, []))
+            shown = list(dict.fromkeys([*shown, *on]))
+            found[target] = (old_basis, old_again or again, shown)
 
         heading = _STEP_HEADING.search(text)
         for m in _STEP_REFERENCE.finditer(text, heading.end() if heading else 0):
-            add(self.headings.get(int(m["n"])), "reference", False, m[0])
+            target = self.headings.get(int(m["n"]))
+            if target is not None and i - target <= NEAR:
+                add(target, "reference", [m[0]])
         if heading:
-            self.headings[int(heading["a"] or heading["b"])] = i
+            self.headings[int(heading["n"])] = i
 
+        self._link_figures(i, text, add)
+        for name in sorted({m["tick"] or m["bare"] for m in _CODE.finditer(text)}):
+            add(self.names.source(name, i), "name", [name])
+            self.names.add(name, i)
+        for name in sorted({m["var"] for m in _USES.finditer(text)} & self.variables.keys()):
+            target = self.variables.pop(name)
+            if i - target <= NEAR:
+                add(target, "name", [name])
+        for m in _DEFINES.finditer(text):
+            self.variables[m["var"]] = i
+        return found
+
+    def _link_figures(self, i: int, text: str, add: _Add) -> None:
         figures = _figures(text)
         formula = bool(_FORMULA.search(text))
-        here: set[float] = set()  # calculated in this very step
+        results: dict[int, list[str]] = {}  # recalculated here, per earlier step
+        inputs: set[int] = set()
+        here: set[float] = set()
         for f in figures:
             if any(k in here for k in f.keys):
                 continue
-            known = [k for k in f.keys if k in self.seen]
             again = f.result and formula
             if again:
                 here.update(f.keys)
-            if not known:
+            computed = any(k in self.calculated for k in f.keys)
+            if any(self.figures.previous(k, i) for k in f.keys):
+                if not f.small or computed:
+                    add(i - 1, "figure", [f.text], again and computed)
                 continue
-            target = max(self.seen[k] for k in known)
-            computed = any(k in self.calculated for k in known)
-            if target != i - 1 and (f.small or (not computed and self._is_given(f))):
+            if f.small or any(k in self.given for k in f.keys):
                 continue
-            if f.small and not computed:
+            target = next((t for k in f.keys if (t := self.figures.source(k, i)) is not None), None)
+            if target is None:
                 continue
-            add(target, "figure", again and computed, f.text)
+            if again:
+                results.setdefault(target, []).append(f.text)
+            else:
+                inputs.add(target)
+                add(target, "figure", [f.text])
+        for target, on in results.items():
+            if target in inputs:  # the same calculation, not only the same result by chance
+                add(target, "figure", on, True)
         for f in figures:
             for k in f.keys:
-                self.seen[k] = i
+                self.figures.add(k, i)
                 if f.result:
                     self.calculated.add(k)
-
-        self._names(i, text, add)
-        return found
-
-    def _is_given(self, f: _Figure) -> bool:
-        return any(k in self.given for k in f.keys)
-
-    def _names(self, i: int, text: str, add: Callable[[int | None, Basis, bool, str], None]):
-        for name in dict.fromkeys(m["tick"] or m["bare"] for m in _CODE.finditer(text)):
-            add(self.names.get(name), "name", False, name)
-            self.names[name] = i
-        defined = {m["var"] for m in _DEFINES.finditer(text)}
-        for name in dict.fromkeys(m["var"] for m in _USES.finditer(text)):
-            if name in self.variables:
-                add(self.variables[name], "name", False, name)
-        for name in defined:
-            self.variables[name] = i
 
 
 def link_steps(
@@ -225,6 +266,6 @@ def reasons(trace: Trace) -> dict[tuple[str, str], Reason]:
         if key in present:
             a, b = trace.nodes[link.source], trace.nodes[link.target]
             visible = f"{common}\n{a.summary}\n{b.summary}"
-            on = [x for x in link.on if re.search(rf"(?<!\w){re.escape(x)}(?!\w)", visible)]
+            on = [x for x in link.on if re.search(rf"(?<!\w){re.escape(x)}(?!\w)", visible, re.I)]
             out[key] = Reason(link.basis, on[:MAX_SHOWN])
     return out

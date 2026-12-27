@@ -30,7 +30,7 @@
 - Tell whether the right figure was used. A known origin only says where it came from.
 - Verify who reviewed an analysis. The name is typed in; a review is not an electronic signature.
 - Make an application compliant with the EU AI Act or the GDPR.
-- Find a link that is only in the meaning of the text, or prove that a model used a shared figure. Links come from fixed rules.
+- Find a link that is only in the meaning of the text, or prove that a model used a shared figure. Links come from fixed rules. On 31 traces labelled by people, 47% of the links to a step further back were right, and 3% of such links were found.
 - Check calculations written out in words. Only those with an equals sign are checked.
 - Train a model. It writes the files; training happens in another program such as TRL.
 - Explain a model fully. Attribution graphs describe a replacement model that approximates the real one.
