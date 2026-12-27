@@ -16,16 +16,17 @@ own computer.
 
 ## Quick start
 
-With [uv](https://docs.astral.sh/uv/) and Git, no model needed:
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. You need no model and no copy of the code:
 
 ```bash
-git clone https://github.com/stijnmollemans/mapme && cd mapme
+uv tool install git+https://github.com/stijnmollemans/mapme
 echo '<think>16 × 15 = 250 euro.</think>The output costs 250 euro.' > output.txt
-uv run mapme analyse output.txt
+mapme analyse output.txt
 ```
 
 MapMe reports that the calculation is wrong and that 240 was expected. The app is in English, Dutch and French. The command line
-answers in Dutch for now (*Berekening klopt niet ... verwacht 240*). Its JSON export has fixed English field names.
+answers in Dutch for now (*Berekening klopt niet ... verwacht 240*). Its JSON export is in English.
+Next: [Getting started](https://github.com/stijnmollemans/mapme/blob/main/docs/getting-started.md), with an example in Python and for CI.
 
 ## What you can do with it
 
@@ -43,10 +44,12 @@ It reads `<think>` tags, Harmony (gpt-oss), and the JSON of Ollama and of server
   [releases page](https://github.com/stijnmollemans/mapme/releases). They have no Microsoft or Apple certificate, so both
   systems warn at the first start. On Windows choose "More info" and then "Run anyway". On macOS choose "Open Anyway" in
   System Settings, under Privacy & Security.
-- **Web app on your own computer** (needs Node.js to build the interface):
+- **Command line**: `uv tool install git+https://github.com/stijnmollemans/mapme`, update with `uv tool upgrade mapme`. This has no
+  web interface yet; use the desktop app for that, or build it.
+- **Web app on your own computer** (needs Node.js 22 to build the interface):
 
   ```bash
-  uv sync
+  git clone https://github.com/stijnmollemans/mapme && cd mapme
   cd ui && npm ci && npm run build && cd ..
   uv run mapme serve            # open http://127.0.0.1:8765
   ```
@@ -56,7 +59,7 @@ It reads `<think>` tags, Harmony (gpt-oss), and the JSON of Ollama and of server
 ## Check traces in bulk
 
 ```bash
-uv run mapme analyse folder-with-traces/ --format csv --output signals.csv
+mapme analyse folder-with-traces/ --format csv --output signals.csv
 ```
 
 This checks every trace for calculation errors, repetition and an answer that does not match the reasoning. With
@@ -65,21 +68,21 @@ This checks every trace for calculation errors, repetition and an answer that do
 ## Export for code and AI
 
 ```bash
-uv run mapme convert output.txt analysis.json --format analysis           # one trace
-uv run mapme analyse folder-with-traces/ --format jsonl --output all.jsonl # one analysis per line
-uv run mapme schema                                                        # the JSON Schema
+mapme convert output.txt analysis.json --format analysis           # one trace
+mapme analyse folder-with-traces/ --format jsonl --output all.jsonl # one analysis per line
+mapme schema                                                        # the JSON Schema
 ```
 
-Fields and an example in Python: [docs/export.md](https://github.com/stijnmollemans/mapme/blob/main/docs/export.md) (in Dutch).
+Fields and an example in Python: [docs/export.md](https://github.com/stijnmollemans/mapme/blob/main/docs/export.md).
 
 ## Test and fine-tune a model
 
 ```bash
-uv run mapme test questions.jsonl --model qwen3:1.7b --runs 5 --output round1 --include-raw
+mapme test questions.jsonl --model qwen3:1.7b --runs 5 --output round1 --include-raw
 ```
 
 This asks a local model your questions, grades each run, and writes test results and training files for SFT, KTO and DPO.
-How to improve a model in rounds: [docs/training.md](https://github.com/stijnmollemans/mapme/blob/main/docs/training.md) (in Dutch).
+How to improve a model in rounds: [docs/training.md](https://github.com/stijnmollemans/mapme/blob/main/docs/training.md).
 
 ## Status
 

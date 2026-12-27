@@ -9,6 +9,13 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
   woorden ("16 times 15 is 250"), een opsomming die verkeerd is opgeteld, foute vergelijkingen (9.11 > 9.9), een
   verkeerd opgeloste x, omgewisselde cijfers uit de vraag en een antwoord dat een andere optie kiest dan de conclusie.
 - `scripts/benchmark.py` meet trefkans en vals alarm op ProcessBench, een openbare set met gemarkeerde fouten.
+- De opdracht `mapme` is met één regel te installeren, zonder kopie van de broncode:
+  `uv tool install git+https://github.com/stijnmollemans/mapme`.
+- `mapme --version` toont de versie.
+- Engelse documentatie voor ontwikkelaars: beginnen (`docs/getting-started.md`), de export en een model testen.
+
+### Opgelost
+- `mapme serve` gaf een lege pagina als MapMe zonder webinterface geïnstalleerd was. Het zegt nu wat er ontbreekt.
 
 ## [0.2.0] - 2026-12-27
 

@@ -694,10 +694,15 @@ def create_app(
         headers = {"Content-Disposition": f'attachment; filename="{name}.{ext}"'}
         return Response(body, media_type=media, headers=headers)
 
-    static = ui_dir or Path(str(files("mapme"))) / "ui"
+    static = ui_dir or interface_dir()
     if static.is_dir():
         app.mount("/", StaticFiles(directory=static, html=True), name="ui")
     return app
+
+
+def interface_dir() -> Path:
+    """The built web interface; it does not exist in an installation from the source code."""
+    return Path(str(files("mapme"))) / "ui"
 
 
 def _run_events(
