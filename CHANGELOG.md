@@ -4,6 +4,13 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Toegevoegd
+- **Gesprekken met een agent**: MapMe leest een gesprek met beurten, toolaanroepen en toolresultaten als één trace, in de
+  vorm van OpenAI, Ollama, Anthropic en gpt-oss. De app groepeert per beurt. Er zijn signalen voor een tool die een fout
+  gaf, een aanroep zonder resultaat en een herhaalde aanroep met hetzelfde resultaat. Bij een cijfer in het antwoord staat of het
+  uit een tool komt. Zie [docs/agents.md](docs/agents.md). Zo'n export heeft formaat `mapme.trace/5`; MapMe 0.2.0 kan die
+  niet inlezen.
+
 ## [0.2.0] - 2026-12-27
 
 MapMe spreekt nu ook Frans en toont per redeneerstap of ze het antwoord helpt of tegenwerkt. Dit is een pre-release:

@@ -11,6 +11,8 @@ const NL: Record<Signal["kind"], Describe> = {
   open_doubt: () => "De redenering eindigt op een correctie of zijspoor, zonder conclusie",
   no_answer: () => "Er is geen antwoord: de uitvoer is mogelijk afgebroken",
   unsourced: (s) => `Het getal ${s.expected} staat niet in de vraag of de redenering`,
+  tool_error: () => "De tool gaf een fout terug",
+  no_result: () => "Van deze toolaanroep staat geen resultaat in het gesprek",
 };
 
 const EN: Record<Signal["kind"], Describe> = {
@@ -21,6 +23,8 @@ const EN: Record<Signal["kind"], Describe> = {
   open_doubt: () => "The reasoning ends on a correction or tangent, without a conclusion",
   no_answer: () => "There is no answer: the output may have been cut off",
   unsourced: (s) => `The figure ${s.expected} is not in the question or the reasoning`,
+  tool_error: () => "The tool gave back an error",
+  no_result: () => "The conversation holds no result for this tool call",
 };
 
 const FR: Record<Signal["kind"], Describe> = {
@@ -31,6 +35,8 @@ const FR: Record<Signal["kind"], Describe> = {
   open_doubt: () => "Le raisonnement se termine par une correction ou une digression, sans conclusion",
   no_answer: () => "Il n'y a pas de réponse : la sortie a peut-être été coupée",
   unsourced: (s) => `Le nombre ${s.expected} ne figure ni dans la question ni dans le raisonnement`,
+  tool_error: () => "L'outil a renvoyé une erreur",
+  no_result: () => "La conversation ne contient pas de résultat pour cet appel d'outil",
 };
 
 const DESCRIBE: Record<Lang, typeof NL> = { nl: NL, en: EN, fr: FR };
@@ -65,7 +71,7 @@ export function matchingSteps(trace: TraceView, f: StepFilter): Set<string> | nu
   return new Set(
     trace.nodes
       .filter((n) => {
-        const text = fold([n.summary, ...n.annotations.map((a) => a.text)].join(" "));
+        const text = fold([n.summary, n.tool?.name ?? "", ...n.annotations.map((a) => a.text)].join(" "));
         return (
           words.every((w) => text.includes(w)) &&
           (!f.type || n.type === f.type) &&

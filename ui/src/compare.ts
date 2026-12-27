@@ -2,7 +2,11 @@ import type { NodeType, TraceView } from "./types";
 
 export const NODE_TYPES: NodeType[] = [
   "rephrase", "assumption", "derivation", "check", "correction", "tangent", "conclusion",
+  "message", "tool_call", "tool_result",
 ];
+
+/** These come from the conversation itself, so a user cannot change them. */
+export const AGENT_TYPES: NodeType[] = ["message", "tool_call", "tool_result"];
 
 export interface TraceStats {
   steps: number;

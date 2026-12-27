@@ -1,6 +1,10 @@
 export type NodeType =
-  | "rephrase" | "assumption" | "derivation" | "check" | "correction" | "tangent" | "conclusion";
-export type EdgeType = "follows_from" | "corrects" | "rejects" | "alternative_to" | "refers_to";
+  | "rephrase" | "assumption" | "derivation" | "check" | "correction" | "tangent" | "conclusion"
+  | AgentType;
+/** Only in agent runs (spec-agents A3); a user cannot turn a step into one of these. */
+export type AgentType = "message" | "tool_call" | "tool_result";
+export type EdgeType = "follows_from" | "corrects" | "rejects" | "alternative_to" | "refers_to"
+  | "result_of";
 
 export interface Annotation { text: string; label: "error" | "crucial" | "doubtful" | null }
 export interface TraceNode {
@@ -13,11 +17,15 @@ export interface TraceNode {
   /** Start of the step as a share of the reasoning (0-1); absent without raw text. */
   position?: number;
   tokens_estimate?: number;
+  /** Only in agent runs: turn of the model, writer of a message, and the tool of a call or result. */
+  turn?: number;
+  role?: "user" | "system" | "assistant";
+  tool?: { name: string; error: boolean };
 }
 /** A step worth a second look (spec-fase3 H1-H3). */
 export interface Signal {
   kind: "arithmetic" | "answer_mismatch" | "revised" | "repeated" | "open_doubt" | "no_answer"
-    | "unsourced";
+    | "unsourced" | "tool_error" | "no_result";
   /** null: the signal is about the answer, not about a step (H9). */
   node_id: string | null;
   related: string | null;
@@ -27,7 +35,8 @@ export interface Signal {
 }
 /** Where a figure in the answer comes from (spec-fase4 J1). */
 export type FigureOrigin =
-  | "question" | "calculated" | "answer_calculated" | "miscalculated" | "tainted" | "stated" | "answer";
+  | "question" | "calculated" | "answer_calculated" | "miscalculated" | "tainted" | "tool" | "stated"
+  | "answer";
 export interface Figure { value: string; origin: FigureOrigin; node_id: string | null }
 /** A person's judgement of the whole analysis (spec-fase5 K1). */
 export interface Review {

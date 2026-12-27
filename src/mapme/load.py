@@ -7,7 +7,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from mapme.parsers import ParseError, parse_any
+from mapme.agent import conversation_trace, harmony_trace
+from mapme.parsers import ParseError, parse_any, parse_json
 from mapme.segment import build_trace
 from mapme.trace import Trace
 
@@ -31,7 +32,18 @@ def load_trace(text: str, *, prompt: str = "") -> Trace:
             raise ParseError(
                 f"invalid MapMe export: {where + ': ' if where else ''}{first['msg']}"
             ) from None
-    return build_trace(parse_any(text), prompt=prompt, adapter="import")
+    return _agent_run(text, prompt) or build_trace(parse_any(text), prompt=prompt, adapter="import")
+
+
+def _agent_run(text: str, prompt: str) -> Trace | None:
+    """A conversation with turns or tools; None for the output of one question."""
+    payload = parse_json(text)
+    try:
+        if payload is not None:
+            return conversation_trace(payload, prompt=prompt)
+        return harmony_trace(text, prompt=prompt) if "<|channel|>" in text else None
+    except RecursionError:
+        raise ParseError("JSON is nested too deeply") from None
 
 
 def read_trace(path: Path, *, prompt: str = "") -> Trace:

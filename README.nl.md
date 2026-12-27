@@ -26,6 +26,8 @@ MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 
 - **Een fout antwoord uitzoeken**: zie in welke stap het misging, en of het antwoord de eigen conclusie volgt.
 - **Modeluitvoer controleren in een script of CI**: `mapme analyse` leest een hele map en geeft een afsluitcode.
+- **Een agent nakijken**: zie elke beurt met de toolaanroepen en resultaten, mislukte tools, herhaalde aanroepen, en welke
+  cijfers in het antwoord uit een tool komen ([voorbeeld en formaten](docs/agents.md)).
 - **Modellen of prompts vergelijken**: leg twee traces naast elkaar, of stel dezelfde vraag tot vijf keer.
 - **Een stap aanpassen**: laat een lokaal model vanaf die stap verder redeneren en kijk of het antwoord verandert.
 - **Een ander AI-model laten meelezen**: geef het de export, die zichzelf uitlegt.

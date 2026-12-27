@@ -3,7 +3,7 @@ import { stepNumber } from "../signals";
 import type { Figure, TraceView } from "../types";
 
 /** Most doubtful first. A calculation in the answer counts as calculated, just like one in a step. */
-const GROUPS = ["answer", "miscalculated", "tainted", "stated", "calculated", "question"] as const;
+const GROUPS = ["answer", "miscalculated", "tainted", "stated", "tool", "calculated", "question"] as const;
 const groupOf = (f: Figure) => (f.origin === "answer_calculated" ? "calculated" : f.origin);
 
 /** Where does each figure in the answer come from? (spec-fase4 J1, J3) */

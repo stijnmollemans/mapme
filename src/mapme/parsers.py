@@ -115,6 +115,16 @@ def parse_any(text: str) -> RawTrace:
         raise ParseError("JSON is nested too deeply") from None
 
 
+def parse_json(text: str) -> Any | None:
+    """The JSON, JSON Lines or event stream in the text; None when it is something else."""
+    if _TOO_DEEP.match(text):
+        raise ParseError("JSON is nested too deeply")
+    try:
+        return _load_json(text)
+    except RecursionError:
+        raise ParseError("JSON is nested too deeply") from None
+
+
 def _parse_any(text: str) -> RawTrace:
     payload = _load_json(text)
     if payload is not None:

@@ -61,6 +61,7 @@ from mapme.summarise import (
     shorten,
 )
 from mapme.trace import (
+    AGENT_TYPES,
     DISCLAIMER,
     INTERNALS_DISCLAIMER,
     Annotation,
@@ -402,6 +403,8 @@ def create_app(
             raise HTTPException(404, "unknown model or step") from None
         if not trace.thinking:
             raise HTTPException(422, "stapinvloed vraagt de ruwe tekst, en die ontbreekt")
+        if trace.is_agent_run:
+            raise HTTPException(422, "stapinvloed werkt nog niet voor een gesprek met een agent")
         context = step_influence.chat_context(trace, req.node_id, form)
         if not registry.extra_installed():
             raise HTTPException(501, 'installeer de uitbreiding: pip install "mapme[internals]"')
@@ -561,6 +564,10 @@ def create_app(
         if node is None:
             raise HTTPException(404, "node not found")
         before = node.model_copy()
+        if patch.type not in (None, node.type) and {patch.type, node.type} & AGENT_TYPES:
+            raise HTTPException(
+                422, "een bericht, toolaanroep of toolresultaat kan niet van type veranderen"
+            )
         if patch.type is not None:
             node.type = patch.type
         if patch.annotations is not None:
@@ -610,14 +617,16 @@ def create_app(
             except ModelUnavailableError as e:
                 raise HTTPException(502, str(e)) from None
 
+        nodes = [n for n in trace.nodes if n.tool is None]  # a tool keeps its own short form
+
         def events() -> Generator[str]:
             found = {}
-            for i, node in enumerate(trace.nodes):
-                yield _sse("progress", {"done": i, "total": len(trace.nodes)})
+            for i, node in enumerate(nodes):
+                yield _sse("progress", {"done": i, "total": len(nodes)})
                 found[node.id] = summarise(trace.raw_text(node.id))
-            if any((n.summary, n.summary_source) != found[n.id] for n in trace.nodes):
+            if any((n.summary, n.summary_source) != found[n.id] for n in nodes):
                 trace.steps_changed()
-            for node in trace.nodes:
+            for node in nodes:
                 node.summary, node.summary_source = found[node.id]
             yield _sse("trace", view(trace_id, trace))
 
@@ -629,6 +638,8 @@ def create_app(
         trace = store.get(trace_id)
         if req.node_id not in {n.id for n in trace.nodes}:
             raise HTTPException(404, "node not found")
+        if trace.is_agent_run:
+            raise HTTPException(422, "'wat als' werkt nog niet voor een gesprek met een agent")
         if not trace.thinking:
             raise HTTPException(422, "zonder ruwe tekst kan een model niet verder redeneren")
         if not trace.prompt.strip():
