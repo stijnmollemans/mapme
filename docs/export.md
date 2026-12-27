@@ -15,6 +15,8 @@ MapMe exports an analysis as one JSON file that explains itself. Read it in a sc
   ```bash
   mapme analyse folder-with-traces/ --format jsonl --output analyses.jsonl
   ```
+  A file in that folder may itself hold many runs: one response per line, a JSON list, or the batch output of OpenAI and
+  vLLM. The `custom_id` or `id` from the file is then in `run.params.source_id`.
 - **Through the local API**, while `mapme serve` runs. `POST /api/import` with `{"text": "...", "prompt": "..."}` returns an
   `id`. Then `GET /api/traces/<id>/export?format=analysis` gives the file.
 
