@@ -31,3 +31,9 @@ jobs:
           done
       # Only examples from the half that is meant for developing the rules.
       - run: uv run python scripts/benchmark.py /tmp/processbench --examples 200
+      - name: The same with the rules on main, to compare (temporary)
+        run: |
+          git fetch --depth 1 origin main && git worktree add /tmp/old FETCH_HEAD
+          echo 'ERROR_KINDS = frozenset({SignalKind.ARITHMETIC})' >> /tmp/old/src/mapme/signals.py
+          cp scripts/benchmark.py /tmp/old/scripts/
+          cd /tmp/old && uv sync --locked -q && echo OLD-RULES && uv run python scripts/benchmark.py /tmp/processbench
