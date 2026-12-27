@@ -70,5 +70,5 @@
     "right_solutions": 606,
     "false_alarms": 5
   },
-  "limits": "Small sample of own runs: four, by two small models, two kinds of question. Only calculations, comparisons and simple equations are checked, not logic, code or facts."
+  "limits": "Small sample of own runs: 4, by two small models, two sorts of question. Only calculations, comparisons and simple equations are checked, not logic, code or facts."
 }

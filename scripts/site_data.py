@@ -128,7 +128,7 @@ def main() -> None:
             f"Python {platform.python_version()}",
         },
         "public_test_set": processbench(),
-        "limits": "Small sample of own runs: four, by two small models, two kinds of question. Only "
+        "limits": "Small sample of own runs: 4, by two small models, two sorts of question. Only "
         "calculations, comparisons and simple equations are checked, not logic, code or facts.",
     }  # fmt: skip
     write("results.json", results)
