@@ -16,6 +16,8 @@ SITE = Path(__file__).resolve().parents[1] / "site"
 PAGE = (SITE / "index.html").read_text(encoding="utf-8")
 TEXT = (SITE / "text.js").read_text(encoding="utf-8")
 RESULTS = json.loads((SITE / "data" / "results.json").read_text(encoding="utf-8"))
+CHANGELOG = (SITE.parent / "CHANGELOG.md").read_text(encoding="utf-8")
+PUBLISHED = RESULTS["version"]  # the release that the site offers
 
 
 def test_every_text_exists_in_english_and_french():
@@ -38,16 +40,20 @@ def test_numbers_on_the_page_are_the_measured_ones():
     assert f"{RESULTS['speed']['milliseconds']} ms".replace(".", ",") in PAGE
     assert f"{longest:,}".replace(",", ".") in PAGE
     assert f"{longest:,}" in TEXT
-    assert __version__ in PAGE and __version__ == RESULTS["version"]
+    assert PUBLISHED in PAGE
 
 
-def test_downloads_are_of_this_version():
+def test_downloads_are_of_the_published_version():
+    # Between the version bump and the release the site still offers the previous installers.
+    versions = re.findall(r"^## \[(\d[\d.]*)\]", CHANGELOG, flags=re.M)
+    assert versions[0] == __version__
+    assert PUBLISHED in versions[:2]
     release = "https://github.com/stijnmollemans/mapme/releases/"
     links = re.findall(rf'href="{re.escape(release)}download/([^"]+)"', PAGE)
     assert len(links) == 5
-    assert all(link.startswith(f"v{__version__}/MapMe_{__version__}_") for link in links)
+    assert all(link.startswith(f"v{PUBLISHED}/MapMe_{PUBLISHED}_") for link in links)
     for text in (PAGE, TEXT, (SITE / "llms.txt").read_text(encoding="utf-8")):
-        assert set(re.findall(r"releases/tag/v([\d.]+)", text)) == {__version__}
+        assert set(re.findall(r"releases/tag/v([\d.]+)", text)) == {PUBLISHED}
 
 
 def test_trace_schema_is_current():

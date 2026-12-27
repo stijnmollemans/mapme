@@ -4,21 +4,38 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+## [0.2.0] - 2026-12-27
+
+MapMe spreekt nu ook Frans en toont per redeneerstap of ze het antwoord helpt of tegenwerkt. Dit is een pre-release:
+MapMe is nog niet getest met gebruikers.
+
+### Installeren
+- **Windows**: `MapMe_0.2.0_x64-setup.exe`, of `arm64-setup.exe` voor een ARM-processor. Windows waarschuwt omdat de
+  installer geen certificaat van Microsoft heeft. Kies "Meer informatie" en dan "Toch uitvoeren".
+- **macOS** (Apple silicon): `MapMe_0.2.0_aarch64.dmg`. Weigert macOS de app te openen, ga dan naar Systeeminstellingen,
+  Privacy en beveiliging, en kies "Open toch".
+- **Linux** (x64): het `.deb`-bestand of de `.AppImage`.
+- Zelf nagaan dat een bestand hier gebouwd is: `gh attestation verify <bestand> --repo stijnmollemans/mapme`.
+- Het Python-pakket bevat nu ook de webinterface, zodat `mapme serve` werkt zonder de broncode. Het staat nog niet op PyPI.
+
+### Toegevoegd
+- De app is er ook in het **Frans**, met een Frans voorbeeld. MapMe start in de eerste taal van de browser die het kent.
+- MapMe herkent redeneerstappen in het Frans ("Attendez", "Vérifions", "Donc"), en Franse getallen in woorden, maanden
+  en verwijzingen. Een samenvatting door een model komt bij een Franse stap ook in het Frans.
+- **Effect per stap**: per stap staat erbij of ze het antwoord helpt, tegenwerkt of weinig effect heeft, met de kans met
+  en zonder die stap. Berekenen vraagt de uitbreiding `mapme[internals]` en kan daarom niet in de desktopapp. Die toont
+  het effect wel in een analyse die u inleest.
+- De online demo is er in het Nederlands, Engels en Frans. Rapporten (PDF, Markdown) blijven in het Nederlands.
+
 ### Gewijzigd
 - Interne invloed telt alleen nog wat bij het antwoord uitkomt. Eerder telden alle verbindingen van een stap, waardoor
   een verworpen gok zwaarder kon wegen dan de correctie. Oude analyses blijven leesbaar en vermelden de oude weging.
 - Het model krijgt de tekst in zijn eigen gespreksvorm, en MapMe verklaart het begin van het antwoordwoord.
+- Een export met het effect per stap heeft formaat `mapme.trace/4`. MapMe 0.1.0 kan die niet inlezen.
 
-### Installeren
-- Het Python-pakket bevat nu ook de webinterface, zodat `mapme serve` werkt zonder de broncode. Een workflow kan het pakket
-  op PyPI zetten.
-
-### Toegevoegd
-- Per stap staat erbij of ze het antwoord helpt, tegenwerkt of weinig effect heeft, met de kans met en zonder die stap.
-- De app is er ook in het **Frans**, met een Frans voorbeeld. MapMe start in de eerste taal van de browser die het kent.
-- MapMe herkent redeneerstappen in het Frans ("Attendez", "Vérifions", "Donc"), en Franse getallen in woorden, maanden
-  en verwijzingen. Een samenvatting door een model komt bij een Franse stap ook in het Frans.
-- De online demo is er in het Nederlands, Engels en Frans. Rapporten (PDF, Markdown) blijven in het Nederlands.
+### Bekende beperkingen
+- Een stap die er niet toe doet, kan toch "werkt tegen" krijgen. Het effect gaat over de tekst zonder die stap en zegt
+  niet of de stap waar is.
 
 ### Documentatie
 - `README.md` is voortaan Engels en toont MapMe in beeld. De Nederlandse versie staat in `README.nl.md`.
