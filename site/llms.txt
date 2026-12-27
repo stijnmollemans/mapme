@@ -1,6 +1,6 @@
 # MapMe
 
-> MapMe is a program for developers who work with open-weight AI models. It turns the reasoning text of an open-weight model into a clickable diagram, redoes the calculations and points to steps worth a second look. It runs on the user's own computer. Version 0.1.0, in testing. Licence GPL-3.0. By Stijn Mollemans.
+> MapMe is a program for developers who work with open-weight AI models. It turns the reasoning text of an open-weight model into a clickable diagram, redoes the calculations and points to steps worth a second look. It runs on the user's own computer. Version 0.2.0, in testing. Licence GPL-3.0. By Stijn Mollemans.
 
 ## What it can do
 
@@ -20,7 +20,7 @@
 - Write training files with `--include-raw`: sft.jsonl, kto.jsonl and dpo.jsonl, in the formats of TRL. Runs with an unknown verdict and questions with split "test" are left out. DPO needs a right and a wrong run on the same question.
 - Export to JSON, CSV, GraphML, Markdown and PDF.
 - Read and compute attribution graphs with circuit-tracer.
-- For a chosen step, show the share of influence of each earlier step, and whether leaving that step out makes the first token of the answer word more or less likely (helps, little effect, works against). This describes the model without that text, not whether a step is true. In the source code, not in the installers of v0.1.0. Also in PDF, Markdown and CSV (step_effects.csv); such a trace has format mapme.trace/4.
+- For a chosen step, show the share of influence of each earlier step, and whether leaving that step out makes the first token of the answer word more or less likely (helps, little effect, works against). This describes the model without that text, not whether a step is true. Computing this needs the Python version with the extra mapme[internals]; the desktop app only shows it in an imported analysis. Also in PDF, Markdown and CSV (step_effects.csv); such a trace has format mapme.trace/4.
 
 ## What it cannot do
 
@@ -38,10 +38,10 @@
 - Real runs done with Qwen3 1.7B and DeepSeek-R1 1.5B. The gpt-oss format is read, but no real gpt-oss run has been done.
 - The SFT, KTO and DPO trainers of TRL 1.20 read the training files and did one step with a tiny model with random weights. Whether a model gets better from them has not been measured. It can also get worse.
 - No user tests yet. Time saved has not been measured.
-- The code is public. Version 0.1.0 is a pre-release with installers for Windows (x64, ARM64), macOS (Apple silicon) and Linux x64 (.deb, AppImage). They have no Microsoft or Apple certificate, so both systems warn at the first start. The command line (`uv run mapme`) needs the code, git and uv.
+- The code is public. Version 0.2.0 is a pre-release with installers for Windows (x64, ARM64), macOS (Apple silicon) and Linux x64 (.deb, AppImage). They have no Microsoft or Apple certificate, so both systems warn at the first start. The command line (`uv run mapme`) needs the code, git and uv.
 - Check that an installer was built from this code: `gh attestation verify FILE --repo stijnmollemans/mapme`.
-- Version 0.1.0 of the app is in Dutch and English. The demo and the code on main are also in French; French comes with the next release. PDF and Markdown reports and the command line are in Dutch.
-- Reasoning steps are recognised in Dutch, English, French and Chinese (French: main only, until the next release).
+- The app and the demo are in Dutch, English and French. PDF and Markdown reports and the command line are in Dutch.
+- Reasoning steps are recognised in Dutch, English, French and Chinese.
 - Raw reasoning text is hidden and left out of exports unless the user asks for it.
 
 ## Files
@@ -52,7 +52,7 @@
 - [Trace format](data/trace.schema.json): JSON Schema
 - [Error codes](data/errors.json): exit codes and API errors, with what to do
 - [Measurements](data/results.json): results and method
-- [Installers](https://github.com/stijnmollemans/mapme/releases/tag/v0.1.0): version 0.1.0, release notes in Dutch
+- [Installers](https://github.com/stijnmollemans/mapme/releases/tag/v0.2.0): version 0.2.0, release notes in English, Dutch and French
 - [Code](https://github.com/stijnmollemans/mapme): Python and TypeScript, GPL-3.0
 - [Tests](https://github.com/stijnmollemans/mapme/tree/main/tests)
 - [Testing and training](https://github.com/stijnmollemans/mapme/blob/main/docs/training.md): how it works and what to watch for, in Dutch
