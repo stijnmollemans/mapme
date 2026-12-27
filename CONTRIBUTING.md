@@ -38,7 +38,7 @@ npm run e2e
 - Eén onderwerp per pull request, met een verwijzing naar de issue of spec.
 - Een bugfix begint met een commit met een falende test. Daarna volgt de fix, zonder die test te wijzigen.
 - Commits volgen [Conventional Commits](https://www.conventionalcommits.org/) en zijn in het Engels, net als de code.
-  Teksten voor gebruikers en documentatie zijn in het Nederlands.
+  Teksten voor gebruikers zijn in het Nederlands. De documentatie voor ontwikkelaars (`docs/*.md`) is in het Engels.
 - Ruwe redeneertekst staat nooit standaard aan, niet op het scherm en niet in een export.
 - Gebruik geen echte persoonsgegevens in tests, voorbeelden of schermafbeeldingen.
 - [REVIEW.md](REVIEW.md) zegt waarop een pull request wordt nagekeken.
@@ -54,7 +54,19 @@ in English or Dutch. Report a vulnerability in private, see [SECURITY.md](SECURI
 1. For a new feature, open an issue first. MapMe does not build a feature without an approved spec
    (see [docs/sdlc](docs/sdlc/README.md), in Dutch).
 2. A small bug or a documentation fix can go straight to a pull request.
-3. Set up the project and run the checks with the commands [above](#opzetten-en-controleren).
+3. Set up the project and run the checks. You need [uv](https://docs.astral.sh/uv/), Node.js 22 and Google Chrome.
+   ```bash
+   git clone https://github.com/stijnmollemans/mapme && cd mapme
+   uv sync
+   uv run ruff check . && uv run ruff format --check . && uv run pytest -q
+
+   cd ui
+   npm ci
+   npm run typecheck && npm test && npm run build && npm run e2e
+   cd ..
+
+   uv run mapme serve            # your version, on http://127.0.0.1:8765
+   ```
 4. Keep to one subject per pull request and link the issue or spec.
 5. Start a bug fix with a commit that adds a failing test. Then add the fix without changing that test.
 6. Write code and [Conventional Commits](https://www.conventionalcommits.org/) in English. We can help with Dutch texts.
