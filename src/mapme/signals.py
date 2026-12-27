@@ -1,4 +1,5 @@
-"""Signals: deterministic checks that point to steps worth a second look (spec-fase3 H1-H4).
+"""Signals: deterministic checks that point to steps worth a second look (spec-fase3 H1-H4,
+spec-fouten.md).
 
 Offline and rule based. A signal is a hint, not a verdict, and no signal does not mean that the
 reasoning is right. Signals are computed on demand and never stored in the trace. They hold step
@@ -13,8 +14,10 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 from typing import Any
 
-from mapme.arithmetic import NUMBER, plain_numbers, same_number, wrong_calculations
+from mapme.arithmetic import NUMBER, calculations, plain_numbers, same_number
+from mapme.claims import misquoted, turned_choice, wrong_solutions, wrong_sums
 from mapme.figures import unsourced_figures
+from mapme.formula import wrong_formulas
 from mapme.trace import NodeType, Trace
 
 
@@ -26,6 +29,15 @@ class SignalKind(StrEnum):
     OPEN_DOUBT = "open_doubt"
     NO_ANSWER = "no_answer"
     UNSOURCED = "unsourced"
+    COMPARISON = "comparison"
+    EQUATION = "equation"
+    MISQUOTED = "misquoted"
+
+
+# These say that something is wrong; the other kinds only ask for a second look.
+ERROR_KINDS = frozenset(
+    {SignalKind.ARITHMETIC, SignalKind.COMPARISON, SignalKind.EQUATION, SignalKind.MISQUOTED}
+)
 
 
 @dataclass(frozen=True)
@@ -49,6 +61,8 @@ def find_signals(trace: Trace) -> list[Signal]:
     texts = _texts(trace)
     found = [
         *_arithmetic(trace, texts),
+        *_equations(trace, texts),
+        *_misquoted(trace, texts),
         *_conclusions(trace, texts),
         *_repeated(trace, texts),
         *_ending(trace, texts),
@@ -81,10 +95,44 @@ def _arithmetic(trace: Trace, texts: list[str]) -> Iterator[Signal]:
 
 
 def _calculations(text: str, node_id: str | None) -> Iterator[Signal]:
-    for expression, expected in dict.fromkeys(
-        (w.expression, w.expected) for w in wrong_calculations(text)
-    ):
-        yield Signal(SignalKind.ARITHMETIC, node_id, expression=expression, expected=expected)
+    checked = list(calculations(text))
+    wrong = [(SignalKind.ARITHMETIC, w.expression, w.expected) for _, _, w in checked if w]
+    seen = {_figures(f"{left} {right}") for left, right, _ in checked}
+    for f in wrong_formulas(text):
+        if _figures(f.expression) not in seen:
+            kind = SignalKind.COMPARISON if f.comparison else SignalKind.ARITHMETIC
+            wrong.append((kind, f.expression, f.expected))
+    seen |= {_figures(expression) for _, expression, _ in wrong}
+    for c in wrong_sums(text):
+        if _figures(c.expression) not in seen:
+            wrong.append((SignalKind.ARITHMETIC, c.expression, c.expected))
+    for kind, expression, expected in dict.fromkeys(wrong):
+        yield Signal(kind, node_id, expression=expression, expected=expected)
+
+
+def _figures(text: str) -> tuple[str, ...]:
+    return tuple(re.findall(NUMBER, text))
+
+
+def _equations(trace: Trace, texts: list[str]) -> Iterator[Signal]:
+    for i, wrong in dict.fromkeys(wrong_solutions(texts)):
+        yield Signal(
+            SignalKind.EQUATION,
+            trace.nodes[i].id,
+            expression=wrong.expression,
+            expected=wrong.expected,
+        )
+
+
+def _misquoted(trace: Trace, texts: list[str]) -> Iterator[Signal]:
+    """Against the question, or the first step when there is none: that one often repeats it."""
+    asked = trace.prompt.strip()
+    given, rest = (asked, texts) if asked else (texts[0], texts[1:])
+    offset = len(texts) - len(rest)
+    for i, stated, right in misquoted(given, rest):
+        yield Signal(
+            SignalKind.MISQUOTED, trace.nodes[i + offset].id, expression=stated, expected=right
+        )
 
 
 # --- conclusions and answer ----------------------------------------------------------------
@@ -107,6 +155,12 @@ def _about(text: str) -> frozenset[str]:
 
 
 def _conclusions(trace: Trace, texts: list[str]) -> Iterator[Signal]:
+    last_step = next(
+        (i for i in reversed(range(len(texts))) if trace.nodes[i].type is NodeType.CONCLUSION), None
+    )
+    if last_step is not None and (chosen := turned_choice(texts[last_step], trace.answer)):
+        yield Signal(SignalKind.ANSWER_MISMATCH, trace.nodes[last_step].id, expected=chosen)
+        return
     results = [
         (i, n, r, _about(text))
         for i, (n, text) in enumerate(zip(trace.nodes, texts, strict=True))
@@ -227,3 +281,13 @@ def describe(signal: Signal, index: dict[str, int]) -> str:
             return "Er is geen antwoord: de uitvoer is mogelijk afgebroken"
         case SignalKind.UNSOURCED:
             return f"Het getal {signal.expected} staat niet in de vraag of de redenering"
+        case SignalKind.COMPARISON:
+            return f"Vergelijking klopt niet: {signal.expression} (het is {signal.expected})"
+        case SignalKind.EQUATION:
+            return (
+                f"Volgt niet uit de vorige stap: {signal.expression} (verwacht {signal.expected})"
+            )
+        case SignalKind.MISQUOTED:
+            return (
+                f"Cijfer verkeerd overgenomen: {signal.expression} in plaats van {signal.expected}"
+            )

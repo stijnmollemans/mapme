@@ -114,7 +114,7 @@ def main() -> None:
             f"Python {platform.python_version()}",
         },
         "limits": "Small sample: four runs of two small models on two kinds of question. Only "
-        "calculations written with an equals sign are checked, not those written out in words.",
+        "calculations, comparisons and simple equations are checked, not logic, code or facts.",
     }  # fmt: skip
     write("results.json", results)
     write("trace.schema.json", trace_schema())

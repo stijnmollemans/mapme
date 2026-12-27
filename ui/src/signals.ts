@@ -11,6 +11,9 @@ const NL: Record<Signal["kind"], Describe> = {
   open_doubt: () => "De redenering eindigt op een correctie of zijspoor, zonder conclusie",
   no_answer: () => "Er is geen antwoord: de uitvoer is mogelijk afgebroken",
   unsourced: (s) => `Het getal ${s.expected} staat niet in de vraag of de redenering`,
+  comparison: (s) => `Vergelijking klopt niet: ${s.expression} (het is ${s.expected})`,
+  equation: (s) => `Volgt niet uit de vorige stap: ${s.expression} (verwacht ${s.expected})`,
+  misquoted: (s) => `Cijfer verkeerd overgenomen: ${s.expression} in plaats van ${s.expected}`,
 };
 
 const EN: Record<Signal["kind"], Describe> = {
@@ -21,6 +24,9 @@ const EN: Record<Signal["kind"], Describe> = {
   open_doubt: () => "The reasoning ends on a correction or tangent, without a conclusion",
   no_answer: () => "There is no answer: the output may have been cut off",
   unsourced: (s) => `The figure ${s.expected} is not in the question or the reasoning`,
+  comparison: (s) => `Comparison is wrong: ${s.expression} (it is ${s.expected})`,
+  equation: (s) => `Does not follow from the step before: ${s.expression} (expected ${s.expected})`,
+  misquoted: (s) => `Figure copied wrongly: ${s.expression} instead of ${s.expected}`,
 };
 
 const FR: Record<Signal["kind"], Describe> = {
@@ -31,6 +37,9 @@ const FR: Record<Signal["kind"], Describe> = {
   open_doubt: () => "Le raisonnement se termine par une correction ou une digression, sans conclusion",
   no_answer: () => "Il n'y a pas de réponse : la sortie a peut-être été coupée",
   unsourced: (s) => `Le nombre ${s.expected} ne figure ni dans la question ni dans le raisonnement`,
+  comparison: (s) => `Comparaison incorrecte : ${s.expression} (en fait ${s.expected})`,
+  equation: (s) => `Ne découle pas de l'étape précédente : ${s.expression} (attendu ${s.expected})`,
+  misquoted: (s) => `Nombre mal recopié : ${s.expression} au lieu de ${s.expected}`,
 };
 
 const DESCRIBE: Record<Lang, typeof NL> = { nl: NL, en: EN, fr: FR };

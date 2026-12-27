@@ -4,6 +4,12 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Toegevoegd
+- MapMe vindt meer soorten fouten: berekeningen met haakjes, machten, breuken, wortels, `mod`, procenten, eenheden en
+  woorden ("16 times 15 is 250"), een opsomming die verkeerd is opgeteld, foute vergelijkingen (9.11 > 9.9), een
+  verkeerd opgeloste x, omgewisselde cijfers uit de vraag en een antwoord dat een andere optie kiest dan de conclusie.
+- `scripts/benchmark.py` meet trefkans en vals alarm op ProcessBench, een openbare set met gemarkeerde fouten.
+
 ## [0.2.0] - 2026-12-27
 
 MapMe spreekt nu ook Frans en toont per redeneerstap of ze het antwoord helpt of tegenwerkt. Dit is een pre-release:
