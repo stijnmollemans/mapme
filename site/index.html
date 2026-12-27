@@ -126,7 +126,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
 <main id="main">
 <header class="wrap hero">
   <div>
-    <span class="state" data-t="state">Versie 0.2.0, in test</span>
+    <span class="state" data-t="state">Versie 0.3.0, in test</span>
     <h1 data-t="h1">Zie hoe een AI&#8209;model tot zijn antwoord komt</h1>
     <p class="lead" data-t="lead">MapMe is een programma voor ontwikkelaars die met open AI-modellen werken. Het tekent de redenering van een model als een diagram en rekent de berekeningen na. U ziet in welke stap het misging.</p>
     <div class="cta"><a class="btn primary" href="demo.html" data-t="cta1">Open de demo</a><a href="#install" data-t="cta2">Installeer de app</a></div>
@@ -160,13 +160,13 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
   <h2 data-t="b0">De app installeren</h2>
   <p class="sub" data-t="b1">Met de app hebt u geen git of uv nodig. Kies het bestand voor uw computer.</p>
   <dl class="rows text">
-    <div><dt>Windows</dt><dd><a href="https://github.com/stijnmollemans/mapme/releases/download/v0.2.0/MapMe_0.2.0_x64-setup.exe">Intel, AMD (.exe)</a> · <a href="https://github.com/stijnmollemans/mapme/releases/download/v0.2.0/MapMe_0.2.0_arm64-setup.exe">ARM (.exe)</a></dd></div>
-    <div><dt>macOS</dt><dd><a href="https://github.com/stijnmollemans/mapme/releases/download/v0.2.0/MapMe_0.2.0_aarch64.dmg">Apple silicon (.dmg)</a></dd></div>
-    <div><dt>Linux x64</dt><dd><a href="https://github.com/stijnmollemans/mapme/releases/download/v0.2.0/MapMe_0.2.0_amd64.deb">Debian, Ubuntu (.deb)</a> · <a href="https://github.com/stijnmollemans/mapme/releases/download/v0.2.0/MapMe_0.2.0_amd64.AppImage">AppImage</a></dd></div>
+    <div><dt>Windows</dt><dd><a href="https://github.com/stijnmollemans/mapme/releases/download/v0.3.0/MapMe_0.3.0_x64-setup.exe">Intel, AMD (.exe)</a> · <a href="https://github.com/stijnmollemans/mapme/releases/download/v0.3.0/MapMe_0.3.0_arm64-setup.exe">ARM (.exe)</a></dd></div>
+    <div><dt>macOS</dt><dd><a href="https://github.com/stijnmollemans/mapme/releases/download/v0.3.0/MapMe_0.3.0_aarch64.dmg">Apple silicon (.dmg)</a></dd></div>
+    <div><dt>Linux x64</dt><dd><a href="https://github.com/stijnmollemans/mapme/releases/download/v0.3.0/MapMe_0.3.0_amd64.deb">Debian, Ubuntu (.deb)</a> · <a href="https://github.com/stijnmollemans/mapme/releases/download/v0.3.0/MapMe_0.3.0_amd64.AppImage">AppImage</a></dd></div>
   </dl>
   <div class="cols" style="margin-top:24px">
     <p data-t="b2">Windows en macOS waarschuwen bij de eerste start, omdat de app nog geen betaald certificaat heeft. In Windows kiest u “Meer informatie” en dan “Toch uitvoeren”. Op een Mac kiest u “Open toch” in Systeeminstellingen, onder Privacy en beveiliging.</p>
-    <p data-t="b3">Uitvoer van een model plakken en controleren kan meteen. Om zelf vragen te stellen hebt u ook <a href="https://ollama.com">Ollama</a> nodig, of een server met de API van OpenAI. <a href="https://github.com/stijnmollemans/mapme/releases/tag/v0.2.0">Alle bestanden en wat er in deze versie zit</a></p>
+    <p data-t="b3">Uitvoer van een model plakken en controleren kan meteen. Om zelf vragen te stellen hebt u ook <a href="https://ollama.com">Ollama</a> nodig, of een server met de API van OpenAI. <a href="https://github.com/stijnmollemans/mapme/releases/tag/v0.3.0">Alle bestanden en wat er in deze versie zit</a></p>
   </div>
 </div></section>
 
@@ -260,7 +260,7 @@ No training files: they hold raw reasoning. Add --include-raw to write them.</pr
   <h2 data-t="g0">Een agent nakijken</h2>
   <div class="cols">
     <p data-t="g1">Een agent roept tools aan, zoals een zoekopdracht of een databank, en redeneert verder met wat hij terugkrijgt. MapMe toont zo'n gesprek per beurt. U ziet elke aanroep met zijn resultaat, en of een cijfer in het antwoord uit een tool komt. U krijgt een signaal als een tool een fout gaf, als een resultaat ontbreekt of als de agent dezelfde aanroep herhaalt en hetzelfde terugkrijgt.</p>
-    <p data-t="g2">MapMe leest gesprekken in de vorm van OpenAI, Ollama, Anthropic en gpt-oss. Het voert zelf geen tools uit en beoordeelt niet of de agent de juiste tool koos. Dit zit in de code op GitHub, nog niet in de installatiebestanden van versie 0.2.0. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/agents.md">Uitleg en een voorbeeld (in het Engels)</a></p>
+    <p data-t="g2">MapMe leest gesprekken in de vorm van OpenAI, Ollama, Anthropic en gpt-oss. Het voert zelf geen tools uit en beoordeelt niet of de agent de juiste tool koos. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/agents.md">Uitleg en een voorbeeld (in het Engels)</a></p>
   </div>
 </div></section>
 <section id="review"><div class="wrap">
@@ -277,7 +277,7 @@ No training files: they hold raw reasoning. Add --include-raw to write them.</pr
   <dl class="rows">
     <div><dt data-t="m2">72 van 74</dt><dd data-t="m3">fouten gevonden. We veranderden telkens één cijfer in een juiste uitkomst en keken of MapMe het merkte.</dd></div>
     <div><dt data-t="m4">0 van 4</dt><dd data-t="m5">runs met een vals alarm. Alle berekeningen in deze runs zijn met de hand nagekeken en juist.</dd></div>
-    <div><dt data-n>16,6 ms</dt><dd data-t="m6">om één run in te lezen en na te kijken, zonder de tijd van het model zelf. Dit is de mediaan van 50 rondes op een server met 4 processorkernen.</dd></div>
+    <div><dt data-n>13,5 ms</dt><dd data-t="m6">om één run in te lezen en na te kijken, zonder de tijd van het model zelf. Dit is de mediaan van 50 rondes op een server met 4 processorkernen.</dd></div>
   </dl>
   <p data-t="m7">Op ProcessBench, een openbare testset met wiskundevragen, vond MapMe 120 van 1124 foute oplossingen. Bij 5 van 606 juiste gaf het toch een signaal. MapMe rekent met getallen en vindt geen fouten in logica, code of feiten. <a href="data/results.json">Alle metingen en de methode</a></p>
 </div></section>
