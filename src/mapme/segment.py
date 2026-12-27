@@ -2,7 +2,7 @@
 
 Offline and fast: splits on blank lines and on discourse markers ("Wait", "Alternatively",
 "Let me check", ...) in English, Dutch, French and Chinese, then types each step and links it to
-earlier steps. Every node keeps exact character offsets into the original reasoning text.
+earlier steps (see ``links``). Every node keeps exact character offsets into the original text.
 
 Edge direction: ``source <type> target`` reads as a sentence, with ``source`` the later step,
 e.g. "n3 corrects n2" or "n2 follows_from n1".
@@ -14,9 +14,10 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from mapme.links import link_steps
 from mapme.parsers import RawTrace
 from mapme.summarise import HeuristicSummariser, Summariser
-from mapme.trace import Edge, EdgeType, Node, NodeType, Trace, TraceMeta
+from mapme.trace import Edge, Node, NodeType, Trace, TraceMeta
 
 _MARKERS: dict[NodeType, tuple[str, ...]] = {
     NodeType.CORRECTION: (
@@ -268,7 +269,9 @@ def classify(text: str, *, index: int, total: int) -> NodeType:
     return NodeType.DERIVATION
 
 
-def segment(thinking: str, summariser: Summariser | None = None) -> tuple[list[Node], list[Edge]]:
+def segment(
+    thinking: str, summariser: Summariser | None = None, *, prompt: str = ""
+) -> tuple[list[Node], list[Edge]]:
     summarise = summariser or HeuristicSummariser()
     segs = split(thinking)
     nodes = []
@@ -283,7 +286,7 @@ def segment(thinking: str, summariser: Summariser | None = None) -> tuple[list[N
                 summary_source=source,
             )
         )
-    return nodes, list(_link(nodes, [s.text for s in segs]))
+    return nodes, list(_link(nodes, [s.text for s in segs], prompt))
 
 
 def build_trace(
@@ -296,7 +299,7 @@ def build_trace(
     remote: bool = False,
     summariser: Summariser | None = None,
 ) -> Trace:
-    nodes, edges = segment(raw.thinking, summariser)
+    nodes, edges = segment(raw.thinking, summariser, prompt=prompt)
     meta = TraceMeta(
         model=model or raw.model or "unknown",
         adapter=adapter,
@@ -313,21 +316,9 @@ def rejects(text: str) -> bool:
     return bool(_REJECTS.search(text))
 
 
-def _link(nodes: list[Node], texts: list[str]) -> Iterable[Edge]:
-    mainline: Node | None = None  # last step that is not a tangent
-    for i, (prev, node) in enumerate(zip(nodes, nodes[1:], strict=False), start=1):
-        if prev.type is not NodeType.TANGENT:
-            mainline = prev
-        if rejects(texts[i]):
-            yield Edge(source=node.id, target=prev.id, type=EdgeType.REJECTS)
-        elif node.type is NodeType.CORRECTION:
-            yield Edge(source=node.id, target=prev.id, type=EdgeType.CORRECTS)
-        elif node.type is NodeType.TANGENT:
-            yield Edge(source=node.id, target=(mainline or prev).id, type=EdgeType.ALTERNATIVE_TO)
-        elif node.type is NodeType.CHECK:
-            yield Edge(source=node.id, target=prev.id, type=EdgeType.REFERS_TO)
-        else:
-            yield Edge(source=node.id, target=prev.id, type=EdgeType.FOLLOWS_FROM)
+def _link(nodes: list[Node], texts: list[str], prompt: str) -> Iterable[Edge]:
+    for link in link_steps([n.type for n in nodes], texts, rejects, prompt):
+        yield Edge(source=nodes[link.source].id, target=nodes[link.target].id, type=link.type)
 
 
 def _paragraphs(text: str) -> Iterable[tuple[int, int]]:

@@ -4,6 +4,17 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Toegevoegd
+- **Echte verbanden tussen stappen**: een stap verwijst nu naar elke eerdere stap waarvan ze een cijfer, een naam of een
+  stapnummer overneemt, en dat kunnen er meerdere zijn. Eerder wees bijna elke stap alleen naar de vorige. De app, de
+  rapporten en de exports zeggen waarom een relatie er is, en ook wanneer er geen verband gevonden is.
+- De graaf heeft een tweede weergave, **Verbanden**: elke stap staat onder de stappen waarop ze steunt. Bij een gekozen
+  stap licht het hele spoor op.
+
+### Gewijzigd
+- `edges.csv` heeft twee kolommen meer (`basis` en `shared`), net als de relaties in GraphML en in de analyse-export.
+- Een analyse die eerder bewaard is, houdt haar oude relaties. Lees de uitvoer opnieuw in om de nieuwe te zien.
+
 ## [0.2.0] - 2026-12-27
 
 MapMe spreekt nu ook Frans en toont per redeneerstap of ze het antwoord helpt of tegenwerkt. Dit is een pre-release:

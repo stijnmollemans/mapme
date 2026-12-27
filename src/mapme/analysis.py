@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mapme import __version__
 from mapme.figures import Origin, trace_figures
+from mapme.links import Basis, reasons
 from mapme.signals import Signal, SignalKind, estimate_tokens, find_signals, is_complete
 from mapme.trace import Annotation, EdgeType, NodeType, Review, Trace
 
@@ -36,6 +37,13 @@ RELATION_TYPES: dict[EdgeType, str] = {
     EdgeType.REJECTS: "this step rejects the other step",
     EdgeType.ALTERNATIVE_TO: "this step is an alternative to the other step",
     EdgeType.REFERS_TO: "this step checks the other step",
+}
+RELATION_BASES: dict[Basis, str] = {
+    "figure": "this step uses a figure of the other step",
+    "name": "this step uses a variable or a name from code of the other step",
+    "reference": "this step names the other step",
+    "wording": "only the wording points back, such as so or wait",
+    "order": "no link found; this step only comes after the other step",
 }
 SIGNAL_KINDS: dict[SignalKind, str] = {
     SignalKind.ARITHMETIC: "a stated calculation is wrong; expected holds the right result",
@@ -59,6 +67,8 @@ LIMITS = [
     "Reasoning text is model output, not a proven account of the model's internal process.",
     "Signals come from fixed rules. A signal is a hint, and no signal does not mean that "
     "everything is right.",
+    "A relation based on a figure or name is a strong hint, not proof that the model used it. "
+    "Links in meaning alone are not found.",
     "Only calculations written with an equals sign are checked, not those written out in words.",
     "A known origin does not mean that the right figure was used.",
     "Summaries are shortened first sentences, or written by a model when summary_source is model.",
@@ -91,6 +101,7 @@ class Guide(_Part):
     limits: list[str] = LIMITS
     step_types: dict[str, str] = {k.value: v for k, v in STEP_TYPES.items()}
     relation_types: dict[str, str] = {k.value: v for k, v in RELATION_TYPES.items()}
+    relation_bases: dict[str, str] = dict(RELATION_BASES)
     signal_kinds: dict[str, str] = {k.value: v for k, v in SIGNAL_KINDS.items()}
     figure_origins: dict[str, str] = dict(ORIGINS)
 
@@ -113,6 +124,12 @@ class Run(_Part):
 class Relation(_Part):
     type: EdgeType
     step: str = Field(description="Id of the other step")
+    basis: Basis | None = Field(
+        None, description="Why the relation is there; null when it could not be determined"
+    )
+    shared: list[str] = Field(
+        default_factory=list, description="Figures or names in both steps, when safe to show"
+    )
 
 
 class Step(_Part):
@@ -193,6 +210,7 @@ def _message(s: Signal, number: dict[str, int]) -> str:
 def analyse(trace: Trace, *, include_raw: bool = False) -> Analysis:
     number = {n.id: i for i, n in enumerate(trace.nodes, start=1)}
     figures = trace_figures(trace)
+    why = reasons(trace)
     raw = include_raw and bool(trace.thinking)
     return Analysis(
         generator=Generator(version=__version__),
@@ -210,7 +228,15 @@ def analyse(trace: Trace, *, include_raw: bool = False) -> Analysis:
                 summary_source=n.summary_source,
                 tokens_estimate=estimate_tokens(trace.raw_text(n.id)) if trace.thinking else None,
                 relations=[
-                    Relation(type=e.type, step=e.target) for e in trace.edges if e.source == n.id
+                    Relation(
+                        type=e.type,
+                        step=e.target,
+                        basis=reason.basis if reason else None,
+                        shared=reason.on if reason else [],
+                    )
+                    for e in trace.edges
+                    if e.source == n.id
+                    for reason in (why.get((e.source, e.target)),)
                 ],
                 notes=n.annotations,
                 raw_text=trace.raw_text(n.id) if raw else None,

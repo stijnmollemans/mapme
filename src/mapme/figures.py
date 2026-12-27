@@ -52,7 +52,7 @@ _MONTH = (
     r"|dec|déc)[a-z]{0,6}\b\.?"
 )
 # Numbers that are a name, a place or a date, not a quantity.
-_REFERENCE = re.compile(
+REFERENCE = re.compile(
     r"^[ \t]*+(?:#++[ \t]*+)?(?:\*\*)?\d{1,3}[.)](?=\s|\*)"  # list numbering
     r"|\b(?:stap|step|étape|art|artikel|article|artikelen|articles|lid|paragraph|paragraaf"
     r"|paragraphe|vak|rooster|box|grid|hoofdstuk|chapter|chapitre|nr|no|bijlage|annex|annexe"
@@ -125,7 +125,7 @@ def _quantities(text: str) -> list[_Number]:
     """The figures of a question or answer, each value once, without dates and references."""
     found: list[_Number] = []
     seen: set[tuple[bool, tuple[float, ...]]] = set()
-    for n in _numbers(_STRICT, _REFERENCE.sub(" ", plain_numbers(text))):
+    for n in _numbers(_STRICT, REFERENCE.sub(" ", plain_numbers(text))):
         key = (n.percent, tuple(v for v, _ in n.values))
         if key not in seen:
             seen.add(key)

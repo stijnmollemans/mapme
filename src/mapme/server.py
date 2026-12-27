@@ -49,6 +49,7 @@ from mapme.internals.importer import (
     target_of,
     unexplained_share,
 )
+from mapme.links import reasons
 from mapme.load import load_trace
 from mapme.net import RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError
@@ -228,6 +229,10 @@ def view(trace_id: str, trace: Trace) -> dict[str, Any]:
     data["signals_complete"] = is_complete(trace)
     if figures := trace_figures(trace):
         data["figures"] = asdict(figures)
+    found = reasons(trace)
+    for shown, edge in zip(data["edges"], trace.edges, strict=True):  # spec-verbanden V5
+        if reason := found.get((edge.source, edge.target)):
+            shown |= asdict(reason)
     if trace.thinking:  # F6: where a step sits and how long it is, without its text
         for shown, node in zip(data["nodes"], trace.nodes, strict=True):
             shown["position"] = round(node.span[0] / len(trace.thinking), 4)

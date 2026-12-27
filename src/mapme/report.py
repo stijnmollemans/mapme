@@ -21,8 +21,9 @@ from fpdf import FPDF
 
 from mapme.branch import describe_branch
 from mapme.figures import describe_origin, trace_figures
+from mapme.links import Reason, reasons
 from mapme.signals import describe, find_signals, is_complete, place
-from mapme.trace import PROMPT_STEP, Trace
+from mapme.trace import PROMPT_STEP, Edge, Trace
 
 TYPE_NL = {
     "rephrase": "Herformulering",
@@ -47,6 +48,12 @@ EDGE_FLOW_NL = {
     "rejects": "verworpen door",
     "alternative_to": "alternatief",
     "refers_to": "gecontroleerd door",
+}
+BASIS_NL = {
+    "figure": "cijfer",
+    "name": "naam",
+    "reference": "verwijzing",
+    "wording": "woordkeuze",
 }
 FLAG_NL = {
     "text_without_internal": "tekst zonder interne steun",
@@ -157,21 +164,19 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
     for n in trace.nodes:
         label = _mermaid_label(f"{index[n.id]}. {TYPE_NL[n.type.value]}: {n.summary}")
         out.append(f'  n{index[n.id]}["{label}"]')  # an imported id can be any text
+    why = reasons(trace)
     for e in trace.edges:  # reading order: earlier step -> later step
-        out.append(f"  n{index[e.target]} -->|{EDGE_FLOW_NL[e.type.value]}| n{index[e.source]}")
+        arrow = f"-->|{EDGE_FLOW_NL[e.type.value]}|" if not _only_order(e, why) else "-.->"
+        out.append(f"  n{index[e.target]} {arrow} n{index[e.source]}")
     out += ["```", "", "## Stappen", ""]
     for n in trace.nodes:
         out.append(f"### {index[n.id]}. {TYPE_NL[n.type.value]}{_labels(n)}")
         out += ["", md_escape(n.summary), ""]
         source = "lokaal model" if n.summary_source == "model" else "heuristiek"
         out.append(f"- Samenvatting door: {source}")
-        rel = [
-            f"{EDGE_NL[e.type.value]} stap {index[e.target]}"
-            for e in trace.edges
-            if e.source == n.id
-        ]
+        rel = [_relation(e, index, why) for e in trace.edges if e.source == n.id]
         if rel:
-            out.append(f"- Relaties: {', '.join(rel)}")
+            out.append(f"- Relaties: {md_escape('; '.join(rel))}")
         for a in n.annotations:
             tag = f"**{LABEL_NL[a.label]}** " if a.label else ""
             out.append(f"- Annotatie: {tag}{md_escape(a.text)}")
@@ -181,6 +186,26 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
         out.append("")
     out += _internals_markdown(trace, include_raw=include_raw)
     return "\n".join(out).rstrip() + "\n"
+
+
+_Reasons = dict[tuple[str, str], Reason]
+
+
+def _only_order(e: Edge, why: _Reasons) -> bool:
+    reason = why.get((e.source, e.target))
+    return reason is not None and reason.basis == "order"
+
+
+def _relation(e: Edge, index: dict[str, int], why: _Reasons) -> str:
+    """ "volgt uit stap 4 (cijfer 7.95)" (spec-verbanden V4, V5)."""
+    step = f"stap {index[e.target]}"
+    if _only_order(e, why):
+        return f"komt na {step} (geen verband gevonden)"
+    reason = why.get((e.source, e.target))
+    if reason is None:
+        return f"{EDGE_NL[e.type.value]} {step}"
+    because = f"{BASIS_NL[reason.basis]} {', '.join(reason.on)}".strip()
+    return f"{EDGE_NL[e.type.value]} {step} ({because})"
 
 
 def _signal_lines(trace: Trace) -> list[str]:
@@ -413,21 +438,18 @@ def to_pdf(trace: Trace, *, include_raw: bool = False) -> bytes:
     pdf.heading("Stroom van de redenering")
     _flow(pdf, trace, index)
 
+    why = reasons(trace)
     pdf.heading("Stappen")
     for n in trace.nodes:
         pdf.heading(f"{index[n.id]}. {TYPE_NL[n.type.value]}{_labels(n)}", 11)
         pdf.para(n.summary)
-        rel = [
-            f"{EDGE_NL[e.type.value]} stap {index[e.target]}"
-            for e in trace.edges
-            if e.source == n.id
-        ]
+        rel = [_relation(e, index, why) for e in trace.edges if e.source == n.id]
         details = [
             "Samenvatting door: "
             + ("lokaal model" if n.summary_source == "model" else "heuristiek")
         ]
         if rel:
-            details.append("Relaties: " + ", ".join(rel))
+            details.append("Relaties: " + "; ".join(rel))
         details += [
             "Annotatie: " + (f"[{LABEL_NL[a.label]}] " if a.label else "") + a.text
             for a in n.annotations
@@ -473,29 +495,38 @@ def _internals_pdf(pdf: _Report, trace: Trace, *, include_raw: bool) -> None:
 def _flow(pdf: _Report, trace: Trace, index: dict[str, int]) -> None:
     """Steps as boxes in reading order, joined by connectors labelled with the relation.
 
-    A relation to a step further back is written to the right of the box.
+    Relations to steps further back are written to the right of the box.
     """
     width, line_h, gap = 120, 5, 8
     x = (pdf.w - width) / 2
-    incoming = {e.source: e for e in trace.edges}
+    why = reasons(trace)
+    incoming: dict[str, list[Edge]] = {}
+    for e in trace.edges:
+        incoming.setdefault(e.source, []).append(e)
     for i, n in enumerate(trace.nodes):
         if pdf.get_y() + 3 * line_h + gap > pdf.h - 20:
             pdf.add_page()
-        edge = incoming.get(n.id)
+        edges = incoming.get(n.id, [])
+        previous = next((e for e in edges if index[e.target] == i), None)
         if i > 0:
             top = pdf.get_y()
             pdf.set_draw_color(107, 114, 128)
             pdf.line(x + width / 2, top, x + width / 2, top + gap)
-            if edge is not None and index[edge.target] == i:
+            if previous is not None and not _only_order(previous, why):
                 pdf.set_font(pdf._family, size=7)
                 pdf.set_xy(x + width / 2 + 2, top + 1)
-                pdf.cell(50, 4, pdf.text_(EDGE_FLOW_NL[edge.type.value]))
+                pdf.cell(50, 4, pdf.text_(EDGE_FLOW_NL[previous.type.value]))
             pdf.set_y(top + gap)
         box_top = pdf.get_y()
-        if edge is not None and index[edge.target] != i:
+        further: dict[str, list[str]] = {}
+        for e in edges:
+            if e is not previous:
+                further.setdefault(EDGE_NL[e.type.value], []).append(str(index[e.target]))
+        for row, (name, steps) in enumerate(further.items()):
             pdf.set_font(pdf._family, size=7)
-            pdf.set_xy(x + width + 2, box_top + 1)
-            pdf.cell(40, 4, pdf.text_(f"{EDGE_NL[edge.type.value]} stap {index[edge.target]}"))
+            pdf.set_xy(x + width + 2, box_top + 1 + 4 * row)
+            word = "stap" if len(steps) == 1 else "stappen"
+            pdf.cell(40, 4, pdf.text_(f"{name} {word} {', '.join(steps)}"))
         is_correction = n.type.value == "correction"
         pdf.set_draw_color(*((220, 38, 38) if is_correction else (107, 114, 128)))
         pdf.set_fill_color(*TYPE_RGB[n.type.value])

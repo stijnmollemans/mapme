@@ -39,7 +39,7 @@ for signal in analysis["signals"]:
 | `question`, `answer` | De vraag en het antwoord van het model |
 | `raw_reasoning_included` | Of de ruwe redeneertekst erin staat |
 | `checked` | `reasoning`: de volledige redenering is nagekeken. `summaries`: alleen de samenvattingen, dus fouten kunnen gemist zijn |
-| `steps` | De stappen, met type, samenvatting, relaties naar andere stappen en uw notities |
+| `steps` | De stappen, met type, samenvatting, relaties naar andere stappen en uw notities. Per relatie zegt `basis` waarom ze er is: een cijfer, naam of verwijzing uit de andere stap, enkel de woordkeuze, of enkel de volgorde als er geen verband gevonden is. `shared` geeft de gedeelde cijfers of namen |
 | `signals` | Wat MapMe opviel: rekenfouten, een antwoord dat afwijkt van de conclusie, herhaling |
 | `figures` | Waar elk cijfer in het antwoord vandaan komt; `null` als dat niet te bepalen was |
 | `review` | Oordeel van een persoon, of `null`. Is `outdated` waar, dan zijn stappen daarna gewijzigd |
