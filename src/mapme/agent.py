@@ -220,21 +220,28 @@ def _written(text: str) -> Iterator[Event]:
         raw = parse_think_tags(text)
         yield Event("reasoning", raw.thinking)
         text = raw.answer
-    pos = 0
-    for m in _CALL_TAG.finditer(text):
-        try:
-            call = json.loads(m[1])
-        except ValueError:
-            continue  # stays visible as text
-        if not isinstance(call, dict) or "name" not in call:
+    opening, closing = "<tool_call>", "</tool_call>"  # Qwen and Hermes
+    before, *parts = text.split(opening)
+    for part in parts:
+        written, closed, after = part.partition(closing)
+        call = _tagged_call(written) if closed else None
+        if call is None:  # stays visible as text
+            before += opening + part
             continue
-        yield Event("message", text[pos : m.start()])
-        yield _call(call["name"], call.get("arguments"), None)
-        pos = m.end()
-    yield Event("message", text[pos:])
+        yield Event("message", before)
+        yield call
+        before = after
+    yield Event("message", before)
 
 
-_CALL_TAG = re.compile(r"<tool_call>(.*?)</tool_call>", re.S)  # Qwen and Hermes
+def _tagged_call(text: str) -> Event | None:
+    try:
+        call = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(call, dict) or "name" not in call:
+        return None
+    return _call(call["name"], call.get("arguments"), None)
 
 
 def _reasoning_item(item: dict[str, Any]) -> Iterator[Event]:
@@ -274,27 +281,32 @@ def _reasoning(part: dict[str, Any]) -> str:
     return ""
 
 
-_HARMONY = re.compile(
-    r"(?:<\|start\|>(?P<head>[^<]*))?(?:<\|channel\|>(?P<channel>[^<]*))?"
-    r"(?:<\|constrain\|>[^<]*)?<\|message\|>(?P<body>.*?)"
-    r"(?=<\|end\|>|<\|return\|>|<\|call\|>|<\|start\|>|<\|channel\|>|\Z)",
-    re.S,
-)
+_HARMONY_MARK = re.compile(r"<\|(start|channel|constrain|message|end|return|call)\|>")
 
 
 def _harmony(text: str) -> Iterator[Event]:
-    for m in _HARMONY.finditer(text):
-        head, channel, body = m["head"] or "", m["channel"] or "", m["body"]
-        author = (head.split() or ["assistant"])[0]
-        to = re.search(r"\bto=(\S+)", f"{head} {channel}")
-        if author not in _ROLES:  # a tool writes under its own name
-            yield _result(body, author.removeprefix("functions."), None, {})
-        elif _ROLES[author] != "assistant":
-            yield Event("message", body, _ROLES[author])
-        elif to:
-            yield _call(to[1].removeprefix("functions."), body, None)
-        else:
-            yield Event("reasoning" if channel.startswith("analysis") else "message", body)
+    head = channel = ""
+    _, *parts = _HARMONY_MARK.split(text)
+    for mark, body in zip(parts[::2], parts[1::2], strict=True):
+        if mark == "start":
+            head, channel = body, ""
+        elif mark == "channel":
+            channel = body
+        elif mark == "message":
+            yield _harmony_message(head, channel, body)
+            head = channel = ""
+
+
+def _harmony_message(head: str, channel: str, body: str) -> Event:
+    author = (head.split() or ["assistant"])[0]
+    to = next((w[3:] for w in f"{head} {channel}".split() if w.startswith("to=")), "")
+    if author not in _ROLES:  # a tool writes under its own name
+        return _result(body, author.removeprefix("functions."), None, {})
+    if _ROLES[author] != "assistant":
+        return Event("message", body, _ROLES[author])
+    if to:
+        return _call(to.removeprefix("functions."), body, None)
+    return Event("reasoning" if channel.startswith("analysis") else "message", body)
 
 
 # --- tools ---------------------------------------------------------------------------------
@@ -340,14 +352,17 @@ def _output(content: Any) -> str:
     return content if isinstance(content, str) else "" if content is None else _json(content)
 
 
-_ERROR_TEXT = re.compile(
-    r"\s*(?:error:|traceback \(most recent call last\)|(?:\w+\.)*\w*(?:Error|Exception):)", re.I
-)
+def _starts_with_error(text: str) -> bool:
+    """ "Error: ...", "json.JSONDecodeError: ..." or a Python traceback."""
+    start = text.lstrip()[:200].lower()
+    word, colon, _ = start.partition(":")
+    named = word.endswith(("error", "exception")) and re.fullmatch(r"[\w.]+", word)
+    return start.startswith("traceback (most recent call last)") or bool(colon and named)
 
 
 def _failed(text: str) -> bool:
     """Whether a result says itself that the tool failed. An exit code alone does not count."""
-    if _ERROR_TEXT.match(text):
+    if _starts_with_error(text):
         return True
     if not text.lstrip().startswith("{"):
         return False
