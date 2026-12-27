@@ -9,6 +9,13 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
   woorden ("16 times 15 is 250"), een opsomming die verkeerd is opgeteld, foute vergelijkingen (9.11 > 9.9), een
   verkeerd opgeloste x, omgewisselde cijfers uit de vraag en een antwoord dat een andere optie kiest dan de conclusie.
 - `scripts/benchmark.py` meet trefkans en vals alarm op ProcessBench, een openbare set met gemarkeerde fouten.
+- **Echte verbanden tussen stappen**: een stap verwijst nu naar elke eerdere stap waarvan ze een cijfer, een naam of een
+  stapnummer overneemt, en dat kunnen er meerdere zijn. Eerder wees bijna elke stap alleen naar de vorige. De app, de
+  rapporten en de exports zeggen waarom een relatie er is, en ook wanneer er geen verband gevonden is. Op 31 redeneringen
+  die mensen labelden is 47% van de verbanden met een verder gelegen stap juist. MapMe vindt er 3% van, dus de meeste nog
+  niet.
+- De graaf heeft een tweede weergave, **Verbanden**: elke stap staat onder de stappen waarop ze steunt. Bij een gekozen
+  stap licht het hele spoor op.
 - **Gesprekken met een agent**: MapMe leest een gesprek met beurten, toolaanroepen en toolresultaten als één trace, in de
   vorm van OpenAI, Ollama, Anthropic en gpt-oss. De app groepeert per beurt. Er zijn signalen voor een tool die een fout
   gaf, een aanroep zonder resultaat en een herhaalde aanroep met hetzelfde resultaat. Bij een cijfer in het antwoord staat of het
@@ -30,6 +37,8 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - `mapme serve` gaf een lege pagina als MapMe zonder webinterface geïnstalleerd was. Het zegt nu wat er ontbreekt.
 
 ### Gewijzigd
+- `edges.csv` heeft twee kolommen meer (`basis` en `shared`), net als de relaties in GraphML en in de analyse-export.
+- Een analyse die eerder bewaard is, houdt haar oude relaties. Lees de uitvoer opnieuw in om de nieuwe te zien.
 - `mapme analyse` antwoordt in het Engels, ook in csv en json. Met `--lang nl` krijgt u Nederlands. In een csv staat bij een
   signaal over het antwoord nu `answer` in plaats van `antwoord`.
 

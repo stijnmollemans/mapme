@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { fetchRawText, patchNode } from "../api";
 import { AGENT_TYPES, NODE_TYPES } from "../compare";
-import { isAgentRun, relationsOf, typeName, typeStyle } from "../graph";
-import { EDGE_LABELS, LABEL_NAMES, NODE_LABELS, type Lang, translator } from "../i18n";
+import { isAgentRun, relationsOf, trailOf, typeName, typeStyle } from "../graph";
+import { BASIS_LABELS, EDGE_LABELS, LABEL_NAMES, NODE_LABELS, type Lang, translator } from "../i18n";
 import { describeSignal, signalsOf } from "../signals";
 import type { Annotation, NodeType, TraceView } from "../types";
 import { BranchPanel } from "./BranchPanel";
@@ -55,7 +55,9 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError, h
   if (!node) return <aside className="details"><p>{t("selectNode")}</p></aside>;
   const current = node;
   const index = trace.nodes.indexOf(current) + 1;
-  const relations = relationsOf(trace, current.id);
+  const relations = relationsOf(trace, current.id)
+    .filter((r) => r.outgoing || r.basis !== "order"); // "comes before" says nothing about this step
+  const trail = trailOf(trace, current.id);
   const signals = signalsOf(trace, current.id);
   const agentRun = isAgentRun(trace);
   const fixedType = AGENT_TYPES.includes(current.type);
@@ -152,18 +154,34 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError, h
               {relations.map((r) => {
                 const other = r.outgoing ? r.target : r.source;
                 const n = trace.nodes.findIndex((x) => x.id === other) + 1;
+                const name = r.basis === "order" ? t("comesAfter") : EDGE_LABELS[lang][r.type];
                 return (
                   <li key={`${r.source}-${r.target}-${r.type}`}>
-                    {r.outgoing ? EDGE_LABELS[lang][r.type] : `← ${EDGE_LABELS[lang][r.type]}`}{" "}
+                    {r.outgoing ? name : `← ${name}`}{" "}
                     <button type="button" className="link" onClick={() => onSelect(other)}>
                       #{n}
                     </button>
+                    {r.basis && (
+                      <span className="basis"> ({[BASIS_LABELS[lang][r.basis], r.on?.join(", ")].filter(Boolean).join(" ")})</span>
+                    )}
                   </li>
                 );
               })}
             </ul>
           )}
         </dd>
+        {trail.length > 1 && (
+          <>
+            <dt title={t("trailHint")}>{t("trail")}</dt>
+            <dd className="trail-steps">
+              {trail.map((id) => (
+                <button key={id} type="button" className="link" onClick={() => onSelect(id)}>
+                  #{trace.nodes.findIndex((n) => n.id === id) + 1}
+                </button>
+              ))}
+            </dd>
+          </>
+        )}
         <dt className="wide">{t("annotations")}</dt>
         <dd className="wide">
           {current.annotations.length === 0 ? t("none") : (

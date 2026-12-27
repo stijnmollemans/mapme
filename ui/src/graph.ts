@@ -2,7 +2,7 @@ import type { ElementDefinition } from "cytoscape";
 import type { CSSProperties } from "react";
 import type { Lang } from "./i18n";
 import { LABEL_NAMES, NODE_LABELS, translator } from "./i18n";
-import type { NodeType, TraceNode, TraceView } from "./types";
+import type { NodeType, TraceEdge, TraceNode, TraceView } from "./types";
 
 // Fill colours with dark text (contrast ≥ 4.5:1). The type is also written in the label,
 // so colour is never the only cue (WCAG 1.4.1).
@@ -59,7 +59,7 @@ export function toElements(trace: TraceView, lang: Lang): ElementDefinition[] {
   }));
   const edges = trace.edges.map((e, i) => ({
     // Draw in reading order: from the earlier step (target) to the later one (source).
-    data: { id: `e${i}`, source: e.target, target: e.source, type: e.type },
+    data: { id: `e${i}`, source: e.target, target: e.source, type: e.type, basis: e.basis ?? "" },
   }));
   return [...nodes, ...edges];
 }
@@ -68,6 +68,20 @@ export function relationsOf(trace: TraceView, nodeId: string) {
   return trace.edges
     .filter((e) => e.source === nodeId || e.target === nodeId)
     .map((e) => ({ ...e, outgoing: e.source === nodeId }));
+}
+
+const PROVEN = new Set<TraceEdge["basis"]>(["figure", "name", "reference"]);
+
+/** Every earlier step that a step builds on, directly or through others, in reading order (V6). */
+export function trailOf(trace: TraceView, nodeId: string): string[] {
+  const sources = new Map<string, string[]>();
+  for (const e of trace.edges) {
+    if (PROVEN.has(e.basis)) sources.set(e.source, [...(sources.get(e.source) ?? []), e.target]);
+  }
+  const found = new Set([nodeId]);
+  for (const id of found) for (const next of sources.get(id) ?? []) found.add(next); // grows as it goes
+  found.delete(nodeId);
+  return trace.nodes.map((n) => n.id).filter((id) => found.has(id));
 }
 
 /** Annotation labels as text, e.g. " [fout]", so they show in graph and list. */
@@ -115,7 +129,74 @@ export function toSpiderElements(trace: TraceView, lang: Lang, centerLabel: stri
   const spokes = trace.nodes.map((n) => ({
     data: { id: `s-${n.id}`, source: CENTER_ID, target: n.id, type: "spoke" },
   }));
-  return [center, ...spokes, ...base];
+  const place = new Map(trace.nodes.map((n, i) => [n.id, positions[i]!]));
+  const bent = base.map((el) => el.data.source === undefined ? el
+    : { ...el, data: { ...el.data, bend: bendAround(place.get(el.data.source)!, place.get(el.data.target)!) } });
+  return [center, ...spokes, ...bent];
+}
+
+/**
+ * How far a link bows out. A link that would run behind the question in the centre looks like a
+ * link to the question, so it goes around it. The curve passes at half the distance of its
+ * control point; positive is to the left of the direction of travel on screen.
+ */
+export function bendAround(from: Point, to: Point, clearance = 140, bow = 60): number {
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const length = Math.hypot(dx, dy);
+  if (!length) return -bow;
+  const along = -(from.x * dx + from.y * dy) / length; // foot of the centre on the line
+  if (along <= 0 || along >= length) return -bow;
+  const side = (from.x * -dy + from.y * dx) / length; // where the line passes the centre
+  if (Math.abs(side) >= clearance) return -bow;
+  return Math.round((side < 0 ? -1 : 1) * 2 * (clearance - Math.abs(side)) + (side < 0 ? -bow : bow));
+}
+
+export type GraphLayout = "spider" | "links";
+
+/**
+ * Rows by what a step builds on: a step stands below its sources, and steps that do not build on
+ * each other stand side by side. A step without a link starts its own column when a later step
+ * builds on it, and otherwise just follows the previous one.
+ */
+export function linkPositions(trace: TraceView, width = 250, height = 180): Point[] {
+  const index = new Map(trace.nodes.map((n, i) => [n.id, i]));
+  const sources = trace.nodes.map((): number[] => []);
+  const after = new Map<number, number>();
+  const used = new Set<number>();
+  for (const e of trace.edges) {
+    const [from, to] = [index.get(e.source)!, index.get(e.target)!];
+    if (to >= from) continue; // an imported file can point anywhere
+    if (e.basis === "order") after.set(from, to);
+    else { sources[from]!.push(to); used.add(to); }
+  }
+  const taken = new Set<string>();
+  const cells: { row: number; column: number }[] = [];
+  trace.nodes.forEach((_, i) => {
+    const above = sources[i]!.length ? sources[i]! : after.has(i) && !used.has(i) ? [after.get(i)!] : [];
+    const row = above.length ? 1 + Math.max(...above.map((s) => cells[s]!.row)) : 0;
+    let column = above.length ? Math.min(...above.map((s) => cells[s]!.column)) : 0;
+    while (taken.has(`${row},${column}`)) column++;
+    taken.add(`${row},${column}`);
+    cells.push({ row, column });
+  });
+  return cells.map(({ row, column }) => ({ x: column * width, y: row * height }));
+}
+
+/** Elements for the diagram of links: the question on top, linked to the steps that start a column. */
+export function toLinkElements(trace: TraceView, lang: Lang, centerLabel: string): ElementDefinition[] {
+  const positions = linkPositions(trace);
+  const place = new Map(trace.nodes.map((n, i) => [n.id, positions[i]!]));
+  const last = Math.max(0, ...positions.filter((p) => p.y === 0).map((p) => p.x));
+  return toSpiderElements(trace, lang, centerLabel)
+    .filter((el) => el.data.type !== "spoke" || place.get(el.data.target)!.y === 0)
+    .map((el) => {
+      if (el.data.id === CENTER_ID) return { ...el, position: { x: last / 2, y: -230 } };
+      if (el.data.source === undefined) return { ...el, position: place.get(el.data.id!)! };
+      const [a, b] = [place.get(el.data.source), place.get(el.data.target)];
+      // A link down the same column goes around the steps in between.
+      const skips = a && b && a.x === b.x && Math.abs(b.y - a.y) > 200;
+      return { ...el, data: { ...el.data, bend: skips ? 250 : 0 } };
+    });
 }
 
 /**

@@ -1,5 +1,5 @@
 import { DISCLAIMERS_FR, fr } from "./fr";
-import type { EdgeType, NodeType } from "./types";
+import type { Basis, EdgeType, NodeType } from "./types";
 
 export type Lang = "nl" | "en" | "fr";
 
@@ -32,6 +32,14 @@ const nl = {
   heuristic: "heuristiek (ingekorte eerste zin)",
   modelSource: "lokaal model",
   relations: "Relaties",
+  layout: "Weergave",
+  layoutSpider: "Volgorde",
+  layoutLinks: "Verbanden",
+  layoutSpiderHint: "De stappen in leesvolgorde rond de vraag",
+  layoutLinksHint: "Elke stap onder de stappen waarop ze steunt",
+  comesAfter: "komt na",
+  trail: "Steunt op",
+  trailHint: "Alle eerdere stappen waarop deze stap steunt, rechtstreeks of via andere stappen",
   none: "geen",
   export: "Exporteren",
   remoteBadge: "extern",
@@ -296,6 +304,14 @@ const en: Record<Key, string> = {
   heuristic: "heuristic (shortened first sentence)",
   modelSource: "local model",
   relations: "Relations",
+  layout: "View",
+  layoutSpider: "Order",
+  layoutLinks: "Links",
+  layoutSpiderHint: "The steps in reading order around the question",
+  layoutLinksHint: "Each step below the steps it builds on",
+  comesAfter: "comes after",
+  trail: "Builds on",
+  trailHint: "All earlier steps that this step builds on, directly or through other steps",
   none: "none",
   export: "Export",
   remoteBadge: "external",
@@ -548,6 +564,13 @@ export const EDGE_LABELS: Record<Lang, Record<EdgeType, string>> = {
         alternative_to: "alternative to", refers_to: "checks", result_of: "result of" },
   fr: { follows_from: "découle de", corrects: "corrige", rejects: "rejette",
         alternative_to: "alternative à", refers_to: "vérifie", result_of: "résultat de" },
+};
+
+/** Why a relation is there (spec-verbanden V5). */
+export const BASIS_LABELS: Record<Lang, Record<Basis, string>> = {
+  nl: { figure: "cijfer", name: "naam", reference: "verwijzing", wording: "woordkeuze", order: "geen verband gevonden" },
+  en: { figure: "figure", name: "name", reference: "reference", wording: "wording", order: "no link found" },
+  fr: { figure: "chiffre", name: "nom", reference: "renvoi", wording: "formulation", order: "aucun lien trouvé" },
 };
 
 export const LABEL_NAMES: Record<Lang, Record<"error" | "crucial" | "doubtful", string>> = {

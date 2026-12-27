@@ -19,6 +19,7 @@ from xml.etree import ElementTree as ET
 
 from mapme.analysis import to_analysis
 from mapme.figures import trace_figures
+from mapme.links import reasons
 from mapme.trace import Node, Trace
 
 Format = Literal["analysis", "json", "csv", "graphml", "markdown", "pdf"]
@@ -85,11 +86,16 @@ def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
         if trace.is_agent_run:
             row += ["" if v is None else v for v in _agent_values(n)]
         nodes.append(row)
-    edges = [[e.source, e.target, e.type.value] for e in trace.edges]
+    why = reasons(trace)  # spec-verbanden V5
+    edges = []
+    for e in trace.edges:
+        reason = why.get((e.source, e.target))
+        because = [reason.basis, " | ".join(reason.on)] if reason else ["", ""]
+        edges.append([e.source, e.target, e.type.value, *because])
     tables = {
         "meta.csv": _csv(["key", "value"], meta_rows(trace, include_raw=include_raw)),
         "nodes.csv": _csv(node_cols, nodes),
-        "edges.csv": _csv(["source", "target", "type"], edges),
+        "edges.csv": _csv(["source", "target", "type", "basis", "shared"], edges),
     }
     if (figures := trace_figures(trace)) and figures.answer:  # spec-fase4 J1
         rows = [[f.value, f.origin, f.node_id or ""] for f in figures.answer]
@@ -130,7 +136,9 @@ def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
     ] + ([("raw_text", "string")] if include_raw else [])
     if trace.is_agent_run:
         node_keys += zip(_AGENT_COLUMNS, ("int", "string", "string", "boolean"), strict=True)
-    keys += [("node", k, t) for k, t in node_keys] + [("edge", "type", "string")]
+    keys += [("node", k, t) for k, t in node_keys] + [
+        ("edge", k, "string") for k in ("type", "basis", "shared")
+    ]
     for domain, name, typ in keys:
         ET.SubElement(
             root,
@@ -164,6 +172,7 @@ def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
         for k, v in values.items():
             if v is not None:
                 _data(el, f"n_{k}", v)
+    why = reasons(trace)
     for i, e in enumerate(trace.edges):
         el = ET.SubElement(
             graph,
@@ -171,6 +180,10 @@ def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
             {"id": f"e{i + 1}", "source": e.source, "target": e.target},
         )
         _data(el, "e_type", e.type.value)
+        if reason := why.get((e.source, e.target)):
+            _data(el, "e_basis", reason.basis)
+            if reason.on:
+                _data(el, "e_shared", " | ".join(reason.on))
     ET.indent(root)
     return xml_text(root)
 

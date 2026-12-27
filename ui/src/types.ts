@@ -42,7 +42,15 @@ export interface Figure { value: string; origin: FigureOrigin; node_id: string |
 export interface Review {
   verdict: "approved" | "rejected"; reviewer: string; remark: string; date: string; outdated: boolean;
 }
-export interface TraceEdge { source: string; target: string; type: EdgeType }
+/** Why a relation is there (spec-verbanden V5). "order": no link found, it only comes after. */
+export type Basis = "figure" | "name" | "reference" | "wording" | "order";
+export interface TraceEdge {
+  source: string; target: string; type: EdgeType;
+  /** Absent when the raw text is missing or the relation comes from an older version. */
+  basis?: Basis;
+  /** Figures or names in both steps, when they are visible without the raw text (N3). */
+  on?: string[];
+}
 export interface TraceView {
   id: string;
   has_raw: boolean;

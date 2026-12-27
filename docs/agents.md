@@ -12,15 +12,14 @@ mapme analyse docs/examples/agent-run.json
 ```
 
 ```
-docs/examples/agent-run.json: 14 stappen, 4 signalen
-  stap 6: De tool gaf een fout terug
-  stap 8: Herhaalt stap 4 (1 keer)
-  stap 9: De tool gaf een fout terug
-  antwoord: Het getal 35 staat niet in de vraag of de redenering
+docs/examples/agent-run.json: 14 steps, 4 signals
+  step 6: A tool gave back an error
+  step 8: Repeats step 4 (times: 1)
+  step 9: A tool gave back an error
+  answer: 35 is in the answer, but not in the question or the reasoning
 ```
 
-The command line answers in Dutch for now: step 6 and 9 say that a tool gave an error, step 8 repeats step 4, and the
-figure 35 in the answer is not in the question, the reasoning or a tool result. The example is made up. In the app, paste the
+The figure 35 is not in a tool result either. The example is made up. In the app, paste the
 same text under **Import trace**.
 
 ## What MapMe reads
