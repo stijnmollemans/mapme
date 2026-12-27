@@ -11,12 +11,12 @@ from pathlib import Path
 
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter
-from mapme.analysis import analysis_schema, to_analysis
+from mapme.analysis import analysis_schema, message, to_analysis
 from mapme.export import FORMATS, _csv, export
 from mapme.load import read_series, read_trace
 from mapme.net import LOCAL_HOSTS, RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError
-from mapme.signals import describe, find_signals, is_complete, place
+from mapme.signals import Signal, describe, find_signals, is_complete, place
 from mapme.trace import Trace
 from mapme.training import (
     Judged,
@@ -72,6 +72,12 @@ def main(argv: list[str] | None = None, transport: Transport = http_transport) -
         choices=list(_FORMATS),
         default="text",
         help="jsonl: one full analysis per line, for code and AI models",
+    )
+    ana.add_argument(
+        "--lang",
+        choices=["en", "nl"],
+        default="en",
+        help="language of text, csv and json; jsonl is always in English",
     )
     ana.add_argument("--output", type=Path, help="write to this file instead of the screen")
     ana.add_argument(
@@ -267,7 +273,7 @@ def _analyse(args: argparse.Namespace) -> int:
     if not results and not failed:
         print("No trace files found.", file=sys.stderr)
         return 1
-    text = _FORMATS[args.format](results)
+    text = _FORMATS[args.format](results, args.lang)
     if args.output:
         # The BOM makes Excel show accents correctly.
         encoding = "utf-8-sig" if args.format == "csv" else "utf-8"
@@ -283,7 +289,7 @@ def _analyse(args: argparse.Namespace) -> int:
     return 3 if args.fail_on_signals and any(find_signals(t) for _, t in results) else 0
 
 
-def _rows(results: list[tuple[str, Trace]]) -> list[dict]:
+def _rows(results: list[tuple[str, Trace]], lang: str) -> list[dict]:
     rows = []
     for name, trace in results:
         index = {n.id: i for i, n in enumerate(trace.nodes, start=1)}
@@ -298,8 +304,8 @@ def _rows(results: list[tuple[str, Trace]]) -> list[dict]:
                     {
                         **s.to_dict(),
                         "step": index[s.node_id] if s.node_id else None,
-                        "place": place(s, index),
-                        "text": describe(s, index),
+                        "place": _place(s, index, lang),
+                        "text": describe(s, index) if lang == "nl" else message(s, index),
                     }
                     for s in find_signals(trace)
                 ],
@@ -308,33 +314,47 @@ def _rows(results: list[tuple[str, Trace]]) -> list[dict]:
     return rows
 
 
-def _as_text(results: list[tuple[str, Trace]]) -> str:
+def _place(signal: Signal, index: dict[str, int], lang: str) -> str:
+    if lang == "nl":
+        return place(signal, index)
+    return f"step {index[signal.node_id]}" if signal.node_id else "answer"
+
+
+def _count(number: int, noun: str) -> str:
+    return f"{number or 'no'} {noun}{'' if number == 1 else 's'}"
+
+
+def _as_text(results: list[tuple[str, Trace]], lang: str) -> str:
     out = []
-    for r in _rows(results):
+    for r in _rows(results, lang):
         found = len(r["signals"])
-        out.append(f"{r['file']}: {r['steps']} stappen, {found or 'geen'} signalen")
+        if lang == "nl":
+            out.append(f"{r['file']}: {r['steps']} stappen, {found or 'geen'} signalen")
+        else:
+            steps, signals = _count(r["steps"], "step"), _count(found, "signal")
+            out.append(f"{r['file']}: {steps}, {signals}")
         out += [f"  {s['place']}: {s['text']}" for s in r["signals"]]
     return "\n".join(out)
 
 
-def _as_csv(results: list[tuple[str, Trace]]) -> str:
+def _as_csv(results: list[tuple[str, Trace]], lang: str) -> str:
     """One row per signal; a trace without signals keeps one row, so none goes missing."""
     header = ["file", "model", "steps", "step", "signal", "text", "id"]
     rows = []
-    for r in _rows(results):
+    for r in _rows(results, lang):
         for s in r["signals"] or [{"step": "", "kind": "", "text": ""}]:
-            step = "antwoord" if s["step"] is None else s["step"]
+            step = s["place"] if s["step"] is None else s["step"]
             rows.append(
                 [r["file"], r["model"], r["steps"], step, str(s["kind"]), s["text"], r["id"]]
             )
     return _csv(header, rows)
 
 
-def _as_json(results: list[tuple[str, Trace]]) -> str:
-    return json.dumps(_rows(results), ensure_ascii=False, indent=2)
+def _as_json(results: list[tuple[str, Trace]], lang: str) -> str:
+    return json.dumps(_rows(results, lang), ensure_ascii=False, indent=2)
 
 
-def _as_jsonl(results: list[tuple[str, Trace]]) -> str:
+def _as_jsonl(results: list[tuple[str, Trace]], lang: str) -> str:
     return "\n".join(to_analysis(trace, indent=None) for _, trace in results)
 
 
