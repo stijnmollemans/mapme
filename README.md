@@ -25,7 +25,7 @@ mapme analyse output.txt
 ```
 
 MapMe reports that the calculation is wrong and that 240 was expected. The app is in English, Dutch and French. The command line
-answers in Dutch for now (*Berekening klopt niet ... verwacht 240*). Its JSON export is in English.
+answers in English, or in Dutch with `--lang nl`.
 Next: [Getting started](https://github.com/stijnmollemans/mapme/blob/main/docs/getting-started.md), with an example in Python and for CI.
 
 ## What you can do with it

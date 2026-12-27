@@ -17,10 +17,10 @@ Status: IN UITVOERING op opdracht van de PO (2026-12-27: "ja en voeg de function
 | I3 | Het pakket voor **PyPI** bevat de webinterface en wordt gebouwd uit de tag van de gepubliceerde versie, zodat PyPI en GitHub dezelfde code hebben. |
 | I4 | **CI** installeert MapMe bij elke PR zoals een gebruiker dat doet: het pakket op Linux, de broncode op Windows. |
 | I5 | **Engelse documentatie** voor ontwikkelaars: beginnen, de export en een model testen. De Nederlandse versie van de laatste twee blijft in `*.nl.md`. |
+| I6 | **`mapme analyse` antwoordt in het Engels**, zoals de rest van de opdrachtregel. Met `--lang nl` antwoordt het in het Nederlands, ook in csv en json. |
 
 ## 3. Buiten deze spec
 - Publiceren op PyPI. Dat is openbaar en niet terug te draaien, dus dat doet de PO (zie 4).
-- De Nederlandse zinnen in de uitvoer van `mapme analyse`.
 
 ## 4. Publiceren op PyPI
 1. Eenmalig, op https://pypi.org/manage/account/publishing/: voeg een "pending publisher" voor GitHub toe met project
@@ -32,5 +32,5 @@ Status: IN UITVOERING op opdracht van de PO (2026-12-27: "ja en voeg de function
    `docs/getting-started.md`, de site en `llms.txt`. `mapme serve` werkt dan ook zonder Node.js.
 
 ## 5. Acceptatiecriteria
-1. Op een computer met alleen uv en Git geven de opdrachten uit "Quick start" het signaal "verwacht 240".
+1. Op een computer met alleen uv en Git geven de opdrachten uit "Quick start" het signaal "expected 240".
 2. Het pakket opent de webinterface na installatie buiten de map met de code.
