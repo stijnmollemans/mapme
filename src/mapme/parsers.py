@@ -146,7 +146,8 @@ def parse_record(record: Record) -> RawTrace:
 def parse_text(text: str) -> RawTrace:
     if "<|channel|>" in text:
         return _not_empty(parse_harmony(text))
-    if _JSON_START.match(text) and (_RESPONSE_START.match(text) or not _THINK_TAG.search(text)):
+    start = "".join(text.split(None, 4))  # without the spaces between the first few parts
+    if _JSON_START.match(start) and (_RESPONSE_START.match(start) or not _THINK_TAG.search(text)):
         # Showing it as an answer could reveal the reasoning inside (N3).
         raise ParseError("JSON is incomplete or damaged")
     return _not_empty(parse_think_tags(text))
@@ -201,9 +202,9 @@ def _join_surrogates(text: str) -> str:
     return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
-_JSON_START = re.compile(r'\s*(?:\[\s*)?\{\s*"|\s*data:\s*\{')
+_JSON_START = re.compile(r'(?:\[|data:)?\{"')
 _RESPONSE_START = re.compile(
-    r'\s*(?:\[\s*)?\{\s*"(?:choices|custom_id|id|message|messages|model|object|prompt|response)"\s*:'
+    r'\[?\{"(?:choices|custom_id|id|message|messages|model|object|prompt|response)":'
 )
 _TOO_DEEP = re.compile(r"\s*(?:[\[{]\s*+){100}")
 
