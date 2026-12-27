@@ -36,6 +36,14 @@ _OP_SIGN = {
     "\\times": "×", "\\cdot": "×", "x": "×", "*": "×", "·": "×",
     "\\div": "/", "÷": "/", "−": "-",
 }  # fmt: skip
+# "2 + 1 = 1 (false)", "2 + 2 = 5 is wrong": the text says so itself.
+_DENIED = re.compile(
+    r"\W*(?:(?:which|this|that|but|and|it|dat|dit|wat|ce qui)\b\W*){0,2}"
+    r"(?:(?:is|are|klopt|est)\b\W*)?"
+    r"(?:a |an )?(?:false|wrong|incorrect|impossible|contradiction"
+    r"|not (?:true|correct|equal|possible)|fout|onjuist|niet|faux|impossible)\b",
+    re.I,
+)
 _FUNCTIONS = {"log", "ln", "sqrt", "sin", "cos", "tan", "mod"}
 _OPERATOR_WORDS = {"times", "plus", "minus", "min", "maal", "keer", "fois", "moins"}
 _LATEX_SPACE = {"\\quad", "\\qquad"}
@@ -96,7 +104,9 @@ def calculations(text: str) -> Iterator[tuple[str, str, WrongCalculation | None]
     text = plain_numbers(text)
     for m in _CALCULATION.finditer(text):
         if not _is_fragment(text[: m.start()]):
-            yield m["left"], m["right"], _check(m["left"], m["eq"], m["right"])
+            denied = _DENIED.match(text[m.end() : m.end() + 60])
+            wrong = None if denied else _check(m["left"], m["eq"], m["right"])
+            yield m["left"], m["right"], wrong
 
 
 def wrong_calculations(text: str) -> Iterator[WrongCalculation]:

@@ -113,6 +113,7 @@ _MAX_GAP = 160
 
 def _plain_equations(text: str) -> str:
     text = re.sub(r"[$]|\\[()\[\],;! ]|\*\*", " ", plain_numbers(text))
+    text = re.sub(r"^[ \t]*[-*+•][ \t]+", "", text, flags=re.M)  # list items
     text = re.sub(r"\\[dt]?frac\s*\{(\d+)\}\s*\{(\d+)\}", r"\1/\2", text)
     return re.sub(r"[ \t]+", " ", text.replace("\\cdot", "×").replace("\\times", "×"))
 
@@ -122,8 +123,12 @@ def wrong_solutions(texts: list[str]) -> Iterator[tuple[int, WrongClaim]]:
     parts = [_plain_equations(t) for t in texts]
     starts = [0, *itertools.accumulate(len(p) + 1 for p in parts)]
     text = "\n".join(parts)
+    # An equation that is not solved yet: where it ends, its unknown, the solution and its text.
     before: tuple[int, str, Fraction, str] | None = None
     for m in _EQUATION.finditer(text):
+        if _cut_off(text[: m.start()][-40:], m[0]):
+            before = None
+            continue
         solved = _solve(m["left"], m["right"])
         if solved is None:
             before = None
@@ -139,7 +144,25 @@ def wrong_solutions(texts: list[str]) -> Iterator[tuple[int, WrongClaim]]:
                     bisect_right(starts, m.start()) - 1,
                     WrongClaim(f"{before[3]} → {_tidy(m[0])}", f"{var} = {_text(before[2])}"),
                 )
-        before = (m.end(), var, root, _tidy(m[0]))
+        # "x = 5" is an outcome; an equation after it is about something else.
+        done = re.fullmatch(r"\s*[a-z]\s*=[^a-z]*", m[0])
+        before = None if done else (m.end(), var, root, _tidy(m[0]))
+
+
+def _cut_off(before: str, equation: str) -> bool:
+    """True when the match seems to be the end of a longer formula: "x^2 - x - 72 = 0"."""
+    before = before.rstrip()
+    word = re.search(r"(\\?)([^\W\d_]+)$", before)
+    if word:
+        lower = word[2].lower()
+        function = lower in ("sin", "cos", "tan", "log", "ln", "sqrt", "times", "plus", "minus")
+        return bool(word[1]) and lower not in _LATEX_WORDS or len(lower) == 1 or function
+    if equation[0] in "-−" and re.search(r"[\d)}\]]$", before):
+        return True
+    return before[-1:] in tuple("+-−*×·/÷^=<>≤≥(_|") and not re.search(r"(?:^|\n)\s*[-*+]$", before)
+
+
+_LATEX_WORDS = {"implies", "rightarrow", "to", "quad", "qquad"}
 
 
 def _tidy(equation: str) -> str:

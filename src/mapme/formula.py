@@ -54,6 +54,8 @@ _AFTER_NUMBER = r"(?<=[\d)%}])\s+"
 _REPLACE = [
     (re.compile(p, re.I), r)
     for p, r in (
+        (r"\\[()\[\]]", " ¦ "),  # where a LaTeX formula starts or ends
+        (r"\\\$", "$"),
         (r"\\left(?![a-z])|\\right(?![a-z])|\\[,;:! ]|&|\\displaystyle|\\boxed", " "),
         (r"\^\s*\{?\s*\\circ\s*\}?|°", " "),
         (r"\\(?:text|mathrm|textrm|textbf|mathbf)\s*\{([^{}]*)\}", r" \1 "),
@@ -166,6 +168,7 @@ _DENIED = re.compile(
     r"|tegenspraak)\b|≠|\\ne|✗|❌|\?",
     re.I,
 )
+_FALSE = re.compile(r"\b(?:false|contradiction|impossible|not (?:true|valid|equal))\b", re.I)
 _SENTENCE = re.compile(r"[.!?;](?:\s|$)|\n")
 _VERSION = re.compile(r"\b(?:versions?|versies?|release|python|v)\b", re.I)
 
@@ -242,8 +245,11 @@ def _unit(text: str, tokens: list[_Token], i: int, run: list[_Token]) -> list[_T
         after = tokens[i + size] if i + size < len(tokens) else None
         if any(w.kind != "word" or w.text.lower() in _NOT_A_UNIT for w in words):
             return []
-        if any(len(w.text) < 2 and w.text.lower() not in _MEASURE for w in words):
-            return []
+        if any(len(w.text) < 2 for w in words):
+            return []  # "8m + 393": more often an unknown than metres
+        glued = tokens[i].start == run[-1].end
+        if glued and words[0].text.lower() not in _MEASURE:
+            return []  # "49 - 3ab"
         if after is not None and after.kind in ("op", "rel", "close"):
             return words if "\n" not in text[words[0].start : after.start] else []
     return []
@@ -279,6 +285,9 @@ def _check_run(text: str, run: list[_Token]) -> Iterator[WrongFormula]:
             continue
         if _hypothetical(text, left[0].start, right[-1].end):
             continue
+        unfinished = not last and not sides[i + 2] and rels[i + 1].text in "<>≤≥"
+        if unfinished:
+            continue  # "0.732 < k": this number starts the next relation
         if wrong := _compare(text, left, rel.text, right):
             yield wrong
 
@@ -291,6 +300,8 @@ def _trim_open(side: list[_Token]) -> list[_Token]:
 
 
 def _trim_close(side: list[_Token]) -> list[_Token]:
+    while side and side[-1].kind == "open":
+        side = side[:-1]  # "= 14.99 (rounded)"
     depth = sum({"open": 1, "close": -1}.get(t.kind, 0) for t in side)
     while depth < 0 and side and side[-1].kind == "close":
         side, depth = side[:-1], depth + 1
@@ -308,7 +319,7 @@ def _starts_here(text: str, at: int, units: bool) -> bool:
         return True
     if line[-1:].isalnum() or line[-1:] in "_\\.,":
         return False
-    line = line.rstrip(" \t$€£({")
+    line = line.rstrip(" \t$€£({¦")
     if not line:
         return True
     word = re.search(r"(\\?)([^\W\d_]+)$", line)
@@ -331,22 +342,26 @@ def _ends_here(text: str, last: _Token, *, strict: bool) -> bool:
         return False
     if re.match(r"[.,]\d|\.\.|\s*…", after) or _SCALE.match(after):
         return False
-    rest = after.lstrip(" \t$)}*")
+    rest = after.lstrip(" \t$)}*¦")
     if strict:  # "16 times 15 is 250 more than": only a full stop ends a sentence in words
         return not rest or bool(re.match(r"(?:[^\W\d_]+[ ]?){0,2}(?:[.,;:!\n]|$)", rest))
     if re.match(r"\\[a-z]", rest):
         return bool(re.match(r"\\(?:implies|quad|qquad|Rightarrow|rightarrow|end)", rest))
     # A single letter or a sign goes on with the formula.
+    if re.match(r"\([^\W\d_]{2,}", rest):
+        return True  # "= 14.99 (rounded)"
     return not re.match(r"(?:[a-zA-Z](?![a-zA-Z'’])(?<![aAI]))|[+\-−×*·/÷^_|(\[\d]", rest)
 
 
 def _hypothetical(text: str, start: int, end: int) -> bool:
     before = _SENTENCE.split(text[max(0, start - 120) : start])[-1]
+    before = re.split(r":|\bthen\b|\bwe (?:get|have)\b", before)[-1]
     after = re.split(r"\n|\.\s", text[end : end + 100])[0]
     following = text[end : end + 100].lstrip(" .\n$)")[:60]
     return bool(
         _HYPOTHESIS.search(before)
         or _DENIED.search(after)
+        or _FALSE.search(text[end : end + 100])
         or re.match(
             r"(?:but |so |which |this |that |wait|no\b|is )*(?:this |that |it )?(?:is |was )?"
             r"(?:wait|not|false|wrong|incorrect|impossible|a contradiction)",
@@ -520,6 +535,8 @@ def _compare(text: str, left: list[_Token], rel: str, right: list[_Token]) -> Wr
     both = [*left, *right]
     plain = _plain(right)
     if rel in "=≈≔" and not plain and _plain(left):
+        if rel == "≔" or any(t.kind == "unit" for t in left):
+            return None  # "5 pairs = 5 × 2 = 10 shoes"
         left, right, plain = right, left, True  # "14 = 2 × 7": the formula is on the right
     if _plain(left) and plain and rel in "=≈≔":
         return None  # "3 = 4" is an assignment or an assumption, not a calculation
@@ -531,6 +548,7 @@ def _compare(text: str, left: list[_Token], rel: str, right: list[_Token]) -> Wr
     percent = any(t.text.endswith("%") for t in both if t.kind == "num")
     if percent and any(t.kind == "op" and t.text in "+-−" for t in both):
         return None  # "100 + 21%" can mean several things
+    added = all(t.text in "+-−" for t in both if t.kind not in ("num", "unit", "open", "close"))
     right_options = [right]
     if len(right) > 1 and right[-1].kind == "fact":
         right_options.append(right[:-1])  # "3 + 5 = 8!"
@@ -543,7 +561,9 @@ def _compare(text: str, left: list[_Token], rel: str, right: list[_Token]) -> Wr
                         return None
                     nearest = (Fraction(0), a.value - b.value)
                     continue
-                if _same(a, b, exact, unit, rel) or _converted(a.value, b.value, percent, both):
+                if _same(a, b, exact, unit, rel, added) or _converted(
+                    a.value, b.value, percent, both
+                ):
                     return None
                 distance = abs(a.value - b.value)
                 if nearest is None or distance < nearest[0]:
@@ -594,13 +614,14 @@ def _has_fraction(side: list[_Token]) -> bool:
     return any(t.kind == "frac" for t in side)
 
 
-def _same(a: _Value, b: _Value, exact: bool, unit: Fraction, rel: str) -> bool:
+def _same(a: _Value, b: _Value, exact: bool, unit: Fraction, rel: str, added: bool) -> bool:
     distance = abs(a.value - b.value)
     if distance == 0:
         return True
     if rel == "≈" and distance <= abs(a.value) / 50:
         return True
-    return not exact and (distance < unit or distance <= abs(a.value) / 200)
+    # A sum of amounts leaves less to round than a product.
+    return not exact and (distance < unit or (not added and distance <= abs(a.value) / 200))
 
 
 def _converted(a: Fraction, b: Fraction, percent: bool, tokens: list[_Token]) -> bool:

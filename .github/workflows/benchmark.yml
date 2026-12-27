@@ -30,4 +30,4 @@ jobs:
               "https://huggingface.co/datasets/Qwen/ProcessBench/resolve/main/$part.json"
           done
       # Only examples from the half that is meant for developing the rules.
-      - run: uv run python scripts/benchmark.py /tmp/processbench --examples 120
+      - run: uv run python scripts/benchmark.py /tmp/processbench --examples 200

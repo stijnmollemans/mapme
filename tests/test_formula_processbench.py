@@ -39,3 +39,23 @@ def errors(thinking):
 )
 def test_right_reasoning_gives_no_alarm(text):
     assert errors(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (r"\[ \$20 - \$13.00 = \$6.00 \]", ("20 - 13.00 = 6.00", "7")),
+        (
+            "Total cost = $4.20 + $9.45 + $1.35 = $14.99 (round to two decimal places).",
+            ("4.20 + 9.45 + 1.35 = 14.99", "15"),
+        ),
+        (r"Second, \(168 = 2^3 \times 7\).", ("2^3 × 7 = 168", "56")),
+        (
+            "If Sam had 70 loaves, then the bakery has 7 * 70 - 40 = 470 - 40 = 430 loaves.",
+            ("7 × 70 - 40 = 470 - 40", "450"),
+        ),
+        (r"\(2x + 6 = 28\), so \(2x = 21\)", ("2x + 6 = 28 → 2x = 21", "x = 11")),
+    ],
+)
+def test_wrong_steps_are_found(text, expected):
+    assert errors(text) == [expected]

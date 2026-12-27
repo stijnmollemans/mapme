@@ -146,7 +146,9 @@ def main() -> None:
         args.output.write_text(text + "\n", encoding="utf-8")
     print(text)
     for what in ("false alarm", "missed"):
-        for e in [e for e in examples if e["what"] == what][: args.examples]:
+        chosen = [e for e in examples if e["what"] == what]
+        chosen.sort(key=lambda e: hashlib.sha256(e["id"].encode()).digest())  # from every subset
+        for e in chosen[: args.examples]:
             print(json.dumps(e, ensure_ascii=False)[:1200])
 
 
