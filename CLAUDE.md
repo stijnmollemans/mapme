@@ -21,6 +21,7 @@ Nooit standaard tonen of exporteren. Alleen achter een expliciete opt-in (`inclu
 
 ## Conventies
 - Documentatie en gebruikersteksten in het Nederlands; code, identifiers en commits in het Engels.
+- `docs/*.md` voor ontwikkelaars is Engels; `docs/export` en `docs/training` hebben ook een `.nl.md`. Wijzig beide samen.
 - `README.md` is Engels (voor GitHub en PyPI), `README.nl.md` Nederlands. Wijzig ze samen.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`).
 - Eén onderwerp per PR; elke PR verwijst naar de intent of spec die ze uitvoert.

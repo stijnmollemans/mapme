@@ -4,6 +4,15 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Toegevoegd
+- De opdracht `mapme` is met één regel te installeren, zonder kopie van de broncode:
+  `uv tool install git+https://github.com/stijnmollemans/mapme`.
+- `mapme --version` toont de versie.
+- Engelse documentatie voor ontwikkelaars: beginnen (`docs/getting-started.md`), de export en een model testen.
+
+### Opgelost
+- `mapme serve` gaf een lege pagina als MapMe zonder webinterface geïnstalleerd was. Het zegt nu wat er ontbreekt.
+
 ## [0.2.0] - 2026-12-27
 
 MapMe spreekt nu ook Frans en toont per redeneerstap of ze het antwoord helpt of tegenwerkt. Dit is een pre-release:
