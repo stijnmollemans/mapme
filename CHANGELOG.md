@@ -10,12 +10,19 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
   gaf, een aanroep zonder resultaat en een herhaalde aanroep met hetzelfde resultaat. Bij een cijfer in het antwoord staat of het
   uit een tool komt. Zie [docs/agents.md](docs/agents.md). Zo'n export heeft formaat `mapme.trace/5`; MapMe 0.2.0 kan die
   niet inlezen.
+- `mapme analyse` en `mapme dataset` tonen elke redenering uit een reeks als `bestand#nummer`. JSON en CSV hebben ook het
+  `id` uit het bestand; in de analyse-export staat het in `run.params.source_id`.
+- In de app opent u een reeks in één keer, tot 100 redeneringen. Een melding zegt hoeveel er gelezen zijn en hoeveel niet.
 - De opdracht `mapme` is met één regel te installeren, zonder kopie van de broncode:
   `uv tool install git+https://github.com/stijnmollemans/mapme`.
 - `mapme --version` toont de versie.
 - Engelse documentatie voor ontwikkelaars: beginnen (`docs/getting-started.md`), de export en een model testen.
 
 ### Opgelost
+- **Reeksen worden per redenering gelezen.** Een bestand met meerdere antwoorden (JSON Lines, een JSON-lijst, meerdere
+  `choices` of streams) werd samengevoegd tot één redenering. De batchuitvoer van OpenAI en vLLM gaf zelfs "geen signalen"
+  zonder dat er iets was nagekeken. Controleer zulke bestanden opnieuw als u ze met 0.1.0 of 0.2.0 hebt nagekeken.
+- Een antwoord zonder redenering en zonder tekst geeft nu een fout (afsluitcode 1) in plaats van "geen signalen".
 - `mapme serve` gaf een lege pagina als MapMe zonder webinterface geïnstalleerd was. Het zegt nu wat er ontbreekt.
 
 ## [0.2.0] - 2026-12-27

@@ -49,7 +49,7 @@ from mapme.internals.importer import (
     target_of,
     unexplained_share,
 )
-from mapme.load import load_trace
+from mapme.load import load_series
 from mapme.net import RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError
 from mapme.report import to_markdown, to_pdf
@@ -325,10 +325,24 @@ def create_app(
     @app.post("/api/import")
     def import_trace(req: ImportRequest) -> dict[str, Any]:
         try:
-            trace = load_trace(req.text, prompt=req.prompt)
+            runs = load_series(req.text, prompt=req.prompt)
         except ParseError as e:
             raise HTTPException(422, str(e)) from None
-        return view(store.add(trace), trace)
+        traces = [r.trace for r in runs if r.trace]
+        if not traces:
+            raise HTTPException(422, f"none of the {len(runs)} runs can be read: {runs[0].error}")
+        if len(traces) > store.limit:
+            raise HTTPException(
+                422,
+                f"this holds {len(traces)} runs and the app keeps {store.limit}; "
+                "use `mapme analyse` to check them all",
+            )
+        # The list of earlier traces starts with the newest, so the first run goes in last.
+        ids = [store.add(trace) for trace in reversed(traces)]
+        shown = view(ids[-1], traces[0])
+        if len(runs) > 1:
+            shown["series"] = {"opened": len(traces), "failed": len(runs) - len(traces)}
+        return shown
 
     @app.post("/api/internals/import")
     def import_graph(req: GraphImportRequest) -> dict[str, Any]:

@@ -52,9 +52,13 @@ class Event:
 # --- recognising a conversation ------------------------------------------------------------
 
 
-def conversation_trace(payload: Any, *, prompt: str = "") -> Trace | None:
-    """The trace of a parsed JSON payload, or None when it is not a conversation."""
-    found = _items(payload)
+def conversation_trace(parts: list[dict[str, Any]], *, prompt: str = "") -> Trace | None:
+    """The trace of one run from JSON, or None when it is an answer without turns or tools.
+
+    ``parts`` holds one conversation or response, or the chunks of a streamed one.
+    """
+    found = _items(parts[0]) if len(parts) == 1 else None
+    found = found or _response(parts)
     if found is None:
         return None
     items, model, source = found
@@ -70,36 +74,19 @@ def harmony_trace(text: str, *, prompt: str = "") -> Trace | None:
     return _to_trace(events, prompt=prompt, model="gpt-oss", source="harmony")
 
 
-def _items(payload: Any) -> tuple[list[Any], str | None, str] | None:
-    """The messages or items of a payload, the model, and the name of the format."""
-    if isinstance(payload, list):
-        first = payload[0] if payload else None
-        if isinstance(first, dict):
-            if "messages" in first and len(payload) > 1:
-                raise ParseError("several conversations; read them one by one")
-            if "messages" in first:
-                return _items(first)
-            if "role" in first or _string(first.get("type")) in _ITEMS:
-                return payload, None, "messages"
-        return _response(payload)
-    if not isinstance(payload, dict):
-        return None
-    model = payload["model"] if isinstance(payload.get("model"), str) else None
+def _items(payload: dict[str, Any]) -> tuple[list[Any], str | None, str] | None:
+    """The messages or items of a conversation, the model, and the name of the format."""
+    model = _string(payload.get("model")) or None
     if isinstance(payload.get("messages"), list):
         return [*_system(payload.get("system")), *payload["messages"]], model, "messages"
-    if isinstance(payload.get("output"), list):
-        given = payload.get("input")
-        before = [{"role": "user", "content": given}] if isinstance(given, str) else given or []
-        if not isinstance(before, list):
-            raise ParseError("unexpected structure in the input of the response")
-        return (
-            [*_system(payload.get("instructions")), *before, *payload["output"]],
-            model,
-            "responses",
-        )
-    if "role" in payload and "content" in payload:  # one message of the Anthropic API
-        return [payload], model, "messages"
-    return _response([payload])
+    if not isinstance(payload.get("output"), list):
+        return None
+    given = payload.get("input")
+    before = [{"role": "user", "content": given}] if isinstance(given, str) else given or []
+    if not isinstance(before, list):
+        raise ParseError("unexpected structure in the input of the response")
+    items = [*_system(payload.get("instructions")), *before, *payload["output"]]
+    return items, model, "responses"
 
 
 def _system(text: Any) -> list[dict[str, Any]]:
@@ -399,14 +386,13 @@ def _to_trace(events: list[Event], *, prompt: str, model: str | None, source: st
     events = _joined(e for e in events if e.text or e.kind == "result")
     if not any(e.by_model for e in events):
         raise ParseError("the conversation holds no output of a model")
-    if not prompt.strip():
-        first = next(i for i, e in enumerate(events) if e.by_model)
-        asked = next(
-            (i for i, e in enumerate(events[:first]) if (e.kind, e.role) == ("message", "user")),
-            None,
-        )
-        if asked is not None:
-            prompt = events.pop(asked).text
+    # The question in the conversation goes before one that was typed next to it.
+    first = next(i for i, e in enumerate(events) if e.by_model)
+    asked = next(
+        (i for i, e in enumerate(events[:first]) if (e.kind, e.role) == ("message", "user")), None
+    )
+    if asked is not None:
+        prompt = events.pop(asked).text
     end = len(events)
     while end and events[end - 1].kind == "message" and events[end - 1].by_model:
         end -= 1

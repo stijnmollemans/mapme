@@ -34,7 +34,8 @@ same text under **Import trace**.
 | gpt-oss | Harmony text with `to=functions...` and `<\|call\|>` |
 | Qwen, Hermes | `<tool_call>` tags in the text of a message |
 
-A bare list of messages works too, and so does one message per line. A role that MapMe does not know gives an error, so that
+A bare list of messages works too, and so does one message per line. A file can hold several conversations, for example one
+per line or a batch file from OpenAI. MapMe checks each one on its own and shows it as `file.jsonl#2`. A role that MapMe does not know gives an error, so that
 nothing disappears silently. These forms were built from the documentation of each provider. If a conversation of yours is
 refused or looks wrong, please open an [issue](https://github.com/stijnmollemans/mapme/issues).
 
