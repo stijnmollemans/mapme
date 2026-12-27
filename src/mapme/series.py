@@ -19,6 +19,15 @@ _UNKNOWN = "not an Ollama or OpenAI-compatible response"
 _DAMAGED = "the JSON is incomplete or damaged"
 
 _SSE_FIELD = re.compile(r"(?:event|id|retry)?:")
+# Items of the OpenAI Responses API that show that a list is one conversation.
+_CONVERSATION_ITEMS = {
+    "reasoning",
+    "function_call",
+    "function_call_output",
+    "custom_tool_call",
+    "custom_tool_call_output",
+}
+_SAYS = ("content", "reasoning", "reasoning_content", "tool_calls")
 _STREAM_END = object()
 _BROKEN = object()
 
@@ -56,11 +65,28 @@ def _items(text: str) -> list[Any] | None:
         value = json.loads(text)
     except json.JSONDecodeError:
         return _one_after_another(text) or _by_line(text)
-    if not isinstance(value, list):
-        return [value]
-    if value and all(isinstance(i, dict) and "role" in i for i in value):
-        return [{"messages": value}]  # one conversation, not a run per message
-    return value
+    items = value if isinstance(value, list) else [value]
+    return [_conversation(items)] if _is_conversation(items) else items
+
+
+def _is_conversation(items: list[Any]) -> bool:
+    """A list, or lines, of messages: one conversation, not a run per message."""
+    return (
+        bool(items)
+        and all(
+            isinstance(i, dict) and ("role" in i or "type" in i) and not _kind(i) for i in items
+        )
+        and any("role" in i or i["type"] in _CONVERSATION_ITEMS for i in items if _typed(i))
+    )
+
+
+def _typed(item: dict[str, Any]) -> bool:
+    return "role" in item or isinstance(item["type"], str)
+
+
+def _conversation(items: list[dict[str, Any]]) -> dict[str, Any]:
+    model = next((i["model"] for i in items if isinstance(i.get("model"), str)), None)
+    return {"messages": items, **({"model": model} if model else {})}
 
 
 def _one_after_another(text: str) -> list[Any] | None:
@@ -74,6 +100,8 @@ def _one_after_another(text: str) -> list[Any] | None:
         items.append(item)
         while pos < len(text) and text[pos].isspace():
             pos += 1
+    if _is_conversation(items):
+        return [_conversation(items)]
     return items if any(_kind(i) for i in items) else None
 
 
@@ -110,7 +138,8 @@ def _kind(item: Any) -> str | None:
         return "openai"
     if isinstance(item.get("message"), dict) or isinstance(response, str):
         return "ollama"
-    return "messages" if isinstance(item.get("messages"), list) else None
+    conversation = isinstance(item.get("messages"), list) or isinstance(item.get("output"), list)
+    return "messages" if conversation else None
 
 
 class _Splitter:
@@ -163,6 +192,8 @@ class _Splitter:
         if failed or item.get("error") or not isinstance(body, dict):
             code = f" (status {status})" if failed else ""
             self._add(Record(error=f"this request has no response{code}", source_id=source_id))
+        elif _kind(body) == "messages":
+            self._add(Record([body], None, source_id))
         elif _kind(body) != "openai":
             self._add(Record(error=_UNKNOWN, source_id=source_id))
         elif not body["choices"]:
@@ -184,7 +215,7 @@ class _Splitter:
             index = index if isinstance(index, int) else 0
             delta = choice.get("delta")
             delta = delta if isinstance(delta, dict) else {"content": choice.get("text")}
-            says = any(delta.get(k) for k in ("content", "reasoning", "reasoning_content"))
+            says = any(delta.get(k) for k in _SAYS)
             stream = self.streams.get(index)
             # Some servers send the role with every chunk, or a new id: only both mean a new run.
             other = stream and "role" in delta and source_id != stream.source_id

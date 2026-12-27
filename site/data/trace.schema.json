@@ -126,7 +126,8 @@
         "corrects",
         "rejects",
         "alternative_to",
-        "refers_to"
+        "refers_to",
+        "result_of"
       ],
       "title": "EdgeType",
       "type": "string"
@@ -435,6 +436,49 @@
           },
           "title": "Annotations",
           "type": "array"
+        },
+        "turn": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Agent run: turn of the model, from 1",
+          "title": "Turn"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "user",
+                "system",
+                "assistant"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who wrote a step of type message",
+          "title": "Role"
+        },
+        "tool": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolUse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -454,7 +498,10 @@
         "check",
         "correction",
         "tangent",
-        "conclusion"
+        "conclusion",
+        "message",
+        "tool_call",
+        "tool_result"
       ],
       "title": "NodeType",
       "type": "string"
@@ -588,6 +635,27 @@
       "title": "StepShare",
       "type": "object"
     },
+    "ToolUse": {
+      "additionalProperties": false,
+      "description": "The tool of a call or a result in an agent run.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "error": {
+          "default": false,
+          "description": "True if the result says that the tool failed",
+          "title": "Error",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ToolUse",
+      "type": "object"
+    },
     "TraceMeta": {
       "additionalProperties": false,
       "properties": {
@@ -637,7 +705,8 @@
         "mapme.trace/1",
         "mapme.trace/2",
         "mapme.trace/3",
-        "mapme.trace/4"
+        "mapme.trace/4",
+        "mapme.trace/5"
       ],
       "title": "Schema",
       "type": "string"

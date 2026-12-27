@@ -18,7 +18,7 @@ from mapme.arithmetic import NUMBER, calculations, plain_numbers, same_number
 from mapme.claims import misquoted, turned_choice, wrong_solutions, wrong_sums
 from mapme.figures import unsourced_figures
 from mapme.formula import wrong_formulas
-from mapme.trace import NodeType, Trace
+from mapme.trace import EdgeType, NodeType, Trace
 
 
 class SignalKind(StrEnum):
@@ -32,6 +32,8 @@ class SignalKind(StrEnum):
     COMPARISON = "comparison"
     EQUATION = "equation"
     MISQUOTED = "misquoted"
+    TOOL_ERROR = "tool_error"
+    NO_RESULT = "no_result"
 
 
 # These say that something is wrong; the other kinds only ask for a second look.
@@ -66,6 +68,7 @@ def find_signals(trace: Trace) -> list[Signal]:
         *_conclusions(trace, texts),
         *_repeated(trace, texts),
         *_ending(trace, texts),
+        *_tools(trace),
     ]
     order = {n.id: i for i, n in enumerate(trace.nodes)}
     unsourced = (Signal(SignalKind.UNSOURCED, None, expected=f) for f in unsourced_figures(trace))
@@ -91,7 +94,8 @@ def _texts(trace: Trace) -> list[str]:
 
 def _arithmetic(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     for node, text in zip(trace.nodes, texts, strict=True):
-        yield from _calculations(text, node.id)
+        if node.is_reasoning:  # what a user or a tool wrote is not checked (spec-agents A7)
+            yield from _calculations(text, node.id)
 
 
 def _calculations(text: str, node_id: str | None) -> Iterator[Signal]:
@@ -115,7 +119,9 @@ def _figures(text: str) -> tuple[str, ...]:
 
 
 def _equations(trace: Trace, texts: list[str]) -> Iterator[Signal]:
-    for i, wrong in dict.fromkeys(wrong_solutions(texts)):
+    # ";" keeps an equation from being linked to one before a message or a tool result.
+    own = [t if n.is_reasoning else ";" for n, t in zip(trace.nodes, texts, strict=True)]
+    for i, wrong in dict.fromkeys(wrong_solutions(own)):
         yield Signal(
             SignalKind.EQUATION,
             trace.nodes[i].id,
@@ -126,13 +132,16 @@ def _equations(trace: Trace, texts: list[str]) -> Iterator[Signal]:
 
 def _misquoted(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     """Against the question, or the first step when there is none: that one often repeats it."""
-    asked = trace.prompt.strip()
-    given, rest = (asked, texts) if asked else (texts[0], texts[1:])
-    offset = len(texts) - len(rest)
-    for i, stated, right in misquoted(given, rest):
-        yield Signal(
-            SignalKind.MISQUOTED, trace.nodes[i + offset].id, expression=stated, expected=right
-        )
+    own = [(n, t) for n, t in zip(trace.nodes, texts, strict=True) if n.is_reasoning]
+    given = trace.prompt.strip()
+    if not given and own:
+        given, own = own[0][1], own[1:]
+    # A figure that a user or a tool wrote has a source of its own.
+    others = " ".join(t for n, t in zip(trace.nodes, texts, strict=True) if not n.is_reasoning)
+    known = set(re.findall(NUMBER, others))
+    for i, stated, right in misquoted(given, [t for _, t in own]):
+        if stated not in known:
+            yield Signal(SignalKind.MISQUOTED, own[i][0].id, expression=stated, expected=right)
 
 
 # --- conclusions and answer ----------------------------------------------------------------
@@ -192,7 +201,10 @@ def _conclusions(trace: Trace, texts: list[str]) -> Iterator[Signal]:
             yield Signal(SignalKind.REVISED, node.id, related=later.id, expected=result)
     last_i, last, outcome, _ = results[-1]
     # Only when it is the last conclusion of all: a later one without a number may differ.
-    is_final = not any(n.type is NodeType.CONCLUSION for n in trace.nodes[last_i + 1 :])
+    # In an agent run a later tool result can change the outcome.
+    is_final = not any(
+        n.type is NodeType.CONCLUSION or not n.is_reasoning for n in trace.nodes[last_i + 1 :]
+    )
     if is_final and in_answer and not any(same_number(outcome, n) for n in in_answer):
         yield Signal(SignalKind.ANSWER_MISMATCH, last.id, expected=outcome)
 
@@ -211,7 +223,7 @@ def _repeated(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     repeats: dict[int, list[int]] = {}
     for i, text in enumerate(texts):
         words = tuple(re.findall(rf"{NUMBER}|[^\W\d_]+", text.lower()))
-        if len(words) < _MIN_WORDS:
+        if len(words) < _MIN_WORDS or not trace.nodes[i].is_reasoning:
             continue
         numbers = tuple(w for w in words if w[0].isdigit())
         bag = frozenset(words)
@@ -250,8 +262,31 @@ def _ending(trace: Trace, texts: list[str]) -> Iterator[Signal]:
     )
     if last.type in {NodeType.CORRECTION, NodeType.TANGENT} and not settled:
         yield Signal(SignalKind.OPEN_DOUBT, last.id)
-    if not trace.answer.strip():
+    # A run that ends on a call gets the signal that its result is missing.
+    if not trace.answer.strip() and last.type is not NodeType.TOOL_CALL:
         yield Signal(SignalKind.NO_ANSWER, last.id)
+
+
+# --- tools in an agent run (spec-agents A5) ---------------------------------------------------
+
+
+def _tools(trace: Trace) -> Iterator[Signal]:
+    results = {e.target: e.source for e in trace.edges if e.type is EdgeType.RESULT_OF}
+    same: dict[tuple[str, str], list[str]] = {}
+    for node in trace.nodes:
+        if node.tool is not None and node.tool.error:
+            yield Signal(SignalKind.TOOL_ERROR, node.id)
+        if node.type is not NodeType.TOOL_CALL:
+            continue
+        if node.id not in results:
+            yield Signal(SignalKind.NO_RESULT, node.id)
+        elif trace.thinking:
+            # Asking again is normal while something changes, so the result must be the same too.
+            key = trace.raw_text(node.id), trace.raw_text(results[node.id])
+            same.setdefault(key, []).append(node.id)
+    for first, *again in same.values():
+        if again:
+            yield Signal(SignalKind.REPEATED, again[0], related=first, count=len(again))
 
 
 # --- text for reports and the command line ---------------------------------------------------
@@ -291,3 +326,7 @@ def describe(signal: Signal, index: dict[str, int]) -> str:
             return (
                 f"Cijfer verkeerd overgenomen: {signal.expression} in plaats van {signal.expected}"
             )
+        case SignalKind.TOOL_ERROR:
+            return "De tool gaf een fout terug"
+        case SignalKind.NO_RESULT:
+            return "Van deze toolaanroep staat geen resultaat in het gesprek"

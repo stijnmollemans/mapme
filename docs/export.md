@@ -43,6 +43,7 @@ for signal in analysis["signals"]:
 | `raw_reasoning_included` | Whether the raw reasoning text is in the file |
 | `checked` | `reasoning`: the full reasoning was checked. `summaries`: only the summaries were, so mistakes can be missed |
 | `steps` | The steps, with type, summary, relations to other steps and your notes |
+| `steps[].turn`, `role`, `tool` | Only in an [agent run](agents.md): the turn, who wrote a message, and the name of the tool with `error` |
 | `signals` | What MapMe noticed: wrong calculations and comparisons, a wrongly solved x, figures copied wrongly, an answer that differs from the conclusion, repetition |
 | `figures` | Where every figure in the answer comes from; `null` when that could not be determined |
 | `review` | A person's verdict, or `null`. When `outdated` is true, steps were changed after it |

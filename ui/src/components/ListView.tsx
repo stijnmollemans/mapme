@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef } from "react";
-import { flags, typeStyle } from "../graph";
-import { NODE_LABELS, type Lang } from "../i18n";
+import { flags, typeName, typeStyle } from "../graph";
+import type { Lang } from "../i18n";
 import type { TraceView } from "../types";
 
 interface Props {
@@ -56,7 +56,7 @@ export function ListView({ trace, lang, selected, onSelect, label, matches = nul
           onClick={() => onSelect(n.id)}
         >
           <span className="step-number">{trace.nodes.indexOf(n) + 1}</span>
-          <strong>{NODE_LABELS[lang][n.type]}{flags(n.annotations, lang)}{flagged.has(n.id) && " ⚠"}</strong> {n.summary}
+          <strong>{typeName(n, lang)}{flags(n.annotations, lang)}{flagged.has(n.id) && " ⚠"}</strong> {n.summary}
         </li>
       ))}
     </ol>

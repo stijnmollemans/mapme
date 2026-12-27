@@ -172,12 +172,12 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
 
 <section id="dev"><div class="wrap">
   <h2 data-t="d0">In de terminal</h2>
-  <p class="sub" data-t="d1">Geef MapMe een bestand met uitvoer van een model. U krijgt de signalen terug. U hebt git en uv nodig.</p>
+  <p class="sub" data-t="d1">Geef MapMe een bestand met uitvoer van een model. U krijgt de signalen terug. U hebt git en uv nodig. De opdrachtregel antwoordt in het Engels. Met <code>--lang nl</code> krijgt u Nederlands.</p>
   <div class="code"><button type="button"></button><pre tabindex="0">uv tool install git+https://github.com/stijnmollemans/mapme
-echo '&lt;think&gt;De uitvoer kost 16 × 15 = 250 euro.&lt;/think&gt;De uitvoer kost 250 euro.' > run.txt
+echo '&lt;think&gt;The output costs 16 × 15 = 250 euro.&lt;/think&gt;The output costs 250 euro.' > run.txt
 mapme analyse run.txt --fail-on-signals</pre></div>
-  <pre tabindex="0" class="out">run.txt: 1 stappen, 1 signalen
-  stap 1: Berekening klopt niet: 16 × 15 = 250 (verwacht 240)</pre>
+  <pre tabindex="0" class="out">run.txt: 1 step, 1 signal
+  step 1: Wrong calculation: 16 × 15 = 250 (expected 240)</pre>
   <div class="cols" style="margin-top:24px">
     <p data-t="d2">MapMe is geschreven in Python en TypeScript. Modellen draaien via Ollama, of via een server met de API van OpenAI, zoals vLLM, llama.cpp of LM Studio. <a href="https://github.com/stijnmollemans/mapme">Code</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/tests">tests</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/getting-started.md">documentatie (in het Engels)</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/LICENSE">licentie GPL-3.0</a></p>
     <p data-t="d3">Met <code>--fail-on-signals</code> stopt het commando met code 3 zodra er een signaal is. Zo kunt u het in een CI-pijplijn zetten. Geef een map op om veel bestanden tegelijk te controleren, of een bestand met één antwoord per regel, zoals de batchuitvoer van OpenAI en vLLM. Wat MapMe niet kan lezen, meldt het met code 1. <code>--format json</code> of <code>csv</code> geeft een lijst voor andere programma's.</p>
@@ -256,6 +256,13 @@ No training files: they hold raw reasoning. Add --include-raw to write them.</pr
     <p data-t="w2">Wij gaven Qwen3 1.7B zo een foute correctie. In de eerste run wees het model ze af, in de tweede nam het ze over. Eén run zegt dus weinig. Dit werkt met Qwen3 en DeepSeek-R1 in Ollama op uw eigen computer, niet in de online demo.</p>
   </div>
 </div></section>
+<section id="agents"><div class="wrap">
+  <h2 data-t="g0">Een agent nakijken</h2>
+  <div class="cols">
+    <p data-t="g1">Een agent roept tools aan, zoals een zoekopdracht of een databank, en redeneert verder met wat hij terugkrijgt. MapMe toont zo'n gesprek per beurt. U ziet elke aanroep met zijn resultaat, en of een cijfer in het antwoord uit een tool komt. U krijgt een signaal als een tool een fout gaf, als een resultaat ontbreekt of als de agent dezelfde aanroep herhaalt en hetzelfde terugkrijgt.</p>
+    <p data-t="g2">MapMe leest gesprekken in de vorm van OpenAI, Ollama, Anthropic en gpt-oss. Het voert zelf geen tools uit en beoordeelt niet of de agent de juiste tool koos. Dit zit in de code op GitHub, nog niet in de installatiebestanden van versie 0.2.0. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/agents.md">Uitleg en een voorbeeld (in het Engels)</a></p>
+  </div>
+</div></section>
 <section id="review"><div class="wrap">
   <h2 data-t="rv0">Een analyse goed- of afkeuren</h2>
   <div class="cols">
@@ -270,7 +277,7 @@ No training files: they hold raw reasoning. Add --include-raw to write them.</pr
   <dl class="rows">
     <div><dt data-t="m2">72 van 74</dt><dd data-t="m3">fouten gevonden. We veranderden telkens één cijfer in een juiste uitkomst en keken of MapMe het merkte.</dd></div>
     <div><dt data-t="m4">0 van 4</dt><dd data-t="m5">runs met een vals alarm. Alle berekeningen in deze runs zijn met de hand nagekeken en juist.</dd></div>
-    <div><dt data-n>13,8 ms</dt><dd data-t="m6">om één run in te lezen en na te kijken, zonder de tijd van het model zelf. Dit is de mediaan van 50 rondes op een server met 4 processorkernen.</dd></div>
+    <div><dt data-n>14,2 ms</dt><dd data-t="m6">om één run in te lezen en na te kijken, zonder de tijd van het model zelf. Dit is de mediaan van 50 rondes op een server met 4 processorkernen.</dd></div>
   </dl>
   <p data-t="m7">MapMe rekent met getallen. Fouten in logica, code of feiten vindt het niet. <a href="data/results.json">Alle metingen en de methode</a></p>
 </div></section>

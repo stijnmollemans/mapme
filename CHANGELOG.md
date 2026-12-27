@@ -9,6 +9,11 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
   woorden ("16 times 15 is 250"), een opsomming die verkeerd is opgeteld, foute vergelijkingen (9.11 > 9.9), een
   verkeerd opgeloste x, omgewisselde cijfers uit de vraag en een antwoord dat een andere optie kiest dan de conclusie.
 - `scripts/benchmark.py` meet trefkans en vals alarm op ProcessBench, een openbare set met gemarkeerde fouten.
+- **Gesprekken met een agent**: MapMe leest een gesprek met beurten, toolaanroepen en toolresultaten als één trace, in de
+  vorm van OpenAI, Ollama, Anthropic en gpt-oss. De app groepeert per beurt. Er zijn signalen voor een tool die een fout
+  gaf, een aanroep zonder resultaat en een herhaalde aanroep met hetzelfde resultaat. Bij een cijfer in het antwoord staat of het
+  uit een tool komt. Zie [docs/agents.md](docs/agents.md). Zo'n export heeft formaat `mapme.trace/5`; MapMe 0.2.0 kan die
+  niet inlezen.
 - `mapme analyse` en `mapme dataset` tonen elke redenering uit een reeks als `bestand#nummer`. JSON en CSV hebben ook het
   `id` uit het bestand; in de analyse-export staat het in `run.params.source_id`.
 - In de app opent u een reeks in één keer, tot 100 redeneringen. Een melding zegt hoeveel er gelezen zijn en hoeveel niet.
@@ -23,6 +28,10 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
   zonder dat er iets was nagekeken. Controleer zulke bestanden opnieuw als u ze met 0.1.0 of 0.2.0 hebt nagekeken.
 - Een antwoord zonder redenering en zonder tekst geeft nu een fout (afsluitcode 1) in plaats van "geen signalen".
 - `mapme serve` gaf een lege pagina als MapMe zonder webinterface geïnstalleerd was. Het zegt nu wat er ontbreekt.
+
+### Gewijzigd
+- `mapme analyse` antwoordt in het Engels, ook in csv en json. Met `--lang nl` krijgt u Nederlands. In een csv staat bij een
+  signaal over het antwoord nu `answer` in plaats van `antwoord`.
 
 ## [0.2.0] - 2026-12-27
 

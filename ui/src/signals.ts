@@ -14,6 +14,8 @@ const NL: Record<Signal["kind"], Describe> = {
   comparison: (s) => `Vergelijking klopt niet: ${s.expression} (het is ${s.expected})`,
   equation: (s) => `Volgt niet uit de vorige stap: ${s.expression} (verwacht ${s.expected})`,
   misquoted: (s) => `Cijfer verkeerd overgenomen: ${s.expression} in plaats van ${s.expected}`,
+  tool_error: () => "De tool gaf een fout terug",
+  no_result: () => "Van deze toolaanroep staat geen resultaat in het gesprek",
 };
 
 const EN: Record<Signal["kind"], Describe> = {
@@ -27,6 +29,8 @@ const EN: Record<Signal["kind"], Describe> = {
   comparison: (s) => `Comparison is wrong: ${s.expression} (it is ${s.expected})`,
   equation: (s) => `Does not follow from the step before: ${s.expression} (expected ${s.expected})`,
   misquoted: (s) => `Figure copied wrongly: ${s.expression} instead of ${s.expected}`,
+  tool_error: () => "The tool gave back an error",
+  no_result: () => "The conversation holds no result for this tool call",
 };
 
 const FR: Record<Signal["kind"], Describe> = {
@@ -40,6 +44,8 @@ const FR: Record<Signal["kind"], Describe> = {
   comparison: (s) => `Comparaison incorrecte : ${s.expression} (en fait ${s.expected})`,
   equation: (s) => `Ne découle pas de l'étape précédente : ${s.expression} (attendu ${s.expected})`,
   misquoted: (s) => `Nombre mal recopié : ${s.expression} au lieu de ${s.expected}`,
+  tool_error: () => "L'outil a renvoyé une erreur",
+  no_result: () => "La conversation ne contient pas de résultat pour cet appel d'outil",
 };
 
 const DESCRIBE: Record<Lang, typeof NL> = { nl: NL, en: EN, fr: FR };
@@ -74,7 +80,7 @@ export function matchingSteps(trace: TraceView, f: StepFilter): Set<string> | nu
   return new Set(
     trace.nodes
       .filter((n) => {
-        const text = fold([n.summary, ...n.annotations.map((a) => a.text)].join(" "));
+        const text = fold([n.summary, n.tool?.name ?? "", ...n.annotations.map((a) => a.text)].join(" "));
         return (
           words.every((w) => text.includes(w)) &&
           (!f.type || n.type === f.type) &&

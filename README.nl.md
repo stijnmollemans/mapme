@@ -18,7 +18,7 @@ Met [uv](https://docs.astral.sh/uv/getting-started/installation/) en Git. U hebt
 ```bash
 uv tool install git+https://github.com/stijnmollemans/mapme
 echo '<think>16 × 15 = 250 euro.</think>De uitvoer kost 250 euro.' > uitvoer.txt
-mapme analyse uitvoer.txt
+mapme analyse uitvoer.txt --lang nl
 ```
 MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 
@@ -26,6 +26,8 @@ MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 
 - **Een fout antwoord uitzoeken**: zie in welke stap het misging, en of het antwoord de eigen conclusie volgt.
 - **Modeluitvoer controleren in een script of CI**: `mapme analyse` leest een hele map en geeft een afsluitcode.
+- **Een agent nakijken**: zie elke beurt met de toolaanroepen en resultaten, mislukte tools, herhaalde aanroepen, en welke
+  cijfers in het antwoord uit een tool komen ([voorbeeld en formaten, in het Engels](docs/agents.md)).
 - **Modellen of prompts vergelijken**: leg twee traces naast elkaar, of stel dezelfde vraag tot vijf keer.
 - **Een stap aanpassen**: laat een lokaal model vanaf die stap verder redeneren en kijk of het antwoord verandert.
 - **Een ander AI-model laten meelezen**: geef het de export, die zichzelf uitlegt.
@@ -50,7 +52,7 @@ Tests met gebruikers staan nog open (`docs/sdlc/acceptance-report.md`). Wat de v
 ## Traces in bulk controleren
 
 ```bash
-mapme analyse map-met-traces/ --format csv --output signalen.csv
+mapme analyse map-met-traces/ --format csv --lang nl --output signalen.csv
 ```
 Dit controleert elke trace in de map op rekenfouten, herhaling en een antwoord dat niet bij de redenering past.
 Alles gebeurt lokaal, zonder model. Met `--fail-on-signals` is de afsluitcode 3 als er signalen zijn, handig in scripts.
