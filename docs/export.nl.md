@@ -44,6 +44,7 @@ for signal in analysis["signals"]:
 | `raw_reasoning_included` | Of de ruwe redeneertekst erin staat |
 | `checked` | `reasoning`: de volledige redenering is nagekeken. `summaries`: alleen de samenvattingen, dus fouten kunnen gemist zijn |
 | `steps` | De stappen, met type, samenvatting, relaties naar andere stappen en uw notities |
+| `steps[].turn`, `role`, `tool` | Alleen bij een [gesprek met een agent](agents.md): de beurt, wie een bericht schreef, en de naam van de tool met `error` |
 | `signals` | Wat MapMe opviel: rekenfouten, een antwoord dat afwijkt van de conclusie, herhaling |
 | `figures` | Waar elk cijfer in het antwoord vandaan komt; `null` als dat niet te bepalen was |
 | `review` | Oordeel van een persoon, of `null`. Is `outdated` waar, dan zijn stappen daarna gewijzigd |

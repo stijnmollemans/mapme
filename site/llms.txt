@@ -6,10 +6,11 @@
 
 - Read a live run through Ollama or a server with the OpenAI API (vLLM, llama.cpp, LM Studio).
 - Read pasted output: <think> tags, Harmony (gpt-oss), Ollama or OpenAI JSON, a MapMe JSON export.
+- Read an agent run as one trace: a conversation with `messages` (OpenAI, Ollama, Anthropic), OpenAI Responses items, or Harmony text with tool calls. Steps then also have the types message, tool_call and tool_result, a turn number and the name of the tool; a result links to its call with result_of. This is in the code on GitHub, not yet in the installers of 0.2.0. Such a trace has format mapme.trace/5.
 - Split the reasoning into steps: rephrase, assumption, derivation, check, correction, tangent, conclusion.
 - Link the steps: follows_from, corrects, rejects, alternative_to, refers_to.
-- Raise signals with fixed rules: arithmetic, answer_mismatch, revised, repeated, open_doubt, no_answer, unsourced.
-- Trace every figure in the answer to its origin: the question, a checked calculation (with its step), a wrong calculation, a calculation that rests on a wrong intermediate result, a mention without a calculation, or nowhere. Figures from the question that are never used are listed. Also in PDF, Markdown and CSV (figures.csv).
+- Raise signals with fixed rules: arithmetic, answer_mismatch, revised, repeated, open_doubt, no_answer, unsourced. For agent runs also tool_error and no_result; repeated then includes the same call with the same result.
+- Trace every figure in the answer to its origin: the question, a checked calculation (with its step), a wrong calculation, a calculation that rests on a wrong intermediate result, the result of a tool, a mention without a calculation, or nowhere. Figures from the question that are never used are listed. Also in PDF, Markdown and CSV (figures.csv).
 - What if: replace a step with other text, or redo it 1 to 5 times, and let a local model in Ollama reason on from there. Works with Qwen3 and DeepSeek-R1, not with gpt-oss, and not in the online demo.
 - Review: a person approves or rejects an analysis. Name, date and remark go into every export (trace format mapme.trace/3). A later change to a step is marked.
 - Compare two traces, or ask one question up to five times and compare the answers.
@@ -29,6 +30,7 @@
 - Tell whether the right figure was used. A known origin only says where it came from.
 - Verify who reviewed an analysis. The name is typed in; a review is not an electronic signature.
 - Make an application compliant with the EU AI Act or the GDPR.
+- Run an agent or its tools, or judge whether the right tool was chosen. What if, step influence and training files do not work for agent runs.
 - Check calculations written out in words. Only those with an equals sign are checked.
 - Train a model. It writes the files; training happens in another program such as TRL.
 - Explain a model fully. Attribution graphs describe a replacement model that approximates the real one.
@@ -57,5 +59,6 @@
 - [Tests](https://github.com/stijnmollemans/mapme/tree/main/tests)
 - [Getting started](https://github.com/stijnmollemans/mapme/blob/main/docs/getting-started.md): install, first check, Python and CI
 - [Export format](https://github.com/stijnmollemans/mapme/blob/main/docs/export.md): every field, with an example in Python
+- [Agent runs](https://github.com/stijnmollemans/mapme/blob/main/docs/agents.md): the forms MapMe reads, with an example
 - [Testing and training](https://github.com/stijnmollemans/mapme/blob/main/docs/training.md): how it works and what to watch for
 - [Specifications](https://github.com/stijnmollemans/mapme/tree/main/docs/sdlc): intent, specs and acceptance reports, in Dutch

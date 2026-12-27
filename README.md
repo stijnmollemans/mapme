@@ -32,11 +32,14 @@ Next: [Getting started](https://github.com/stijnmollemans/mapme/blob/main/docs/g
 
 - **Trace a wrong answer**: see in which step it went wrong, and whether the answer follows the model's own conclusion.
 - **Check model output in a script or in CI**: `mapme analyse` reads a whole folder and returns an exit code.
+- **Debug an agent**: see each turn with its tool calls and results, failed tools, repeated calls, and which figures in the
+  answer came from a tool ([example and formats](https://github.com/stijnmollemans/mapme/blob/main/docs/agents.md)).
 - **Compare models or prompts**: put two traces side by side, or ask the same question up to five times.
 - **Change a step**: let a local model continue from there and see whether the answer changes.
 - **Hand it to another AI model**: the JSON export explains itself.
 
-It reads `<think>` tags, Harmony (gpt-oss), and the JSON of Ollama and of servers with the OpenAI API.
+It reads `<think>` tags, Harmony (gpt-oss), and the JSON of Ollama and of servers with the OpenAI API. Conversations
+with tool calls can be in the form of OpenAI, Ollama, Anthropic or gpt-oss.
 
 ## Install
 

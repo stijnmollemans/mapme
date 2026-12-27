@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { fetchRawText, patchNode } from "../api";
-import { relationsOf, typeStyle } from "../graph";
+import { AGENT_TYPES, NODE_TYPES } from "../compare";
+import { isAgentRun, relationsOf, typeName, typeStyle } from "../graph";
 import { EDGE_LABELS, LABEL_NAMES, NODE_LABELS, type Lang, translator } from "../i18n";
 import { describeSignal, signalsOf } from "../signals";
 import type { Annotation, NodeType, TraceView } from "../types";
@@ -46,7 +47,7 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError, h
     const inList = document.activeElement?.getAttribute("role") === "listbox";
     setAnnounced(inList ? "" : [
       `${t("stepWord")} ${trace.nodes.indexOf(node) + 1} ${t("of")} ${trace.nodes.length}`,
-      `${NODE_LABELS[lang][node.type]}: ${node.summary}`,
+      `${typeName(node, lang)}: ${node.summary}`,
       ...signalsOf(trace, node.id).map((s) => describeSignal(s, trace, lang)),
     ].join(", "));
   }, [nodeId]);
@@ -56,6 +57,8 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError, h
   const index = trace.nodes.indexOf(current) + 1;
   const relations = relationsOf(trace, current.id);
   const signals = signalsOf(trace, current.id);
+  const agentRun = isAgentRun(trace);
+  const fixedType = AGENT_TYPES.includes(current.type);
 
   async function save(patch: { type?: NodeType; annotations?: Annotation[] }) {
     try {
@@ -103,23 +106,45 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError, h
         </ul>
       )}
       <dl>
-        <dt><label htmlFor="node-type">{t("type")}</label></dt>
+        <dt>{fixedType ? t("type") : <label htmlFor="node-type">{t("type")}</label>}</dt>
         <dd>
-          <select id="node-type" aria-label={t("correctType")} value={current.type}
-            onChange={(e) => save({ type: e.target.value as NodeType })}>
-            {Object.entries(NODE_LABELS[lang]).map(([value, name]) => (
-              <option key={value} value={value}>{name}</option>
-            ))}
-          </select>
+          {fixedType ? NODE_LABELS[lang][current.type] : (
+            <select id="node-type" aria-label={t("correctType")} value={current.type}
+              onChange={(e) => save({ type: e.target.value as NodeType })}>
+              {NODE_TYPES.filter((type) => !AGENT_TYPES.includes(type)).map((type) => (
+                <option key={type} value={type}>{NODE_LABELS[lang][type]}</option>
+              ))}
+            </select>
+          )}
         </dd>
+        {current.turn !== undefined && (
+          <>
+            <dt>{t("turn")}</dt>
+            <dd>{current.turn}</dd>
+          </>
+        )}
+        {current.role && (
+          <>
+            <dt>{t("writtenBy")}</dt>
+            <dd>{t(`role_${current.role}`)}</dd>
+          </>
+        )}
+        {current.tool && (
+          <>
+            <dt>{t("tool")}</dt>
+            <dd><code>{current.tool.name}</code></dd>
+          </>
+        )}
         {current.position !== undefined && (
           <>
             <dt>{t("place")}</dt>
-            <dd>{Math.round(current.position * 100)}% {t("ofReasoning")} · ≈ {current.tokens_estimate} tokens</dd>
+            <dd>{Math.round(current.position * 100)}% {t(agentRun ? "ofConversation" : "ofReasoning")} · ≈ {current.tokens_estimate} tokens</dd>
           </>
         )}
         <dt>{t("summarySource")}</dt>
-        <dd>{current.summary_source === "model" ? t("modelSource") : t("heuristic")}</dd>
+        <dd>
+          {current.tool ? t("shortened") : current.summary_source === "model" ? t("modelSource") : t("heuristic")}
+        </dd>
         <dt>{t("relations")}</dt>
         <dd>
           {relations.length === 0 ? t("none") : (
@@ -173,12 +198,12 @@ export function DetailPanel({ trace, lang, nodeId, onSelect, onTrace, onError, h
         </dd>
       </dl>
 
-      {trace.has_raw && trace.prompt.trim() && onVariant && (
+      {trace.has_raw && !agentRun && trace.prompt.trim() && onVariant && (
         <BranchPanel key={trace.id} trace={trace} nodeId={current.id} history={history} lang={lang}
           onVariant={onVariant} onOpen={onTrace} onError={onError} />
       )}
 
-      {(trace.has_raw || trace.internals?.step_influence[current.id]) && (
+      {!agentRun && (trace.has_raw || trace.internals?.step_influence[current.id]) && (
         <StepInfluence key={`${trace.id}:${current.id}`} trace={trace} nodeId={current.id}
           lang={lang} onSelect={onSelect} onTrace={onTrace} onError={onError} />
       )}

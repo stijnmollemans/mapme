@@ -42,7 +42,7 @@ README = """# Test results and training data by MapMe
 - `dpo.jsonl`: `prompt` with a right (`chosen`) and a wrong (`rejected`) run of one question.
 
 The last three are only there when raw reasoning was included. Runs with split `test` are never in
-them. An empty file means that no run qualified.
+them, and neither are agent runs with tools. An empty file means that no run qualified.
 
 Before you train:
 - The reasoning is in the text between <think> tags. Some chat templates remove it, or expect it
@@ -193,7 +193,10 @@ def training_rows(items: Iterable[Judged]) -> dict[str, list[dict[str, Any]]]:
     for item in items:
         r, t = item.result, item.trace
         lost = bool(t.nodes) and not t.thinking  # exported without its raw reasoning
-        if r.label is None or r.split == "test" or lost or not t.prompt.strip():
+        # An agent run is more than one question and one answer; as a single text it would teach
+        # the model to make up the results of its tools.
+        skip = lost or t.is_agent_run or not t.prompt.strip()
+        if r.label is None or r.split == "test" or skip:
             continue
         key = _key(t.prompt)
         prompts.setdefault(key, t.prompt)

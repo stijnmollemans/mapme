@@ -22,7 +22,7 @@ from fpdf import FPDF
 from mapme.branch import describe_branch
 from mapme.figures import describe_origin, trace_figures
 from mapme.signals import describe, find_signals, is_complete, place
-from mapme.trace import PROMPT_STEP, Trace
+from mapme.trace import PROMPT_STEP, Node, Trace
 
 TYPE_NL = {
     "rephrase": "Herformulering",
@@ -32,13 +32,18 @@ TYPE_NL = {
     "correction": "Correctie",
     "tangent": "Zijspoor",
     "conclusion": "Conclusie",
+    "message": "Bericht",
+    "tool_call": "Toolaanroep",
+    "tool_result": "Toolresultaat",
 }
+ROLE_NL = {"user": "gebruiker", "system": "systeem", "assistant": "model"}
 EDGE_NL = {
     "follows_from": "volgt uit",
     "corrects": "corrigeert",
     "rejects": "verwerpt",
     "alternative_to": "alternatief voor",
     "refers_to": "controleert",
+    "result_of": "resultaat van",
 }
 # Diagram connectors run from the earlier to the later step, so they need the passive form.
 EDGE_FLOW_NL = {
@@ -47,6 +52,7 @@ EDGE_FLOW_NL = {
     "rejects": "verworpen door",
     "alternative_to": "alternatief",
     "refers_to": "gecontroleerd door",
+    "result_of": "geeft",
 }
 FLAG_NL = {
     "text_without_internal": "tekst zonder interne steun",
@@ -62,6 +68,9 @@ TYPE_RGB = {
     "correction": (254, 226, 226),
     "tangent": (237, 233, 254),
     "conclusion": (187, 247, 208),
+    "message": (224, 231, 255),
+    "tool_call": (207, 250, 254),
+    "tool_result": (255, 237, 213),
 }
 
 VERDICT_NL = {"approved": "Goedgekeurd", "rejected": "Afgekeurd"}
@@ -115,6 +124,18 @@ def _labels(node) -> str:
     return f" [{', '.join(labels)}]" if labels else ""
 
 
+def _agent_line(node: Node) -> str:
+    """Turn, writer and tool of a step in an agent run; empty for other traces."""
+    if node.turn is None:
+        return ""
+    parts = [f"Beurt: {node.turn}"]
+    if node.role:
+        parts.append(f"van: {ROLE_NL[node.role]}")
+    if node.tool:
+        parts.append(f"tool: {node.tool.name}" + (" (fout)" if node.tool.error else ""))
+    return ", ".join(parts)
+
+
 def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
     m = trace.meta
     index = {n.id: i + 1 for i, n in enumerate(trace.nodes)}
@@ -164,6 +185,8 @@ def to_markdown(trace: Trace, *, include_raw: bool = False) -> str:
         out.append(f"### {index[n.id]}. {TYPE_NL[n.type.value]}{_labels(n)}")
         out += ["", md_escape(n.summary), ""]
         source = "lokaal model" if n.summary_source == "model" else "heuristiek"
+        if agent := _agent_line(n):
+            out.append(f"- {md_escape(agent)}")
         out.append(f"- Samenvatting door: {source}")
         rel = [
             f"{EDGE_NL[e.type.value]} stap {index[e.target]}"
@@ -426,6 +449,8 @@ def to_pdf(trace: Trace, *, include_raw: bool = False) -> bytes:
             "Samenvatting door: "
             + ("lokaal model" if n.summary_source == "model" else "heuristiek")
         ]
+        if agent := _agent_line(n):
+            details.insert(0, agent)
         if rel:
             details.append("Relaties: " + ", ".join(rel))
         details += [
