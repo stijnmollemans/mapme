@@ -77,7 +77,7 @@ class OllamaCritic:
         text = f"{PROMPT}\n<question>\n{question}\n</question>\n\n<steps>\n{listed}\n</steps>"
         if len(text) > MAX_CHARS:
             raise CriticError("the reasoning is too long for this check")
-        answer_tokens = 6000 if think else 900
+        answer_tokens = 8000 if think else 900
         body: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "user", "content": text}],

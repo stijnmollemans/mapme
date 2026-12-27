@@ -181,14 +181,16 @@ def main() -> None:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--model", help="ask this model in Ollama instead of using the rules")
     parser.add_argument("--sample", type=int, default=40, help="wrong solutions, and as many right")
+    parser.add_argument("--skip", type=int, default=0, help="pairs that another run measures")
     parser.add_argument("--half", choices=["dev", "test"], default="dev")
     parser.add_argument("--think", action="store_true", help="let the model reason first")
     parser.add_argument("--minutes", type=float, default=40, help="stop after this time")
     args = parser.parse_args()
     items = read_items(args.folder)
     if args.model:
-        chosen = sample(items, args.half, args.sample)
-        result = ask_model(chosen, OllamaCritic(args.model), args.think, args.minutes * 60)
+        chosen = sample(items, args.half, args.skip + args.sample)[2 * args.skip :]
+        critic = OllamaCritic(args.model, timeout=1800)
+        result = ask_model(chosen, critic, args.think, args.minutes * 60)
         print("RESULT " + json.dumps({"model": args.model, "think": args.think, **result}))
         return
     scores, examples = measure(items)
