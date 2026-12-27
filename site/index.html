@@ -173,13 +173,13 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px}footer .wrap{display
 <section id="dev"><div class="wrap">
   <h2 data-t="d0">In de terminal</h2>
   <p class="sub" data-t="d1">Geef MapMe een bestand met uitvoer van een model. U krijgt de signalen terug. U hebt git en uv nodig.</p>
-  <div class="code"><button type="button"></button><pre tabindex="0">git clone https://github.com/stijnmollemans/mapme &amp;&amp; cd mapme
+  <div class="code"><button type="button"></button><pre tabindex="0">uv tool install git+https://github.com/stijnmollemans/mapme
 echo '&lt;think&gt;De uitvoer kost 16 × 15 = 250 euro.&lt;/think&gt;De uitvoer kost 250 euro.' > run.txt
-uv run mapme analyse run.txt --fail-on-signals</pre></div>
+mapme analyse run.txt --fail-on-signals</pre></div>
   <pre tabindex="0" class="out">run.txt: 1 stappen, 1 signalen
   stap 1: Berekening klopt niet: 16 × 15 = 250 (verwacht 240)</pre>
   <div class="cols" style="margin-top:24px">
-    <p data-t="d2">MapMe is geschreven in Python en TypeScript. Modellen draaien via Ollama, of via een server met de API van OpenAI, zoals vLLM, llama.cpp of LM Studio. <a href="https://github.com/stijnmollemans/mapme">Code</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/tests">tests</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/docs/sdlc">documentatie</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/LICENSE">licentie GPL-3.0</a></p>
+    <p data-t="d2">MapMe is geschreven in Python en TypeScript. Modellen draaien via Ollama, of via een server met de API van OpenAI, zoals vLLM, llama.cpp of LM Studio. <a href="https://github.com/stijnmollemans/mapme">Code</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/tests">tests</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/getting-started.md">documentatie (in het Engels)</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/LICENSE">licentie GPL-3.0</a></p>
     <p data-t="d3">Met <code>--fail-on-signals</code> stopt het commando met code 3 zodra er een signaal is. Zo kunt u het in een CI-pijplijn zetten. Geef een map op om veel bestanden tegelijk te controleren. <code>--format json</code> of <code>csv</code> geeft een lijst voor andere programma's.</p>
   </div>
 </div></section>
@@ -187,7 +187,7 @@ uv run mapme analyse run.txt --fail-on-signals</pre></div>
 <section id="export"><div class="wrap">
   <h2 data-t="e0">Exporteren voor code en AI</h2>
   <p class="sub" data-t="e1">Een analyse wordt één JSON-bestand dat uw programma of een ander AI-model kan lezen. In de app kiest u Exporteren en dan “JSON voor code en AI”.</p>
-  <div class="code"><button type="button"></button><pre tabindex="0">uv run mapme convert run.txt analyse.json --format analysis</pre></div>
+  <div class="code"><button type="button"></button><pre tabindex="0">mapme convert run.txt analyse.json --format analysis</pre></div>
   <p style="margin:24px 0 10px" data-t="e2">Zo leest u de signalen in Python:</p>
   <div class="code"><button type="button"></button><pre tabindex="0">import json
 
@@ -196,8 +196,8 @@ for signal in analysis["signals"]:
     print(signal["step"], signal["message"])</pre></div>
   <pre tabindex="0" class="out">n1 Wrong calculation: 16 × 15 = 250 (expected 240)</pre>
   <div class="cols" style="margin-top:24px">
-    <p data-t="e3">In het bestand staan de vraag, het antwoord, de stappen, de signalen en de herkomst van de cijfers. Het begint met een uitleg in het Engels, zodat een AI-model het kan lezen zonder MapMe te kennen. Voor een hele map gebruikt u <code>uv run mapme analyse map/ --format jsonl</code>.</p>
-    <p data-t="e4">De ruwe redeneertekst staat er alleen in als u daarvoor kiest. De teksten komen van een model en kunnen opdrachten bevatten. Geef een AI die het bestand leest dus geen rechten die ze niet nodig heeft. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/export.md">Uitleg van het formaat</a>, <a href="data/analysis.schema.json">JSON Schema</a></p>
+    <p data-t="e3">In het bestand staan de vraag, het antwoord, de stappen, de signalen en de herkomst van de cijfers. Het begint met een uitleg in het Engels, zodat een AI-model het kan lezen zonder MapMe te kennen. Voor een hele map gebruikt u <code>mapme analyse map/ --format jsonl</code>.</p>
+    <p data-t="e4">De ruwe redeneertekst staat er alleen in als u daarvoor kiest. De teksten komen van een model en kunnen opdrachten bevatten. Geef een AI die het bestand leest dus geen rechten die ze niet nodig heeft. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/export.nl.md">Uitleg van het formaat</a>, <a href="data/analysis.schema.json">JSON Schema</a></p>
   </div>
 </div></section>
 
@@ -208,8 +208,8 @@ for signal in analysis["signals"]:
   <div class="code"><button type="button"></button><pre tabindex="0">{"question": "How many seconds are there in 3 days?", "expected": 259200}
 {"question": "How many bytes are there in 4 KiB?", "expected": 4096, "split": "test"}</pre></div>
   <p style="margin:24px 0 10px" data-t="t3">Dit commando stelt elke vraag vijf keer:</p>
-  <div class="code"><button type="button"></button><pre tabindex="0">uv run mapme test vragen.jsonl --model qwen3:1.7b --runs 5 --output ronde1</pre></div>
-  <p style="margin:24px 0 10px" data-t="t4">Zonder model kunt u het beoordelen proberen op vier echte runs uit de code. De twee modellen heten daar allebei <code>mapme-live</code>.</p>
+  <div class="code"><button type="button"></button><pre tabindex="0">mapme test vragen.jsonl --model qwen3:1.7b --runs 5 --output ronde1</pre></div>
+  <p style="margin:24px 0 10px" data-t="t4">Zonder model kunt u het beoordelen proberen op vier echte runs uit de code. Haal die eerst op met <code>git clone</code>. De twee modellen heten daar allebei <code>mapme-live</code>.</p>
   <div class="code"><button type="button"></button><pre tabindex="0">uv run mapme dataset tests/fixtures/live_dev/*.json \
   tests/fixtures/live_errors/deepseek_r1_1.5b_backoff_wrong_answer.json \
   --questions tests/fixtures/live_dev/questions.jsonl --output uit</pre></div>
@@ -218,7 +218,7 @@ mapme-live (train): 2 runs, 1 right, 1 wrong, 0 unknown
 No training files: they hold raw reasoning. Add --include-raw to write them.</pre>
   <div class="cols" style="margin-top:24px">
     <p data-t="t5">Een run is juist, fout of onbekend. Een beoordeling door een persoon telt eerst, dan het verwachte antwoord, dan een signaal. Zonder een van die drie blijft de run onbekend. Vragen met <code>"split": "test"</code> komen nooit in de trainingsbestanden, zodat u er een volgende ronde mee kunt meten.</p>
-    <p data-t="t6">Met <code>--include-raw</code> krijgt u ook bestanden om mee te trainen, voor SFT, KTO en DPO. Daar staat de ruwe redenering in, dus kijk ze eerst na. MapMe traint zelf niet. Dat doet u met een ander programma, zoals <a href="https://huggingface.co/docs/trl">TRL</a>. We hebben niet gemeten of een model er beter van wordt. Het kan ook slechter worden. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/training.md">Uitleg en aandachtspunten</a></p>
+    <p data-t="t6">Met <code>--include-raw</code> krijgt u ook bestanden om mee te trainen, voor SFT, KTO en DPO. Daar staat de ruwe redenering in, dus kijk ze eerst na. MapMe traint zelf niet. Dat doet u met een ander programma, zoals <a href="https://huggingface.co/docs/trl">TRL</a>. We hebben niet gemeten of een model er beter van wordt. Het kan ook slechter worden. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/training.nl.md">Uitleg en aandachtspunten</a></p>
   </div>
 </div></section>
 
@@ -260,7 +260,7 @@ No training files: they hold raw reasoning. Add --include-raw to write them.</pr
   <h2 data-t="g0">Een agent nakijken</h2>
   <div class="cols">
     <p data-t="g1">Een agent roept tools aan, zoals een zoekopdracht of een databank, en redeneert verder met wat hij terugkrijgt. MapMe toont zo'n gesprek per beurt. U ziet elke aanroep met zijn resultaat, en of een cijfer in het antwoord uit een tool komt. U krijgt een signaal als een tool een fout gaf, als een resultaat ontbreekt of als de agent dezelfde aanroep herhaalt en hetzelfde terugkrijgt.</p>
-    <p data-t="g2">MapMe leest gesprekken in de vorm van OpenAI, Ollama, Anthropic en gpt-oss. Het voert zelf geen tools uit en beoordeelt niet of de agent de juiste tool koos. Dit zit in de code op GitHub, nog niet in de installatiebestanden van versie 0.2.0. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/agents.md">Uitleg en een voorbeeld</a></p>
+    <p data-t="g2">MapMe leest gesprekken in de vorm van OpenAI, Ollama, Anthropic en gpt-oss. Het voert zelf geen tools uit en beoordeelt niet of de agent de juiste tool koos. Dit zit in de code op GitHub, nog niet in de installatiebestanden van versie 0.2.0. <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/agents.md">Uitleg en een voorbeeld (in het Engels)</a></p>
   </div>
 </div></section>
 <section id="review"><div class="wrap">

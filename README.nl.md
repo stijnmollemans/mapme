@@ -14,11 +14,11 @@ exporteert u als JSON voor uw eigen code of voor een ander AI-model. Alles draai
 
 ## Snel beginnen
 
-Met [uv](https://docs.astral.sh/uv/) en Git:
+Met [uv](https://docs.astral.sh/uv/getting-started/installation/) en Git. U hebt geen model en geen kopie van de code nodig:
 ```bash
-git clone https://github.com/stijnmollemans/mapme && cd mapme
+uv tool install git+https://github.com/stijnmollemans/mapme
 echo '<think>16 × 15 = 250 euro.</think>De uitvoer kost 250 euro.' > uitvoer.txt
-uv run mapme analyse uitvoer.txt
+mapme analyse uitvoer.txt
 ```
 MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 
@@ -27,7 +27,7 @@ MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 - **Een fout antwoord uitzoeken**: zie in welke stap het misging, en of het antwoord de eigen conclusie volgt.
 - **Modeluitvoer controleren in een script of CI**: `mapme analyse` leest een hele map en geeft een afsluitcode.
 - **Een agent nakijken**: zie elke beurt met de toolaanroepen en resultaten, mislukte tools, herhaalde aanroepen, en welke
-  cijfers in het antwoord uit een tool komen ([voorbeeld en formaten](docs/agents.md)).
+  cijfers in het antwoord uit een tool komen ([voorbeeld en formaten, in het Engels](docs/agents.md)).
 - **Modellen of prompts vergelijken**: leg twee traces naast elkaar, of stel dezelfde vraag tot vijf keer.
 - **Een stap aanpassen**: laat een lokaal model vanaf die stap verder redeneren en kijk of het antwoord verandert.
 - **Een ander AI-model laten meelezen**: geef het de export, die zichzelf uitlegt.
@@ -43,6 +43,8 @@ Tests met gebruikers staan nog open (`docs/sdlc/acceptance-report.md`). Wat de v
   De installers hebben geen certificaat van Microsoft of Apple, dus beide tonen bij de eerste start een waarschuwing.
   Op Windows kiest u "Meer informatie" en dan "Toch uitvoeren". Op macOS kiest u "Open toch" in Systeeminstellingen,
   onder Privacy en beveiliging. Exports komen in uw map Downloads.
+- **Opdrachtregel**: `uv tool install git+https://github.com/stijnmollemans/mapme`, bijwerken met `uv tool upgrade mapme`. Hierin zit de
+  webinterface nog niet; gebruik daarvoor de desktopapp of bouw ze zelf.
 - **Webapp (lokaal)**: zie *Ontwikkelen* hieronder. Daarna start `uv run mapme serve` MapMe op
   http://127.0.0.1:8765.
 - Voor live runs hebt u [Ollama](https://ollama.com) nodig met een redeneermodel, bv. `ollama pull qwen3:8b`.
@@ -50,7 +52,7 @@ Tests met gebruikers staan nog open (`docs/sdlc/acceptance-report.md`). Wat de v
 ## Traces in bulk controleren
 
 ```bash
-uv run mapme analyse map-met-traces/ --format csv --output signalen.csv
+mapme analyse map-met-traces/ --format csv --output signalen.csv
 ```
 Dit controleert elke trace in de map op rekenfouten, herhaling en een antwoord dat niet bij de redenering past.
 Alles gebeurt lokaal, zonder model. Met `--fail-on-signals` is de afsluitcode 3 als er signalen zijn, handig in scripts.
@@ -59,20 +61,20 @@ Geen signaal betekent niet dat alles klopt.
 ## Exporteren voor code en AI
 
 ```bash
-uv run mapme convert uitvoer.txt analyse.json --format analysis          # één trace
-uv run mapme analyse map-met-traces/ --format jsonl --output alles.jsonl  # één analyse per regel
-uv run mapme schema                                                       # het JSON Schema
+mapme convert uitvoer.txt analyse.json --format analysis          # één trace
+mapme analyse map-met-traces/ --format jsonl --output alles.jsonl  # één analyse per regel
+mapme schema                                                       # het JSON Schema
 ```
 In de app staat dat bestand onder Exporteren, als **JSON voor code en AI**. Velden, een voorbeeld in Python en
-aandachtspunten staan in [docs/export.md](docs/export.md).
+aandachtspunten staan in [docs/export.nl.md](docs/export.nl.md).
 
 ## Een model testen en bijtrainen
 
 ```bash
-uv run mapme test vragen.jsonl --model qwen3:1.7b --runs 5 --output ronde1 --include-raw
+mapme test vragen.jsonl --model qwen3:1.7b --runs 5 --output ronde1 --include-raw
 ```
 Dit stelt uw vragen aan een lokaal model, beoordeelt elke run en schrijft testresultaten en trainingsbestanden voor SFT, KTO en
-DPO. Hoe u daarmee een model in rondes verbetert, en waar u op moet letten, staat in [docs/training.md](docs/training.md).
+DPO. Hoe u daarmee een model in rondes verbetert, en waar u op moet letten, staat in [docs/training.nl.md](docs/training.nl.md).
 
 ## Werkwijze
 

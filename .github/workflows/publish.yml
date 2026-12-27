@@ -5,7 +5,9 @@ name: Publish on PyPI
 #
 # There is no password or token. PyPI trusts this workflow by name ("trusted publishing"). Set that
 # once on PyPI with owner stijnmollemans, repository mapme, workflow publish.yml, environment pypi.
-# Until then the last job fails and nothing is published.
+# Until then the last job fails and nothing is published. The steps are in docs/sdlc/spec-installatie.md.
+#
+# It builds the released tag, so that PyPI and the installers on GitHub hold the same code.
 on:
   workflow_dispatch:
     inputs:
@@ -28,6 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/v${{ inputs.version }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -40,7 +43,7 @@ jobs:
           WANTED: ${{ inputs.version }}
         run: |
           found=$(uv version --short)
-          test "$found" = "$WANTED" || { echo "main holds $found"; exit 1; }
+          test "$found" = "$WANTED" || { echo "the tag holds $found"; exit 1; }
       - run: npm ci && npm run build
         working-directory: ui
       - run: uv build --wheel --out-dir dist

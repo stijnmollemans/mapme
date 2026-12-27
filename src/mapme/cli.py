@@ -33,6 +33,7 @@ TRACE_SUFFIXES = {".txt", ".json", ".ndjson", ".jsonl", ".sse", ".md"}
 
 def main(argv: list[str] | None = None, transport: Transport = http_transport) -> int:
     parser = argparse.ArgumentParser(prog="mapme", description="MapMe " + __version__)
+    parser.add_argument("--version", action="version", version=f"mapme {__version__}")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     serve = sub.add_parser("serve", help="start the local web app")
@@ -116,12 +117,18 @@ def main(argv: list[str] | None = None, transport: Transport = http_transport) -
             return 2
         import uvicorn
 
-        from mapme.server import create_app
+        from mapme.server import create_app, interface_dir
 
         if args.exit_with_parent:
             from mapme.lifecycle import exit_when_process_ends
 
             exit_when_process_ends(args.exit_with_parent)
+        if not interface_dir().is_dir():
+            print(
+                "MapMe was installed without the web interface, so the browser shows no page. "
+                "See https://github.com/stijnmollemans/mapme#install",
+                file=sys.stderr,
+            )
         print(f"MapMe {__version__} on http://{args.host}:{args.port}")
         uvicorn.run(create_app(), host=args.host, port=args.port, log_level="warning")
         return 0

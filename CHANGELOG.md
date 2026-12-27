@@ -10,6 +10,13 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
   gaf, een aanroep zonder resultaat en een herhaalde aanroep met hetzelfde resultaat. Bij een cijfer in het antwoord staat of het
   uit een tool komt. Zie [docs/agents.md](docs/agents.md). Zo'n export heeft formaat `mapme.trace/5`; MapMe 0.2.0 kan die
   niet inlezen.
+- De opdracht `mapme` is met één regel te installeren, zonder kopie van de broncode:
+  `uv tool install git+https://github.com/stijnmollemans/mapme`.
+- `mapme --version` toont de versie.
+- Engelse documentatie voor ontwikkelaars: beginnen (`docs/getting-started.md`), de export en een model testen.
+
+### Opgelost
+- `mapme serve` gaf een lege pagina als MapMe zonder webinterface geïnstalleerd was. Het zegt nu wat er ontbreekt.
 
 ## [0.2.0] - 2026-12-27
 
