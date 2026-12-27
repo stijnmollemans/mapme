@@ -39,7 +39,22 @@ Het traceschema wijzigt niet. `mapme.analysis/1` krijgt drie soorten signalen bi
   is geen maat voor de trefkans. Een fout in logica, code, feiten en bits tegenover bytes blijft onopgemerkt.
 - Criterium 2: gehaald. In een echte run van DeepSeek-R1 1.5B vond MapMe er een fout bij: vijf wachttijden, samen
   6200 ms, die het model op 5800 ms uitkwam.
-- Criterium 3: **nog niet gemeten**. ProcessBench staat op huggingface.co, dat in de ontwikkelomgeving geblokkeerd is.
+- Criterium 3: gemeten op [ProcessBench](https://huggingface.co/datasets/Qwen/ProcessBench) (Apache 2.0): 3400 oplossingen
+  van wiskundevragen, waarin mensen de eerste foute stap aanduidden. Hieronder de helft waarvan geen voorbeelden bekeken
+  zijn bij het schrijven van de regels.
+
+| Controlehelft | Regels van 0.2.0 | Nieuwe regels |
+|---|---|---|
+| Foute oplossingen met een signaal vanaf de foute stap | 36 van 1124 (3%) | 120 van 1124 (11%) |
+| Eerste signaal precies op de foute stap | 15 (1%) | 50 (4%) |
+| Juiste oplossingen met vals alarm | 1 van 606 | 5 van 606 (0,8%) |
+
+- MapMe mist dus 89% van de foute oplossingen. In een steekproef uit de ontwikkelhelft waren de gemiste
+  stappen bijna allemaal fouten in logica of algebra; die vindt een vaste rekenregel niet.
+- In de ontwikkelhelft kregen 6 berekeningen een signaal in stappen die de testset juist noemt. Alle 6 kloppen echt niet,
+  zoals 6084 × 6084 = 36.997.536 (juist is 37.015.056).
+- Niet gemeten: code, feiten, Nederlands en Frans. Alle cijfers: `docs/sdlc/data/fouten-meting.json`. Opnieuw meten doet de
+  workflow **Benchmark**, op verzoek en bij een pull request over deze regels.
 
 ## 6. Open
 - Logica, code en feiten vragen een model dat meeleest. Dat is een aparte stap.

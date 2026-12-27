@@ -1,0 +1,264 @@
+{
+  "dataset": "https://huggingface.co/datasets/Qwen/ProcessBench",
+  "revision": "3bdcd5371ed567559a78f559c01c13a6deee7604",
+  "license": "apache-2.0",
+  "date": "2026-12-27",
+  "method": "scripts/benchmark.py in the workflow Benchmark. dev: used to write the rules. test: the other half, of which no examples were looked at.",
+  "rules": {
+    "dev/all": {
+      "wrong_solutions": 1097,
+      "found": 128,
+      "located": 69,
+      "signal_before_the_error": 2,
+      "right_solutions": 573,
+      "false_alarms": 3,
+      "f1": 0.118,
+      "solutions_per_kind": {
+        "arithmetic": 127,
+        "comparison": 3,
+        "equation": 2
+      }
+    },
+    "dev/gsm8k": {
+      "wrong_solutions": 94,
+      "found": 11,
+      "located": 11,
+      "signal_before_the_error": 0,
+      "right_solutions": 103,
+      "false_alarms": 0,
+      "f1": 0.21,
+      "solutions_per_kind": {
+        "arithmetic": 10,
+        "equation": 1
+      }
+    },
+    "dev/math": {
+      "wrong_solutions": 308,
+      "found": 44,
+      "located": 26,
+      "signal_before_the_error": 0,
+      "right_solutions": 190,
+      "false_alarms": 0,
+      "f1": 0.156,
+      "solutions_per_kind": {
+        "arithmetic": 43,
+        "equation": 1
+      }
+    },
+    "dev/olympiadbench": {
+      "wrong_solutions": 310,
+      "found": 30,
+      "located": 13,
+      "signal_before_the_error": 0,
+      "right_solutions": 167,
+      "false_alarms": 2,
+      "f1": 0.08,
+      "solutions_per_kind": {
+        "arithmetic": 29,
+        "comparison": 3
+      }
+    },
+    "dev/omnimath": {
+      "wrong_solutions": 385,
+      "found": 43,
+      "located": 19,
+      "signal_before_the_error": 2,
+      "right_solutions": 113,
+      "false_alarms": 1,
+      "f1": 0.094,
+      "solutions_per_kind": {
+        "arithmetic": 45
+      }
+    },
+    "test/all": {
+      "wrong_solutions": 1124,
+      "found": 120,
+      "located": 50,
+      "signal_before_the_error": 3,
+      "right_solutions": 606,
+      "false_alarms": 5,
+      "f1": 0.085,
+      "solutions_per_kind": {
+        "arithmetic": 117,
+        "comparison": 8,
+        "equation": 5
+      }
+    },
+    "test/gsm8k": {
+      "wrong_solutions": 113,
+      "found": 6,
+      "located": 5,
+      "signal_before_the_error": 0,
+      "right_solutions": 90,
+      "false_alarms": 0,
+      "f1": 0.085,
+      "solutions_per_kind": {
+        "arithmetic": 6
+      }
+    },
+    "test/math": {
+      "wrong_solutions": 286,
+      "found": 43,
+      "located": 22,
+      "signal_before_the_error": 1,
+      "right_solutions": 216,
+      "false_alarms": 2,
+      "f1": 0.143,
+      "solutions_per_kind": {
+        "arithmetic": 44,
+        "comparison": 1,
+        "equation": 1
+      }
+    },
+    "test/olympiadbench": {
+      "wrong_solutions": 351,
+      "found": 38,
+      "located": 10,
+      "signal_before_the_error": 0,
+      "right_solutions": 172,
+      "false_alarms": 2,
+      "f1": 0.055,
+      "solutions_per_kind": {
+        "arithmetic": 33,
+        "comparison": 5,
+        "equation": 3
+      }
+    },
+    "test/omnimath": {
+      "wrong_solutions": 374,
+      "found": 33,
+      "located": 13,
+      "signal_before_the_error": 2,
+      "right_solutions": 128,
+      "false_alarms": 1,
+      "f1": 0.067,
+      "solutions_per_kind": {
+        "arithmetic": 34,
+        "comparison": 2,
+        "equation": 1
+      }
+    }
+  },
+  "rules_0_2_0": {
+    "dev/all": {
+      "wrong_solutions": 1097,
+      "found": 30,
+      "located": 19,
+      "signal_before_the_error": 0,
+      "right_solutions": 573,
+      "false_alarms": 3,
+      "f1": 0.034,
+      "solutions_per_kind": {
+        "arithmetic": 33
+      }
+    },
+    "dev/gsm8k": {
+      "wrong_solutions": 94,
+      "found": 3,
+      "located": 3,
+      "signal_before_the_error": 0,
+      "right_solutions": 103,
+      "false_alarms": 0,
+      "f1": 0.062,
+      "solutions_per_kind": {
+        "arithmetic": 3
+      }
+    },
+    "dev/math": {
+      "wrong_solutions": 308,
+      "found": 9,
+      "located": 8,
+      "signal_before_the_error": 0,
+      "right_solutions": 190,
+      "false_alarms": 0,
+      "f1": 0.051,
+      "solutions_per_kind": {
+        "arithmetic": 9
+      }
+    },
+    "dev/olympiadbench": {
+      "wrong_solutions": 310,
+      "found": 3,
+      "located": 0,
+      "signal_before_the_error": 0,
+      "right_solutions": 167,
+      "false_alarms": 2,
+      "f1": 0.0,
+      "solutions_per_kind": {
+        "arithmetic": 5
+      }
+    },
+    "dev/omnimath": {
+      "wrong_solutions": 385,
+      "found": 15,
+      "located": 8,
+      "signal_before_the_error": 0,
+      "right_solutions": 113,
+      "false_alarms": 1,
+      "f1": 0.041,
+      "solutions_per_kind": {
+        "arithmetic": 16
+      }
+    },
+    "test/all": {
+      "wrong_solutions": 1124,
+      "found": 36,
+      "located": 15,
+      "signal_before_the_error": 1,
+      "right_solutions": 606,
+      "false_alarms": 1,
+      "f1": 0.026,
+      "solutions_per_kind": {
+        "arithmetic": 38
+      }
+    },
+    "test/gsm8k": {
+      "wrong_solutions": 113,
+      "found": 3,
+      "located": 3,
+      "signal_before_the_error": 0,
+      "right_solutions": 90,
+      "false_alarms": 0,
+      "f1": 0.052,
+      "solutions_per_kind": {
+        "arithmetic": 3
+      }
+    },
+    "test/math": {
+      "wrong_solutions": 286,
+      "found": 7,
+      "located": 4,
+      "signal_before_the_error": 0,
+      "right_solutions": 216,
+      "false_alarms": 1,
+      "f1": 0.028,
+      "solutions_per_kind": {
+        "arithmetic": 8
+      }
+    },
+    "test/olympiadbench": {
+      "wrong_solutions": 351,
+      "found": 12,
+      "located": 2,
+      "signal_before_the_error": 0,
+      "right_solutions": 172,
+      "false_alarms": 0,
+      "f1": 0.011,
+      "solutions_per_kind": {
+        "arithmetic": 12
+      }
+    },
+    "test/omnimath": {
+      "wrong_solutions": 374,
+      "found": 14,
+      "located": 6,
+      "signal_before_the_error": 1,
+      "right_solutions": 128,
+      "false_alarms": 0,
+      "f1": 0.032,
+      "solutions_per_kind": {
+        "arithmetic": 15
+      }
+    }
+  }
+}

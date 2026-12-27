@@ -58,8 +58,17 @@
   },
   "speed": {
     "method": "Median time to read one of these runs and compute its signals, 50 rounds. Without the time the model itself needs.",
-    "milliseconds": 17.1,
+    "milliseconds": 16.6,
     "machine": "Linux x86_64, 4 CPUs, Python 3.13.18"
   },
-  "limits": "Small sample: four runs of two small models on two kinds of question. Only calculations, comparisons and simple equations are checked, not logic, code or facts."
+  "public_test_set": {
+    "method": "Solutions of maths questions in which people marked the first wrong step. This is the half that was not used to write the rules. Found: a signal on or after that step.",
+    "dataset": "https://huggingface.co/datasets/Qwen/ProcessBench",
+    "measured": "2026-12-27",
+    "wrong_solutions": 1124,
+    "found": 120,
+    "right_solutions": 606,
+    "false_alarms": 5
+  },
+  "limits": "Small sample of own runs: four, by two small models, two kinds of question. Only calculations, comparisons and simple equations are checked, not logic, code or facts."
 }

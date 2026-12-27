@@ -33,7 +33,7 @@
 - Make an application compliant with the EU AI Act or the GDPR.
 - Find a link that is only in the meaning of the text, or prove that a model used a shared figure. Links come from fixed rules. On 31 traces labelled by people, 47% of the links to a step further back were right, and 3% of such links were found.
 - Run an agent or its tools, or judge whether the right tool was chosen. What if, step influence and training files do not work for agent runs.
-- Find errors in logic, code or facts. The rules only check calculations, comparisons of numbers, equations in one unknown and figures with swapped digits.
+- Find errors in logic, code or facts. The rules only check calculations, comparisons of numbers, equations in one unknown and figures with swapped digits. On the half of ProcessBench not used to write the rules, 120 of 1124 wrong solutions got a signal on or after the wrong step, and 5 of 606 correct ones got a signal.
 - Train a model. It writes the files; training happens in another program such as TRL.
 - Explain a model fully. Attribution graphs describe a replacement model that approximates the real one.
 
