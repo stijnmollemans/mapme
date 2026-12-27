@@ -14,6 +14,13 @@ CIRCUIT_TRACER_SPEC = "circuit-tracer~=0.5.5"
 DTYPE_BYTES = {"float32": 4, "bfloat16": 2}
 
 
+QWEN3_CHAT = "<|im_start|>user\n{question}<|im_end|>\n<|im_start|>assistant\n<think>\n{thinking}"
+HARMONY_CHAT = (
+    "<|start|>user<|message|>{question}<|end|>"
+    "<|start|>assistant<|channel|>analysis<|message|>{thinking}"
+)
+
+
 @dataclass(frozen=True)
 class Transcoders:
     ref: str
@@ -40,6 +47,8 @@ class SupportedModel:
     # Precision the model and transcoders are loaded in. circuit-tracer defaults to float32,
     # which doubles memory; only the smallest model keeps it (its real graphs were made so).
     dtype: str = "bfloat16"
+    # How the model expects a question and its own reasoning (fase 6 L3).
+    chat_form: str = QWEN3_CHAT
 
     @property
     def weights_gb(self) -> float:
@@ -59,6 +68,7 @@ class SupportedModel:
         data["min_memory_gb"] = self.min_memory_gb
         data["labels_available"] = self.neuronpedia is not None
         data.pop("neuronpedia")
+        data.pop("chat_form")
         return data
 
 
@@ -88,6 +98,7 @@ MODELS: tuple[SupportedModel, ...] = (
     SupportedModel(
         "gpt-oss-20b", "openai/gpt-oss-20b", "gpt-oss 20B", 21.0, "Apache-2.0",
         Transcoders("mntss/clt-131k", "CLT"), notes=["GPU nodig"],
+        chat_form=HARMONY_CHAT,
     ),
 )  # fmt: skip
 

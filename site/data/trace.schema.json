@@ -65,7 +65,7 @@
     },
     "AttributionTarget": {
       "additionalProperties": false,
-      "description": "What a graph explains (G3): a token at a context position, optionally a step's last token.",
+      "description": "What a graph explains (G3): a token at a context position, optionally of a step.",
       "properties": {
         "token": {
           "title": "Token",
@@ -86,7 +86,7 @@
             }
           ],
           "default": null,
-          "description": "Reasoning step whose last token is the target",
+          "description": "Reasoning step the explained token belongs to",
           "title": "Step Id"
         }
       },
@@ -366,6 +366,14 @@
           "description": "Per step id: internal influence of earlier steps (G5)",
           "title": "Step Influence",
           "type": "object"
+        },
+        "step_effects": {
+          "additionalProperties": {
+            "$ref": "#/$defs/StepEffect"
+          },
+          "description": "Per step id: what leaving out each earlier step does (fase 6 L2)",
+          "title": "Step Effects",
+          "type": "object"
         }
       },
       "title": "Internals",
@@ -533,6 +541,32 @@
       "title": "Review",
       "type": "object"
     },
+    "StepEffect": {
+      "additionalProperties": false,
+      "description": "Probability of the explained token, with every step and without each one (fase 6 L2).\n\nThe token itself is raw reasoning text, so it is not stored here (N3).",
+      "properties": {
+        "probability": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Probability",
+          "type": "number"
+        },
+        "without": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Probability when the step with this id is out",
+          "title": "Without",
+          "type": "object"
+        }
+      },
+      "required": [
+        "probability",
+        "without"
+      ],
+      "title": "StepEffect",
+      "type": "object"
+    },
     "StepShare": {
       "additionalProperties": false,
       "properties": {
@@ -602,7 +636,8 @@
       "enum": [
         "mapme.trace/1",
         "mapme.trace/2",
-        "mapme.trace/3"
+        "mapme.trace/3",
+        "mapme.trace/4"
       ],
       "title": "Schema",
       "type": "string"

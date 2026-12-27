@@ -15,13 +15,13 @@ from __future__ import annotations
 import os
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from mapme.internals import registry
 from mapme.internals.graph import AttributionGraph
 from mapme.internals.importer import target_of, unexplained_share
-from mapme.trace import AttributionTarget, InternalGraph
+from mapme.trace import AttributionTarget, InternalGraph, StepEffect
 
 # Read when huggingface_hub is imported, which only happens inside the functions below (N1, M4).
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
@@ -55,6 +55,10 @@ class RunOptions:
     # G5: explain the last token of the text itself (the end of a reasoning step)
     target_last_token: bool = False
     step_id: str | None = None
+    # Fase 6 L4: explain the token at this character instead of the last one
+    target_char: int | None = None
+    # Fase 6 L2: per earlier step, the text without it. It must end like ``prompt``.
+    without: dict[str, str] = field(default_factory=dict)
 
 
 def check_safetensors(files: list[str], repo: str) -> None:
@@ -103,6 +107,41 @@ def batch_size_for(model: registry.SupportedModel, n_tokens: int) -> int:
     return int(max(8, min(512, budget // max(n_tokens, 1))))
 
 
+def split_at(tokenizer: Any, text: str, char: int | None) -> tuple[list[int], int]:
+    """Token ids before the explained token, and that token: at ``char``, or the last one."""
+    if char is None:
+        ids = tokenizer(text)["input_ids"]
+        at = len(ids) - 1
+    else:
+        encoded = tokenizer(text, return_offsets_mapping=True)
+        ids = encoded["input_ids"]
+        at = next((i for i, (_, end) in enumerate(encoded["offset_mapping"]) if end > char), 0)
+    if at < 1:
+        raise ValueError("tekst is te kort")
+    return ids[:at], ids[at]
+
+
+def _effect(rm: Any, tokenizer: Any, opts: RunOptions, check: Callable[[], None]) -> StepEffect:
+    """L2: probability of the explained token with every step, and without each one."""
+    import torch
+
+    assert opts.target_char is not None
+    context, target = split_at(tokenizer, opts.prompt, opts.target_char)
+
+    def probability(ids: list[int]) -> float:
+        check()
+        with torch.no_grad():
+            logits = rm(rm.ensure_tokenized(ids).unsqueeze(0))
+        return round(float(logits[0, -1].float().softmax(-1)[target]), 6)
+
+    from_end = len(opts.prompt) - opts.target_char
+    without = {
+        step: probability(split_at(tokenizer, text, len(text) - from_end)[0])
+        for step, text in opts.without.items()
+    }
+    return StepEffect(probability=probability(context), without=without)
+
+
 def compute(
     opts: RunOptions,
     progress: Progress = lambda _stage: None,
@@ -135,11 +174,18 @@ def compute(
         if len(ids) > opts.max_prompt_tokens:
             raise ValueError(f"tekst is langer dan {opts.max_prompt_tokens} tokens")
         prompt: str | list[int] = opts.prompt
-        targets = [opts.target] if opts.target else None
-        if opts.target_last_token:
-            if len(ids) < 2:
-                raise ValueError("tekst is te kort")
-            prompt, targets = ids[:-1], [tokenizer.decode(ids[-1:])]
+        targets: Any = [opts.target] if opts.target else None
+        effect = None
+        if opts.target_char is not None:
+            import torch
+
+            prompt, token = split_at(tokenizer, opts.prompt, opts.target_char)
+            targets = torch.tensor([token])
+            if opts.without:
+                effect = _effect(rm, tokenizer, opts, lambda: checkpoint("effects"))
+        elif opts.target_last_token:
+            prompt, token = split_at(tokenizer, opts.prompt, None)
+            targets = [tokenizer.decode([token])]
         checkpoint("attribute")
         graph = attribute(
             prompt,
@@ -161,7 +207,9 @@ def compute(
             graph, used_nodes, used_edges, slug, model.transcoders.ref, opts.node_threshold,
             tokenizer,
         )  # fmt: skip
-    return to_internal_graph(ct_model.model_dump(mode="json"), opts.step_id)
+    item = to_internal_graph(ct_model.model_dump(mode="json"), opts.step_id)
+    item.set_effect(effect)
+    return item
 
 
 def to_internal_graph(data: dict[str, Any], step_id: str | None = None) -> InternalGraph:

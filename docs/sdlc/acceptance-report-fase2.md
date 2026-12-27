@@ -61,7 +61,7 @@ Uitkomst van de stapinvloed in CI: vraag 38%, stap 1 21%, stap 2 19%.
 | 1. Qwen3-1.7B, ≤ 64 tokens: < 5 min zonder GPU, < 1 min met GPU van 16 GB | 🔴 gesimuleerd | Qwen3-0.6B haalt de norm ruim (§2.3). Qwen3-1.7B loopt op 16 GB zonder GPU uit het geheugen, met beide backends van circuit-tracer (§6.1). Met GPU niet getest. |
 | 2. Elders gemaakte JSON inlezen en tonen zonder model of GPU | ✅ | §2.2, en de live demo met voorbeeldgrafen |
 | 3. Model, transcoders, niet-verklaard deel en aangepaste disclaimer bij elke graaf | ✅ | UI, GraphML, CSV, Markdown en PDF (tests in `test_internals_export.py`) |
-| 4. Voor minstens 3 van 5 testvragen een zinvolle koppeling stap ↔ features | 🟢 gesimuleerd | 5 van 5 met Qwen3-0.6B, beoordeeld door Claude (§6.2). Het oordeel van de PO (§4.2) blijft nodig. |
+| 4. Voor minstens 3 van 5 testvragen een zinvolle koppeling stap ↔ features | ✅ | Oordeel van de PO (2026-12-22): 4 van 5 met Qwen3-0.6B op zijn laptop. De afgekeurde vraag leidde tot fase 6 (`acceptance-report-fase6.md`). |
 | 5. Zonder uitbreiding werkt v1 ongewijzigd, ook offline | ✅ | Alle v1-tests groen. Torch zit niet in de basisinstallatie (test). De UI toont de installatie-instructie. |
 
 ## 4. Open: tests door de product owner

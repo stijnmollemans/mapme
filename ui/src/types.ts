@@ -53,9 +53,13 @@ export interface TraceView {
   internals?: {
     graphs: unknown[];
     step_influence: Record<string, StepShare[]>;
+    /** Absent when no step was left out: the shares then have the old weighting (spec-fase6 L5). */
+    step_effects?: Record<string, StepEffect>;
   };
 }
 export interface StepShare { step: string; share: number }
+/** Probability of the explained token, with every step and without each one (spec-fase6 L2). */
+export interface StepEffect { probability: number; without: Record<string, number> }
 
 /** Attribution graph in the circuit-tracer JSON format (spec-fase2 G1, G4). */
 export type FeatureType =

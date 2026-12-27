@@ -4,11 +4,17 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Gewijzigd
+- Interne invloed telt alleen nog wat bij het antwoord uitkomt. Eerder telden alle verbindingen van een stap, waardoor
+  een verworpen gok zwaarder kon wegen dan de correctie. Oude analyses blijven leesbaar en vermelden de oude weging.
+- Het model krijgt de tekst in zijn eigen gespreksvorm, en MapMe verklaart het begin van het antwoordwoord.
+
 ### Installeren
 - Het Python-pakket bevat nu ook de webinterface, zodat `mapme serve` werkt zonder de broncode. Een workflow kan het pakket
   op PyPI zetten.
 
 ### Toegevoegd
+- Per stap staat erbij of ze het antwoord helpt, tegenwerkt of weinig effect heeft, met de kans met en zonder die stap.
 - De app is er ook in het **Frans**, met een Frans voorbeeld. MapMe start in de eerste taal van de browser die het kent.
 - MapMe herkent redeneerstappen in het Frans ("Attendez", "Vérifions", "Donc"), en Franse getallen in woorden, maanden
   en verwijzingen. Een samenvatting door een model komt bij een Franse stap ook in het Frans.

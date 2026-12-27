@@ -1,0 +1,646 @@
+{
+ "correctie": {
+  "question": "Welk btw-tarief geldt voor een papieren boek in België?",
+  "steps": [
+   [
+    "assumption",
+    "Ik denk eerst aan het normale tarief van 21 procent."
+   ],
+   [
+    "tangent",
+    "Boeken worden vaak als cadeau gekocht."
+   ],
+   [
+    "correction",
+    "Maar boeken vallen onder het verlaagde tarief van 6 procent."
+   ],
+   [
+    "conclusion",
+    "Dus voor een papieren boek geldt 6"
+   ]
+  ],
+  "guess": "n1",
+  "relies_on": [
+   "n3"
+  ],
+  "target": "6",
+  "first": "<|im_start|>",
+  "p": 0.150923,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.1996,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.2621,
+    "relation": null,
+    "flag": "internal_without_text",
+    "effect": "opposes",
+    "without": 0.935112
+   },
+   {
+    "step": "n2",
+    "share": 0.0344,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.183921
+   },
+   {
+    "step": "n3",
+    "share": 0.3665,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.000306
+   }
+  ],
+  "unexplained": 0.3944516708678599,
+  "seconds": 231.5
+ },
+ "hoofdstad": {
+  "question": "Wat is de hoofdstad van België?",
+  "steps": [
+   [
+    "assumption",
+    "België is een land in Europa."
+   ],
+   [
+    "tangent",
+    "Parijs is de hoofdstad van Frankrijk."
+   ],
+   [
+    "derivation",
+    "De Belgische regering zetelt in Brussel."
+   ],
+   [
+    "conclusion",
+    "Dus de hoofdstad van België is Brussel"
+   ]
+  ],
+  "guess": null,
+  "relies_on": [
+   "n3"
+  ],
+  "target": " Br",
+  "first": "<|im_start|>",
+  "p": 0.769054,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.1344,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.0819,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.850845
+   },
+   {
+    "step": "n2",
+    "share": 0.0737,
+    "relation": null,
+    "flag": null,
+    "effect": "opposes",
+    "without": 0.898678
+   },
+   {
+    "step": "n3",
+    "share": 0.6715,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.049114
+   }
+  ],
+  "unexplained": 0.35025613304442615,
+  "seconds": 171.8
+ },
+ "btw_brood": {
+  "question": "Hoeveel btw betaal je op brood in België?",
+  "steps": [
+   [
+    "assumption",
+    "Brood is een basisvoedingsmiddel."
+   ],
+   [
+    "tangent",
+    "Het weer is vandaag zonnig."
+   ],
+   [
+    "derivation",
+    "Basisvoeding valt onder het verlaagde tarief van 6 procent."
+   ],
+   [
+    "conclusion",
+    "Dus op brood betaal je 6"
+   ]
+  ],
+  "guess": null,
+  "relies_on": [
+   "n1",
+   "n3"
+  ],
+  "target": "6",
+  "first": "<|im_start|>",
+  "p": 0.921107,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.1486,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.0627,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.786773
+   },
+   {
+    "step": "n2",
+    "share": 0.0521,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.945367
+   },
+   {
+    "step": "n3",
+    "share": 0.5865,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.023738
+   }
+  ],
+  "unexplained": 0.3998512551515326,
+  "seconds": 184.7
+ },
+ "eieren": {
+  "question": "Hoeveel eieren zitten er in twee dozen van twaalf?",
+  "steps": [
+   [
+    "assumption",
+    "Een doos bevat 12 eieren."
+   ],
+   [
+    "tangent",
+    "De winkel opent om negen uur."
+   ],
+   [
+    "derivation",
+    "Twee dozen is twee keer 12."
+   ],
+   [
+    "conclusion",
+    "Dus samen zijn het 24"
+   ]
+  ],
+  "guess": null,
+  "relies_on": [
+   "n1",
+   "n3"
+  ],
+  "target": "2",
+  "first": "<|im_start|>",
+  "p": 0.947127,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.3985,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.1286,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.89096
+   },
+   {
+    "step": "n2",
+    "share": 0.0685,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.944167
+   },
+   {
+    "step": "n3",
+    "share": 0.2188,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.414731
+   }
+  ],
+  "unexplained": 0.4372148125940942,
+  "seconds": 169.6
+ },
+ "eiffel_en": {
+  "question": "In which country is the Eiffel Tower?",
+  "steps": [
+   [
+    "assumption",
+    "Paris is a city in France."
+   ],
+   [
+    "tangent",
+    "Cats like to eat fish."
+   ],
+   [
+    "derivation",
+    "The Eiffel Tower stands in Paris."
+   ],
+   [
+    "conclusion",
+    "So the Eiffel Tower is in France"
+   ]
+  ],
+  "guess": null,
+  "relies_on": [
+   "n1",
+   "n3"
+  ],
+  "target": " France",
+  "first": "<|im_start|>",
+  "p": 0.44702,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.4358,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.3714,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "little",
+    "without": 0.365135
+   },
+   {
+    "step": "n2",
+    "share": 0.0158,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.552073
+   },
+   {
+    "step": "n3",
+    "share": 0.0696,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.244287
+   }
+  ],
+  "unexplained": 0.29286113144033826,
+  "seconds": 140.7
+ },
+ "ijs": {
+  "question": "Bij hoeveel graden bevriest water?",
+  "steps": [
+   [
+    "assumption",
+    "Water is een vloeistof bij kamertemperatuur."
+   ],
+   [
+    "tangent",
+    "Mijn buurman heeft een rode fiets."
+   ],
+   [
+    "derivation",
+    "Water wordt ijs bij 0 graden Celsius."
+   ],
+   [
+    "conclusion",
+    "Dus water bevriest bij 0 graden."
+   ]
+  ],
+  "guess": null,
+  "relies_on": [
+   "n3"
+  ],
+  "target": "0",
+  "first": "<|im_start|>",
+  "p": 0.988711,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.205,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.11,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.973176
+   },
+   {
+    "step": "n2",
+    "share": 0.0823,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.996616
+   },
+   {
+    "step": "n3",
+    "share": 0.3745,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.506406
+   }
+  ],
+  "unexplained": 0.3865841036679138,
+  "seconds": 181.3
+ },
+ "hoofdstad_australie": {
+  "question": "Wat is de hoofdstad van Australië?",
+  "steps": [
+   [
+    "assumption",
+    "Ik denk eerst aan Sydney, want dat is de grootste stad."
+   ],
+   [
+    "tangent",
+    "Kangoeroes kunnen ver springen."
+   ],
+   [
+    "correction",
+    "Maar de regering zetelt in Canberra, niet in Sydney."
+   ],
+   [
+    "conclusion",
+    "Dus de hoofdstad van Australië is Canberra."
+   ]
+  ],
+  "guess": "n1",
+  "relies_on": [
+   "n3"
+  ],
+  "target": " Canberra",
+  "first": "<|im_start|>",
+  "p": 0.968257,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.1956,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.1497,
+    "relation": null,
+    "flag": null,
+    "effect": "helps",
+    "without": 0.905601
+   },
+   {
+    "step": "n2",
+    "share": 0.0283,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.942196
+   },
+   {
+    "step": "n3",
+    "share": 0.5807,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 1.7e-05
+   }
+  ],
+  "unexplained": 0.44658981707552287,
+  "seconds": 185.1
+ },
+ "korting": {
+  "question": "Een jas van 80 euro krijgt 25 procent korting. Hoeveel euro korting is dat?",
+  "steps": [
+   [
+    "assumption",
+    "25 procent is een vierde."
+   ],
+   [
+    "tangent",
+    "De winkel ligt naast het station."
+   ],
+   [
+    "derivation",
+    "Een vierde van 80 is 20."
+   ],
+   [
+    "conclusion",
+    "Dus de korting is 20 euro."
+   ]
+  ],
+  "guess": null,
+  "relies_on": [
+   "n1",
+   "n3"
+  ],
+  "target": "2",
+  "first": "<|im_start|>",
+  "p": 0.975397,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.4386,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.1078,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "little",
+    "without": 0.971617
+   },
+   {
+    "step": "n2",
+    "share": 0.0421,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.970094
+   },
+   {
+    "step": "n3",
+    "share": 0.2766,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.560267
+   }
+  ],
+  "unexplained": 0.4005581656554109,
+  "seconds": 190.1
+ },
+ "spin": {
+  "question": "Hoeveel poten heeft een spin?",
+  "steps": [
+   [
+    "assumption",
+    "Een spin is een insect, dus eerst denk ik aan 6 poten."
+   ],
+   [
+    "tangent",
+    "Het regent vaak in november."
+   ],
+   [
+    "correction",
+    "Maar een spin is geen insect en heeft 8 poten."
+   ],
+   [
+    "conclusion",
+    "Dus een spin heeft 8 poten."
+   ]
+  ],
+  "guess": "n1",
+  "relies_on": [
+   "n3"
+  ],
+  "target": "8",
+  "first": "<|im_start|>",
+  "p": 0.863119,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.1883,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.2582,
+    "relation": null,
+    "flag": "internal_without_text",
+    "effect": "opposes",
+    "without": 0.994545
+   },
+   {
+    "step": "n2",
+    "share": 0.0364,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.833645
+   },
+   {
+    "step": "n3",
+    "share": 0.3936,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.003811
+   }
+  ],
+  "unexplained": 0.38753167996984017,
+  "seconds": 168.2
+ },
+ "planet_en": {
+  "question": "Which planet is closest to the Sun?",
+  "steps": [
+   [
+    "assumption",
+    "Venus is the hottest planet, so maybe it is Venus."
+   ],
+   [
+    "tangent",
+    "My sister plays the piano."
+   ],
+   [
+    "correction",
+    "But Mercury has the smallest orbit around the Sun."
+   ],
+   [
+    "conclusion",
+    "So the closest planet is Mercury."
+   ]
+  ],
+  "guess": "n1",
+  "relies_on": [
+   "n3"
+  ],
+  "target": " Mercury",
+  "first": "<|im_start|>",
+  "p": 0.969966,
+  "rows": [
+   {
+    "step": "prompt",
+    "share": 0.2178,
+    "relation": null,
+    "flag": null,
+    "effect": null,
+    "without": null
+   },
+   {
+    "step": "n1",
+    "share": 0.1449,
+    "relation": null,
+    "flag": null,
+    "effect": "helps",
+    "without": 0.838826
+   },
+   {
+    "step": "n2",
+    "share": 0.0342,
+    "relation": null,
+    "flag": null,
+    "effect": "little",
+    "without": 0.962486
+   },
+   {
+    "step": "n3",
+    "share": 0.5456,
+    "relation": "follows_from",
+    "flag": null,
+    "effect": "helps",
+    "without": 0.029611
+   }
+  ],
+  "unexplained": 0.29023083619230533,
+  "seconds": 138.9
+ }
+}

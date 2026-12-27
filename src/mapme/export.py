@@ -57,7 +57,8 @@ def meta_rows(trace: Trace, *, include_raw: bool) -> list[tuple[str, str]]:
 def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
     """Return ``{"meta.csv", "nodes.csv", "edges.csv"}`` contents.
 
-    ``figures.csv`` and ``step_influence.csv`` are added when there is something in them.
+    ``figures.csv``, ``step_influence.csv`` and ``step_effects.csv`` are added when there is
+    something in them.
     """
     node_cols = ["id", "type", "summary", "summary_source", "span_start", "span_end", "tokens"]
     node_cols += ["annotation_labels", "annotation_texts"] + (["raw_text"] if include_raw else [])
@@ -88,6 +89,16 @@ def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
             for s in shares
         ]
         tables["step_influence.csv"] = _csv(["step", "influenced_by", "share"], rows)
+    if trace.internals is not None and trace.internals.step_effects:  # spec-fase6 L2
+        from mapme.internals.step_influence import effect_of
+
+        rows = [
+            [step, left_out, e.probability, p, effect_of(e.probability, p)]
+            for step, e in trace.internals.step_effects.items()
+            for left_out, p in e.without.items()
+        ]
+        cols = ["step", "left_out", "probability", "probability_without", "effect"]
+        tables["step_effects.csv"] = _csv(cols, rows)
     return tables
 
 

@@ -396,26 +396,36 @@ def create_app(
         """G5/G6: internal influence of earlier steps on a step, compared with the text."""
         trace = store.get(req.trace_id)
         try:
-            registry.get(req.model_id)
-            context, segments = step_influence.context_for_step(trace, req.node_id)
+            form = registry.get(req.model_id).chat_form
+            step_influence.context_for_step(trace, req.node_id)  # KeyError for an unknown step
         except KeyError:
             raise HTTPException(404, "unknown model or step") from None
         if not trace.thinking:
             raise HTTPException(422, "stapinvloed vraagt de ruwe tekst, en die ontbreekt")
+        context = step_influence.chat_context(trace, req.node_id, form)
         if not registry.extra_installed():
             raise HTTPException(501, 'installeer de uitbreiding: pip install "mapme[internals]"')
         if not req.confirm_download:
             raise HTTPException(400, "download requires explicit confirmation (M4)")
         opts = attribution.RunOptions(
-            model_id=req.model_id, prompt=context, target_last_token=True, step_id=req.node_id
+            model_id=req.model_id,
+            prompt=context.text,
+            target_last_token=True,
+            step_id=req.node_id,
+            target_char=context.target,
+            without=context.without,
         )
 
         def done(item: InternalGraph) -> tuple[str, Any]:
-            steps = step_influence.token_steps(item.graph.metadata.prompt_tokens, context, segments)
+            tokens = item.graph.metadata.prompt_tokens
+            steps = step_influence.token_steps(tokens, context.text, context.segments)
             shares = step_influence.step_shares(item.graph, steps)
             internals = trace.internals or Internals()
             internals.graphs.append(item)
             internals.step_influence[req.node_id] = shares
+            internals.step_effects.pop(req.node_id, None)  # of an earlier run
+            if item.effect is not None:
+                internals.step_effects[req.node_id] = item.effect
             trace.internals = internals
             trace.update_schema()
             return "influence", {
