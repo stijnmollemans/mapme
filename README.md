@@ -92,7 +92,7 @@ How to improve a model in rounds: [docs/training.md](https://github.com/stijnmol
 
 ## Status
 
-**v0.2.0, a pre-release.** MapMe is tested automatically, also as an installed app without internet on Windows and Linux.
+**v0.3.0, a pre-release.** MapMe is tested automatically, also as an installed app without internet on Windows and Linux.
 It has not been tested with users yet. If you try it, an [issue](https://github.com/stijnmollemans/mapme/issues) about
 what was unclear helps a lot. What this version does is in the [changelog](https://github.com/stijnmollemans/mapme/blob/main/CHANGELOG.md) (in Dutch).
 
