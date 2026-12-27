@@ -180,7 +180,7 @@ mapme analyse run.txt --fail-on-signals</pre></div>
   stap 1: Berekening klopt niet: 16 × 15 = 250 (verwacht 240)</pre>
   <div class="cols" style="margin-top:24px">
     <p data-t="d2">MapMe is geschreven in Python en TypeScript. Modellen draaien via Ollama, of via een server met de API van OpenAI, zoals vLLM, llama.cpp of LM Studio. <a href="https://github.com/stijnmollemans/mapme">Code</a>, <a href="https://github.com/stijnmollemans/mapme/tree/main/tests">tests</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/docs/getting-started.md">documentatie (in het Engels)</a>, <a href="https://github.com/stijnmollemans/mapme/blob/main/LICENSE">licentie GPL-3.0</a></p>
-    <p data-t="d3">Met <code>--fail-on-signals</code> stopt het commando met code 3 zodra er een signaal is. Zo kunt u het in een CI-pijplijn zetten. Geef een map op om veel bestanden tegelijk te controleren. <code>--format json</code> of <code>csv</code> geeft een lijst voor andere programma's.</p>
+    <p data-t="d3">Met <code>--fail-on-signals</code> stopt het commando met code 3 zodra er een signaal is. Zo kunt u het in een CI-pijplijn zetten. Geef een map op om veel bestanden tegelijk te controleren, of een bestand met één antwoord per regel, zoals de batchuitvoer van OpenAI en vLLM. Wat MapMe niet kan lezen, meldt het met code 1. <code>--format json</code> of <code>csv</code> geeft een lijst voor andere programma's.</p>
   </div>
 </div></section>
 

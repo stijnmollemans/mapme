@@ -7,14 +7,17 @@ Supported sources:
 - Ollama ``/api/chat`` and ``/api/generate`` responses, single JSON or NDJSON stream.
 - OpenAI-compatible chat completions (vLLM, llama.cpp server, LM Studio): ``reasoning_content`` or
   ``reasoning`` fields, single JSON or SSE/NDJSON stream of chunks.
+
+A text with several runs is split first, in ``mapme.series``.
 """
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from typing import Any
+
+from mapme.series import EMPTY, Record, split_records
 
 _THINK_TAG = re.compile(r"<(/?)think>")
 _HARMONY_MSG = re.compile(
@@ -96,7 +99,7 @@ def parse_openai(payload: dict[str, Any] | list[dict[str, Any]]) -> RawTrace:
         model = c.get("model", model)
         for choice in _objects(c.get("choices") or [])[:1]:
             part = _object(choice.get("message") or choice.get("delta"))
-            content = part.get("content")
+            content = part.get("content") or choice.get("text")  # text: the older completions
             thinking.append(_text(part.get("reasoning_content") or part.get("reasoning")))
             thinking.append(_text(content, "thinking"))
             answer.append(_text(content))
@@ -105,31 +108,55 @@ def parse_openai(payload: dict[str, Any] | list[dict[str, Any]]) -> RawTrace:
 
 
 def parse_any(text: str) -> RawTrace:
-    """Detect the format of pasted or imported text and parse it."""
+    """Detect the format of pasted or imported text with one run and parse it."""
+    records = find_records(text)
+    return parse_text(text) if records is None else parse_record(only_record(records))
+
+
+def find_records(text: str) -> list[Record] | None:
+    """The runs in JSON, JSON Lines or a stream; None for other text."""
     # The depth at which Python itself gives up differs per version, so there is an own limit.
     if _TOO_DEEP.match(text):
         raise ParseError("JSON is nested too deeply")
     try:
-        return _parse_any(text)
+        return split_records(text)
     except RecursionError:
         raise ParseError("JSON is nested too deeply") from None
 
 
-def _parse_any(text: str) -> RawTrace:
-    payload = _load_json(text)
-    if payload is not None:
-        first = payload[0] if isinstance(payload, list) and payload else payload
-        if isinstance(first, dict) and "choices" in first:
-            return parse_openai(payload)
-        if isinstance(first, dict) and ("message" in first or "response" in first):
-            return parse_ollama(payload)
-        raise ParseError("JSON is not an Ollama or OpenAI-compatible response")
+def only_record(records: list[Record]) -> Record:
+    good = [r for r in records if not r.error]
+    if len(good) > 1:
+        raise ParseError(f"holds {len(good)} runs; use `mapme analyse` to check them all")
+    return next((r for r in records if r.error), records[0])
+
+
+def parse_record(record: Record) -> RawTrace:
+    """One run from JSON. Nothing to check is an error: it must not pass as a clean result."""
+    if record.error:
+        raise ParseError(record.error)
+    first = record.parts[0]
+    if "choices" in first:
+        return _not_empty(parse_openai(record.parts))
+    if "message" in first or "response" in first:
+        return _not_empty(parse_ollama(record.parts))
+    raise ParseError("JSON is not an Ollama or OpenAI-compatible response")
+
+
+def parse_text(text: str) -> RawTrace:
     if "<|channel|>" in text:
-        return parse_harmony(text)
-    if _JSON_START.match(text) and not _THINK_TAG.search(text):
+        return _not_empty(parse_harmony(text))
+    start = "".join(text.split(None, 4))  # without the spaces between the first few parts
+    if _JSON_START.match(start) and (_RESPONSE_START.match(start) or not _THINK_TAG.search(text)):
         # Showing it as an answer could reveal the reasoning inside (N3).
         raise ParseError("JSON is incomplete or damaged")
-    return parse_think_tags(text)
+    return _not_empty(parse_think_tags(text))
+
+
+def _not_empty(raw: RawTrace) -> RawTrace:
+    if not raw.thinking.strip() and not raw.answer.strip():
+        raise ParseError(EMPTY)
+    return raw
 
 
 def _fallback_to_tags(raw: RawTrace) -> RawTrace:
@@ -175,36 +202,11 @@ def _join_surrogates(text: str) -> str:
     return text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
-_JSON_START = re.compile(r'\s*(?:\[\s*)?\{\s*"|\s*data:\s*\{')
+_JSON_START = re.compile(r'(?:\[|data:)?\{"')
+_RESPONSE_START = re.compile(
+    r'\[?\{"(?:choices|custom_id|id|message|messages|model|object|prompt|response)":'
+)
 _TOO_DEEP = re.compile(r"\s*(?:[\[{]\s*+){100}")
-_SSE_FIELD = re.compile(r"(?:event|id|retry)?:")
-
-
-def _load_json(text: str) -> Any | None:
-    stripped = text.strip()
-    if not stripped.startswith(("[", "{", "data:")) and not _SSE_FIELD.match(stripped):
-        return None
-    try:
-        return json.loads(stripped)
-    except json.JSONDecodeError:
-        pass
-    items = []
-    lines = stripped.splitlines()
-    for i, line in enumerate(lines, start=1):
-        line = line.strip()
-        if _SSE_FIELD.match(line):  # comments and event names in a stream
-            continue
-        if line.startswith("data:"):
-            line = line[5:].strip()
-        if not line or line == "[DONE]":
-            continue
-        try:
-            items.append(json.loads(line))
-        except json.JSONDecodeError:
-            if items and i == len(lines):
-                break  # the stream was cut off: keep what did arrive
-            return None
-    return items or None
 
 
 def _join(parts: list[str]) -> str:
