@@ -1,6 +1,10 @@
 """Measure the signals on ProcessBench: how many wrong steps are found, how many false alarms.
 
     uv run python scripts/benchmark.py FOLDER [--examples N] [--output result.json]
+    uv run python scripts/benchmark.py FOLDER --model qwen3:4b --sample 40 [--think] [--half test]
+
+The second form asks a local model in Ollama (mapme.critic) about a sample: as many wrong as right
+solutions, chosen by the hash of the id.
 
 FOLDER holds the JSON files of https://huggingface.co/datasets/Qwen/ProcessBench: solutions by
 open models, in which people marked the first wrong step. Nothing is downloaded here. Half of the
@@ -13,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import time
 from bisect import bisect_right
 from collections import Counter
 from collections.abc import Iterable
@@ -20,11 +25,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from mapme.critic import CriticError, OllamaCritic
 from mapme.parsers import RawTrace
 from mapme.segment import build_trace
 from mapme.signals import ERROR_KINDS, find_signals
 from mapme.trace import Trace
 
+MAX_SAMPLE_CHARS = 4000  # keeps a run on a computer without a GPU within the hour
 Found = tuple[int, str, str]  # step, kind, what the signal says
 
 
@@ -134,13 +141,57 @@ def _examples(item: Item, signals: list[Found]) -> list[dict[str, Any]]:
     return out
 
 
+def sample(items: list[Item], half: str, size: int) -> list[Item]:
+    """``size`` wrong and ``size`` right solutions, always the same ones."""
+    found = [i for i in items if i.half == half and len(i.trace.thinking) <= MAX_SAMPLE_CHARS]
+    found.sort(key=lambda i: hashlib.sha256(i.id.encode()).digest())
+    wrong = [i for i in found if i.label is not None][:size]
+    return [
+        x for pair in zip(wrong, (i for i in found if i.label is None), strict=False) for x in pair
+    ]
+
+
+def ask_model(
+    items: list[Item], critic: OllamaCritic, think: bool, seconds: float
+) -> dict[str, Any]:
+    """Stops after ``seconds``; the pairs of wrong and right keep the sample balanced."""
+    score, failed, start = Score(), 0, time.monotonic()
+    for item in items:
+        if time.monotonic() - start > seconds and score.wrong == score.right:
+            break
+        steps = [item.step(i) for i in range(len(item.starts))]
+        try:
+            finding = critic(item.trace.prompt, steps, think=think)
+        except (CriticError, OSError) as e:
+            failed += 1
+            print(json.dumps({"id": item.id, "failed": str(e)}), flush=True)
+            finding = None  # no opinion counts as no signal
+        score.add(item.label, [(finding.step, finding.kind, finding.reason)] if finding else [])
+        if item.half == "dev":
+            said = [finding.step, finding.kind, finding.reason] if finding else None
+            print(json.dumps({"id": item.id, "label": item.label, "model": said}), flush=True)
+    took = (time.monotonic() - start) / max(1, score.wrong + score.right)
+    return {**score.to_dict(), "no_reply": failed, "seconds_per_solution": round(took, 1)}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Measure the signals on ProcessBench.")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--examples", type=int, default=0, help="print up to N of each sort")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--model", help="ask this model in Ollama instead of using the rules")
+    parser.add_argument("--sample", type=int, default=40, help="wrong solutions, and as many right")
+    parser.add_argument("--half", choices=["dev", "test"], default="dev")
+    parser.add_argument("--think", action="store_true", help="let the model reason first")
+    parser.add_argument("--minutes", type=float, default=40, help="stop after this time")
     args = parser.parse_args()
-    scores, examples = measure(read_items(args.folder))
+    items = read_items(args.folder)
+    if args.model:
+        chosen = sample(items, args.half, args.sample)
+        result = ask_model(chosen, OllamaCritic(args.model), args.think, args.minutes * 60)
+        print("RESULT " + json.dumps({"model": args.model, "think": args.think, **result}))
+        return
+    scores, examples = measure(items)
     text = json.dumps({name: score.to_dict() for name, score in scores.items()}, indent=2)
     if args.output:
         args.output.write_text(text + "\n", encoding="utf-8")

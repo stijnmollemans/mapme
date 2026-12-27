@@ -1,0 +1,35 @@
+name: Critic trial
+# Temporary: is a small local model good enough to look for wrong steps? (spec-fouten.md E10)
+on:
+  pull_request:
+    paths: [".github/workflows/critic-trial.yml", "src/mapme/critic.py"]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { model: "qwen3:1.7b", args: "--sample 40" }
+          - { model: "qwen3:4b", args: "--sample 40" }
+          - { model: "qwen3:8b", args: "--sample 30" }
+          - { model: "qwen3:4b", args: "--sample 20 --think" }
+    services:
+      ollama:
+        image: ollama/ollama
+        ports: ["11434:11434"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: |
+          mkdir /tmp/processbench
+          for part in gsm8k math olympiadbench omnimath; do
+            curl -sSfL -o "/tmp/processbench/$part.json" \
+              "https://huggingface.co/datasets/Qwen/ProcessBench/resolve/3bdcd5371ed567559a78f559c01c13a6deee7604/$part.json"
+          done
+          curl -sSf http://localhost:11434/api/pull -d '{"model": "${{ matrix.model }}", "stream": false}'
+      - run: uv run python scripts/benchmark.py /tmp/processbench --model "${{ matrix.model }}" ${{ matrix.args }} --minutes 45
