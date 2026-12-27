@@ -13,7 +13,7 @@ from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter
 from mapme.analysis import analysis_schema, to_analysis
 from mapme.export import FORMATS, _csv, export
-from mapme.load import read_trace
+from mapme.load import read_series, read_trace
 from mapme.net import LOCAL_HOSTS, RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError
 from mapme.signals import describe, find_signals, is_complete, place
@@ -162,7 +162,7 @@ def _dataset(args: argparse.Namespace, transport: Transport) -> int:
     if not traces:
         print("No traces found.", file=sys.stderr)
         return 1
-    items = judge_all([(str(path), trace) for path, trace in traces], questions)
+    items = judge_all(traces, questions)
     return _write_results(args, items) or (1 if failed else 0)
 
 
@@ -221,8 +221,11 @@ def _write_results(args: argparse.Namespace, items: list[Judged]) -> int:
     return 0
 
 
-def _read_all(inputs: list[Path], skip: Path | None = None) -> tuple[list[tuple[Path, Trace]], int]:
-    """Every readable trace, and how many files could not be read (each reported on stderr)."""
+def _read_all(inputs: list[Path], skip: Path | None = None) -> tuple[list[tuple[str, Trace]], int]:
+    """Every readable run, and how many could not be read (each reported on stderr).
+
+    A file with several runs gives names such as ``batch.jsonl#3``.
+    """
     files: list[Path] = []
     for path in inputs:
         if path.is_dir():
@@ -236,10 +239,18 @@ def _read_all(inputs: list[Path], skip: Path | None = None) -> tuple[list[tuple[
     results, failed = [], 0
     for path in files:
         try:
-            results.append((path, read_trace(path)))
+            runs = read_series(path)
         except ParseError as e:
             failed += 1
             print(f"Cannot read trace: {e}", file=sys.stderr)
+            continue
+        for number, run in enumerate(runs, start=1):
+            name = f"{path}#{number}" if len(runs) > 1 else str(path)
+            if run.trace:
+                results.append((name, run.trace))
+            else:
+                failed += 1
+                print(f"Cannot read trace: {name}: {run.error}", file=sys.stderr)
     return results, failed
 
 
@@ -265,13 +276,14 @@ def _analyse(args: argparse.Namespace) -> int:
     return 3 if args.fail_on_signals and any(find_signals(t) for _, t in results) else 0
 
 
-def _rows(results: list[tuple[Path, Trace]]) -> list[dict]:
+def _rows(results: list[tuple[str, Trace]]) -> list[dict]:
     rows = []
-    for path, trace in results:
+    for name, trace in results:
         index = {n.id: i for i, n in enumerate(trace.nodes, start=1)}
         rows.append(
             {
-                "file": str(path),
+                "file": name,
+                "id": trace.meta.params.get("source_id"),
                 "model": trace.meta.model,
                 "steps": len(trace.nodes),
                 "complete": is_complete(trace),
@@ -289,7 +301,7 @@ def _rows(results: list[tuple[Path, Trace]]) -> list[dict]:
     return rows
 
 
-def _as_text(results: list[tuple[Path, Trace]]) -> str:
+def _as_text(results: list[tuple[str, Trace]]) -> str:
     out = []
     for r in _rows(results):
         found = len(r["signals"])
@@ -298,22 +310,24 @@ def _as_text(results: list[tuple[Path, Trace]]) -> str:
     return "\n".join(out)
 
 
-def _as_csv(results: list[tuple[Path, Trace]]) -> str:
+def _as_csv(results: list[tuple[str, Trace]]) -> str:
     """One row per signal; a trace without signals keeps one row, so none goes missing."""
-    header = ["file", "model", "steps", "step", "signal", "text"]
+    header = ["file", "model", "steps", "step", "signal", "text", "id"]
     rows = []
     for r in _rows(results):
         for s in r["signals"] or [{"step": "", "kind": "", "text": ""}]:
             step = "antwoord" if s["step"] is None else s["step"]
-            rows.append([r["file"], r["model"], r["steps"], step, str(s["kind"]), s["text"]])
+            rows.append(
+                [r["file"], r["model"], r["steps"], step, str(s["kind"]), s["text"], r["id"]]
+            )
     return _csv(header, rows)
 
 
-def _as_json(results: list[tuple[Path, Trace]]) -> str:
+def _as_json(results: list[tuple[str, Trace]]) -> str:
     return json.dumps(_rows(results), ensure_ascii=False, indent=2)
 
 
-def _as_jsonl(results: list[tuple[Path, Trace]]) -> str:
+def _as_jsonl(results: list[tuple[str, Trace]]) -> str:
     return "\n".join(to_analysis(trace, indent=None) for _, trace in results)
 
 

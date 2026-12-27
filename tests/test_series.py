@@ -217,3 +217,9 @@ def test_the_app_refuses_more_runs_than_it_can_keep():
     refused = client.post("/api/import", json={"text": text})
     assert refused.status_code == 422 and "101 runs" in refused.json()["detail"]
     assert client.get("/api/traces").json() == []
+
+
+def test_a_rare_line_separator_inside_a_text_does_not_cut_a_run(analyse):
+    row = json.dumps({"response": f"<think>a\u2028{WRONG}</think>250"}, ensure_ascii=False)
+    code, rows, _ = analyse(lines(row, row, "{broken"))
+    assert code == 1 and [expressions(r) for r in rows] == [["16 × 15 = 250"]] * 2

@@ -62,6 +62,9 @@ uv run mapme analyse folder-with-traces/ --format csv --output signals.csv
 This checks every trace for calculation errors, repetition and an answer that does not match the reasoning. With
 `--fail-on-signals` the exit code is 3 when there is a signal. No signal does not mean that everything is right.
 
+A file may hold many runs: one response per line (JSON Lines), a JSON list, or the batch output of OpenAI and vLLM. Each run
+is checked on its own and shown as `file.jsonl#3`. A run that cannot be read is reported, and the exit code is then 1.
+
 ## Export for code and AI
 
 ```bash

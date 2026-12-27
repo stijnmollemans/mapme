@@ -14,6 +14,8 @@ een ander AI-model.
   ```bash
   uv run mapme analyse map-met-traces/ --format jsonl --output analyses.jsonl
   ```
+  Een bestand in die map mag zelf ook veel redeneringen bevatten: één antwoord per regel, een JSON-lijst of de batchuitvoer
+  van OpenAI en vLLM. De `custom_id` of `id` uit het bestand staat dan in `run.params.source_id`.
 - **Via de lokale API**, terwijl `mapme serve` draait. `POST /api/import` met `{"text": "...", "prompt": "..."}` geeft een
   `id` terug. Daarna geeft `GET /api/traces/<id>/export?format=analysis` het bestand.
 

@@ -54,6 +54,10 @@ Dit controleert elke trace in de map op rekenfouten, herhaling en een antwoord d
 Alles gebeurt lokaal, zonder model. Met `--fail-on-signals` is de afsluitcode 3 als er signalen zijn, handig in scripts.
 Geen signaal betekent niet dat alles klopt.
 
+Een bestand mag veel redeneringen bevatten: één antwoord per regel (JSON Lines), een JSON-lijst of de batchuitvoer van OpenAI
+en vLLM. MapMe controleert elke redenering apart en toont ze als `bestand.jsonl#3`. Wat niet leesbaar is, wordt gemeld, en
+de afsluitcode is dan 1.
+
 ## Exporteren voor code en AI
 
 ```bash

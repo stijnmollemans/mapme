@@ -4,6 +4,17 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Opgelost
+- **Reeksen worden per redenering gelezen.** Een bestand met meerdere antwoorden (JSON Lines, een JSON-lijst, meerdere
+  `choices` of streams) werd samengevoegd tot één redenering. De batchuitvoer van OpenAI en vLLM gaf zelfs "geen signalen"
+  zonder dat er iets was nagekeken. Controleer zulke bestanden opnieuw als u ze met 0.1.0 of 0.2.0 hebt nagekeken.
+- Een antwoord zonder redenering en zonder tekst geeft nu een fout (afsluitcode 1) in plaats van "geen signalen".
+
+### Toegevoegd
+- `mapme analyse` en `mapme dataset` tonen elke redenering uit een reeks als `bestand#nummer`. JSON en CSV hebben ook het
+  `id` uit het bestand; in de analyse-export staat het in `run.params.source_id`.
+- In de app opent u een reeks in één keer, tot 100 redeneringen. Een melding zegt hoeveel er gelezen zijn en hoeveel niet.
+
 ## [0.2.0] - 2026-12-27
 
 MapMe spreekt nu ook Frans en toont per redeneerstap of ze het antwoord helpt of tegenwerkt. Dit is een pre-release:
