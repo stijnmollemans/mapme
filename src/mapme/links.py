@@ -14,11 +14,12 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
+from itertools import groupby
 from typing import Literal
 
 from mapme.arithmetic import NUMBER, plain_numbers, readings
 from mapme.figures import REFERENCE
-from mapme.trace import EdgeType, NodeType, Trace
+from mapme.trace import AGENT_TYPES, EdgeType, Node, NodeType, Trace
 
 Basis = Literal[
     "figure",  # uses a figure of the other step
@@ -247,6 +248,13 @@ def link_steps(
             )
 
 
+def reasoning_runs(nodes: Iterable[Node]) -> Iterator[list[Node]]:
+    """Steps that are linked together: in an agent run the reasoning between two other events."""
+    for (_, agent), run in groupby(nodes, key=lambda n: (n.turn, n.type in AGENT_TYPES)):
+        if not agent:
+            yield list(run)
+
+
 def reasons(trace: Trace) -> dict[tuple[str, str], Reason]:
     """Why each relation is there (V5), per (source, target). Empty without the raw reasoning.
 
@@ -256,16 +264,16 @@ def reasons(trace: Trace) -> dict[tuple[str, str], Reason]:
         return {}
     from mapme.segment import rejects
 
-    ids = [n.id for n in trace.nodes]
-    texts = [trace.raw_text(i) for i in ids]
     present = {(e.source, e.target) for e in trace.edges}
     common = f"{trace.prompt}\n{trace.answer}"
     out = {}
-    for link in link_steps([n.type for n in trace.nodes], texts, rejects, trace.prompt):
-        key = (ids[link.source], ids[link.target])
-        if key in present:
-            a, b = trace.nodes[link.source], trace.nodes[link.target]
+    for run in reasoning_runs(trace.nodes):
+        texts = [trace.raw_text(n.id) for n in run]
+        for link in link_steps([n.type for n in run], texts, rejects, trace.prompt):
+            a, b = run[link.source], run[link.target]
+            if (a.id, b.id) not in present:
+                continue
             visible = f"{common}\n{a.summary}\n{b.summary}"
             on = [x for x in link.on if re.search(rf"(?<!\w){re.escape(x)}(?!\w)", visible, re.I)]
-            out[key] = Reason(link.basis, on[:MAX_SHOWN])
+            out[a.id, b.id] = Reason(link.basis, on[:MAX_SHOWN])
     return out

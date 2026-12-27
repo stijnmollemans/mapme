@@ -1,8 +1,8 @@
 import type { ElementDefinition } from "cytoscape";
 import type { CSSProperties } from "react";
 import type { Lang } from "./i18n";
-import { LABEL_NAMES, NODE_LABELS } from "./i18n";
-import type { NodeType, TraceEdge, TraceView } from "./types";
+import { LABEL_NAMES, NODE_LABELS, translator } from "./i18n";
+import type { NodeType, TraceEdge, TraceNode, TraceView } from "./types";
 
 // Fill colours with dark text (contrast ≥ 4.5:1). The type is also written in the label,
 // so colour is never the only cue (WCAG 1.4.1).
@@ -14,6 +14,9 @@ export const NODE_COLORS: Record<NodeType, string> = {
   correction: "#fee2e2",
   tangent: "#ede9fe",
   conclusion: "#bbf7d0",
+  message: "#e0e7ff",
+  tool_call: "#cffafe",
+  tool_result: "#ffedd5",
 };
 
 // Stronger outline per type for the spider diagram.
@@ -25,18 +28,30 @@ export const NODE_BORDERS: Record<NodeType, string> = {
   correction: "#dc2626",
   tangent: "#7c3aed",
   conclusion: "#15803d",
+  message: "#4338ca",
+  tool_call: "#0e7490",
+  tool_result: "#c2410c",
 };
 
 /** CSS variables that colour a step in the list and in the details. */
 export const typeStyle = (type: NodeType) =>
   ({ "--fill": NODE_COLORS[type], "--edge": NODE_BORDERS[type] }) as CSSProperties;
 
+/** Only an agent run has turns. */
+export const isAgentRun = (trace: TraceView) => trace.nodes.some((n) => n.turn !== undefined);
+
+/** The type of a step, with the tool or the writer of a message in an agent run. */
+export function typeName(n: TraceNode, lang: Lang): string {
+  const extra = n.tool?.name ?? (n.role && translator(lang)(`role_${n.role}`));
+  return NODE_LABELS[lang][n.type] + (extra ? ` · ${extra}` : "");
+}
+
 export function toElements(trace: TraceView, lang: Lang): ElementDefinition[] {
   const flagged = new Set((trace.signals ?? []).map((s) => s.node_id));
   const nodes = trace.nodes.map((n, i) => ({
     data: {
       id: n.id,
-      label: `${i + 1}. ${NODE_LABELS[lang][n.type]}${flags(n.annotations, lang)}${flagged.has(n.id) ? " ⚠" : ""}\n${n.summary}`,
+      label: `${i + 1}. ${typeName(n, lang)}${flags(n.annotations, lang)}${flagged.has(n.id) ? " ⚠" : ""}\n${n.summary}`,
       type: n.type,
       color: NODE_COLORS[n.type],
       border: NODE_BORDERS[n.type],
@@ -184,15 +199,27 @@ export function toLinkElements(trace: TraceView, lang: Lang, centerLabel: string
     });
 }
 
-/** A phase is a run of steps; a correction or tangent (a change of course) starts a new one. */
+/**
+ * A phase is a run of steps; a correction or tangent (a change of course) starts a new one.
+ * In an agent run every turn is a phase.
+ */
 export interface Phase {
   index: number;
-  kind: NodeType | "start";
+  kind: NodeType | "start" | "turn";
   nodeIds: string[];
 }
 
 export function phasesOf(trace: TraceView): Phase[] {
   const phases: Phase[] = [];
+  if (isAgentRun(trace)) {
+    for (const n of trace.nodes) {
+      const index = n.turn ?? 1;
+      const last = phases[phases.length - 1];
+      if (last?.index === index) last.nodeIds.push(n.id);
+      else phases.push({ index, kind: "turn", nodeIds: [n.id] });
+    }
+    return phases;
+  }
   for (const n of trace.nodes) {
     const turn = n.type === "correction" || n.type === "tangent";
     const last = phases[phases.length - 1];
@@ -207,8 +234,11 @@ export function phasesOf(trace: TraceView): Phase[] {
 
 export const phaseId = (index: number) => `__phase${index}`;
 
-export function phaseName(phase: Phase, lang: Lang, start: string): string {
-  return phase.kind === "start" ? start : NODE_LABELS[lang][phase.kind];
+export function phaseTitle(phase: Phase, lang: Lang): string {
+  const t = translator(lang);
+  if (phase.kind === "turn") return `${t("turn")} ${phase.index}`;
+  const name = phase.kind === "start" ? t("phaseStart") : NODE_LABELS[lang][phase.kind];
+  return `${t("phase")} ${phase.index} · ${name}`;
 }
 
 /**

@@ -23,6 +23,8 @@ een ketting en voegde weinig toe aan de lijst. Bovendien stond er "volgt uit" wa
 - **Het traceschema wijzigt niet.** De grond wordt telkens opnieuw bepaald uit de ruwe tekst, zoals bij de herkomst van cijfers.
   Zonder ruwe tekst blijven de relaties staan, zonder grond.
 - Een oudere analyse houdt de relaties waarmee ze bewaard is.
+- **Agentgesprek**: de regels gelden binnen elk stuk redenering tussen twee andere gebeurtenissen. Relaties met berichten,
+  toolaanroepen en toolresultaten volgen [spec-agents.md](spec-agents.md) en hebben geen grond.
 
 ## 4. Beperkingen
 - Een gedeeld cijfer is een aanwijzing, geen bewijs dat het model er intern op steunde.

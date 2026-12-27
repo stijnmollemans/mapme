@@ -1,7 +1,7 @@
 import cytoscape, { type Core, type EdgeSingular } from "cytoscape";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  CENTER_ID, collapsePhases, type GraphLayout, phaseId, phaseName, phasesOf, toLinkElements, toSpiderElements, trailOf,
+  CENTER_ID, collapsePhases, type GraphLayout, phaseId, phasesOf, phaseTitle, toLinkElements, toSpiderElements, trailOf,
 } from "../graph";
 import { type Lang, translator } from "../i18n";
 import { Icon } from "./Icon";
@@ -55,10 +55,7 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
       else next.add(index);
       return next;
     });
-  const phaseLabel = (index: number) => {
-    const p = phases[index - 1];
-    return `${t("phase")} ${p.index} · ${phaseName(p, lang, t("phaseStart"))}`;
-  };
+  const byTurn = phases[0]?.kind === "turn";
 
   useEffect(() => {
     if (!container.current) return;
@@ -67,7 +64,7 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
       (layout === "links" ? toLinkElements : toSpiderElements)(trace, lang, tr("prompt")),
       phases,
       collapsed,
-      (p) => `${tr("phase")} ${p.index} · ${phaseName(p, lang, tr("phaseStart"))}\n${p.nodeIds.length} ${tr("steps")}${p.nodeIds.some((id) => signalsOf(trace, id).length) ? " ⚠" : ""}`,
+      (p) => `${phaseTitle(p, lang)}\n${p.nodeIds.length} ${tr("steps")}${p.nodeIds.some((id) => signalsOf(trace, id).length) ? " ⚠" : ""}`,
     );
     const instance = cytoscape({
       container: container.current,
@@ -150,6 +147,7 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
         { selector: "edge[type = 'corrects']", style: { "line-color": "#dc2626", "target-arrow-color": "#dc2626", "line-style": "dashed" } },
         { selector: "edge[type = 'rejects']", style: { "line-color": "#b91c1c", "target-arrow-color": "#b91c1c" } },
         { selector: "edge[type = 'alternative_to']", style: { "line-color": "#7c3aed", "target-arrow-color": "#7c3aed", "line-style": "dotted" } },
+        { selector: "edge[type = 'result_of']", style: { "line-color": "#0e7490", "target-arrow-color": "#0e7490" } },
         { selector: "edge[type = 'refers_to']", style: { "line-color": "#059669", "target-arrow-color": "#059669" } },
         // spec-verbanden V4: no evidence for a link, only the reading order
         { selector: "edge[basis = 'order']", style: { width: 1.5, "line-color": "#94a3b8",
@@ -232,18 +230,20 @@ export function GraphView({ trace, lang, selected, onSelect, label, matches = nu
   return (
     <div className="graph-wrap">
       {phases.length > 1 && (
-        <div className="phase-bar" role="group" aria-label={t("phases")} title={t("phaseHint")}>
-          <span>{t("phases")}:</span>
+        <div className="phase-bar" role="group" aria-label={t(byTurn ? "turns" : "phases")}
+          title={t(byTurn ? "turnHint" : "phaseHint")}>
+          <span>{t(byTurn ? "turns" : "phases")}:</span>
           {shownPhases.map((p) => (
             <button key={p.index} type="button" aria-pressed={collapsed.has(p.index)}
               onClick={() => toggle(p.index)}>
-              {phaseLabel(p.index)} ({p.nodeIds.length})
+              {phaseTitle(p, lang)} ({p.nodeIds.length})
             </button>
           ))}
           {phases.length > MAX_PHASE_BUTTONS && (
             <button type="button" className="more" aria-expanded={allPhases}
               onClick={() => setAllPhases((v) => !v)}>
-              {allPhases ? t("fewerPhases") : `+${phases.length - MAX_PHASE_BUTTONS} ${t("morePhases")}`}
+              {allPhases ? t(byTurn ? "fewerTurns" : "fewerPhases")
+                : `+${phases.length - MAX_PHASE_BUTTONS} ${t(byTurn ? "moreTurns" : "morePhases")}`}
             </button>
           )}
           <button type="button" onClick={() => setCollapsed(new Set(phases.map((p) => p.index)))}>

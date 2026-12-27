@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from mapme.arithmetic import NUMBER, calculations, plain_numbers, readings
-from mapme.trace import Trace
+from mapme.trace import NodeType, Trace
 
 Origin = Literal[
     "question",  # in the question
@@ -22,6 +22,7 @@ Origin = Literal[
     "miscalculated",  # result of a calculation that is wrong
     "tainted",  # right calculation, but with the result of a wrong one
     "answer_calculated",  # calculated in the answer itself
+    "tool",  # in the result of a tool (agent run)
     "stated",  # in a step, without a calculation that can be redone
     "answer",  # nowhere but in the answer
 ]
@@ -179,16 +180,27 @@ def _sources(trace: Trace) -> list[_Source]:
         for n in numbers:
             found.setdefault((origin, n.text, n.percent), (origin, node_id, n))
 
-    steps = [(n.id, trace.thinking[n.span[0] : n.span[1]]) for n in trace.nodes]
+    texts = {n.id: trace.thinking[n.span[0] : n.span[1]] for n in trace.nodes}
+    steps = [(n.id, texts[n.id]) for n in trace.nodes if n.is_reasoning]
     question = _mentions(trace.prompt)
     add("question", None, question)
     good, bad = list(question), []
+    given: list[tuple[Origin, str, list[_Number]]] = []  # agent run: not reasoning by the model
+    for n in trace.nodes:
+        if not n.is_reasoning:
+            origin: Origin = (
+                "tool" if n.type is NodeType.TOOL_RESULT
+                else "question" if n.role == "user"
+                else "stated"
+            )  # fmt: skip
+            given.append((origin, n.id, _mentions(texts[n.id])))
+            good += given[-1][2] if origin != "stated" else []
     calculated: list[_Source] = []
     for node_id, text in [*steps, (None, trace.answer)]:
         for left, right, mistake in _all_calculations(text):
             inputs = _numbers(_LOOSE, left)
             if mistake:
-                origin: Origin = "miscalculated"
+                origin = "miscalculated"
             elif any(_among(n, bad) and not _among(n, good) for n in inputs):
                 origin = "tainted"
             else:
@@ -200,8 +212,14 @@ def _sources(trace: Trace) -> list[_Source]:
         for origin, node_id, n in calculated:
             if origin == wanted:
                 add(origin, node_id, [n])
+    for origin, node_id, numbers in given:
+        if origin != "stated":
+            add(origin, node_id, numbers)
     for node_id, text in steps:
         add("stated", node_id, _mentions(text))
+    for origin, node_id, numbers in given:
+        if origin == "stated":
+            add(origin, node_id, numbers)
     return list(found.values())
 
 
@@ -302,6 +320,8 @@ def describe_origin(figure: Figure, index: dict[str, int]) -> str:
             return f"uit een berekening die niet klopt, in {where}"
         case "tainted":
             return f"berekend in {where}, maar met een foute tussenuitkomst"
+        case "tool":
+            return f"uit een toolresultaat, {where}"
         case "stated":
             return f"genoemd in {where}, zonder berekening die MapMe kan narekenen"
         case _:

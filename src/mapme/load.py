@@ -10,6 +10,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from mapme.agent import conversation_trace, harmony_trace
 from mapme.parsers import ParseError, find_records, only_record, parse_record, parse_text
 from mapme.segment import build_trace
 from mapme.series import Record
@@ -28,6 +29,8 @@ def load_trace(text: str, *, prompt: str = "") -> Trace:
     """Text with one run. Raises ``ParseError`` when it holds several or is not supported."""
     records = find_records(text)
     if records is None:
+        if "<|channel|>" in text and (run := harmony_trace(text, prompt=prompt)):
+            return run
         return build_trace(parse_text(text), prompt=prompt, adapter="import")
     return _record_trace(only_record(records), prompt)
 
@@ -54,8 +57,14 @@ def _record_trace(record: Record, prompt: str) -> Trace:
     """One run to a trace. A question in the file goes before the one typed for all."""
     if not record.error and str(record.parts[0].get("schema", "")).startswith("mapme."):
         return _mapme_export(record.parts[0])
-    raw = parse_record(record)
-    return build_trace(raw, prompt=record.prompt or prompt, adapter="import")
+    prompt = record.prompt or prompt
+    if not record.error:
+        try:
+            if run := conversation_trace(record.parts, prompt=prompt):
+                return run
+        except RecursionError:
+            raise ParseError("JSON is nested too deeply") from None
+    return build_trace(parse_record(record), prompt=prompt, adapter="import")
 
 
 def _mapme_export(data: dict[str, Any]) -> Trace:

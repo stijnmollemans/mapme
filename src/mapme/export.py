@@ -20,13 +20,22 @@ from xml.etree import ElementTree as ET
 from mapme.analysis import to_analysis
 from mapme.figures import trace_figures
 from mapme.links import reasons
-from mapme.trace import Trace
+from mapme.trace import Node, Trace
 
 Format = Literal["analysis", "json", "csv", "graphml", "markdown", "pdf"]
 FORMATS: tuple[Format, ...] = get_args(Format)
 GRAPHML_NS = "http://graphml.graphdrawing.org/xmlns"
 _NOT_XML = re.compile("[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+# Added to the steps of an agent run (docs/sdlc/spec-agents.md A8)
+_AGENT_COLUMNS = ["turn", "role", "tool", "tool_error"]
+
+
+def _agent_values(n: Node) -> list[int | str | None]:
+    tool = (n.tool.name, str(n.tool.error).lower()) if n.tool else (None, None)
+    return [n.turn, n.role, *tool]
 
 
 def to_json(trace: Trace, *, include_raw: bool = False) -> str:
@@ -63,6 +72,7 @@ def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
     """
     node_cols = ["id", "type", "summary", "summary_source", "span_start", "span_end", "tokens"]
     node_cols += ["annotation_labels", "annotation_texts"] + (["raw_text"] if include_raw else [])
+    node_cols += _AGENT_COLUMNS if trace.is_agent_run else []
     nodes = []
     for n in trace.nodes:
         row = [n.id, n.type.value, n.summary, n.summary_source, *_span(n.span, include_raw)]
@@ -73,6 +83,8 @@ def to_csv(trace: Trace, *, include_raw: bool = False) -> dict[str, str]:
         ]
         if include_raw:
             row.append(trace.raw_text(n.id))
+        if trace.is_agent_run:
+            row += ["" if v is None else v for v in _agent_values(n)]
         nodes.append(row)
     why = reasons(trace)  # spec-verbanden V5
     edges = []
@@ -122,6 +134,8 @@ def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
         ("tokens", "int"),
         ("annotations", "string"),
     ] + ([("raw_text", "string")] if include_raw else [])
+    if trace.is_agent_run:
+        node_keys += zip(_AGENT_COLUMNS, ("int", "string", "string", "boolean"), strict=True)
     keys += [("node", k, t) for k, t in node_keys] + [
         ("edge", k, "string") for k in ("type", "basis", "shared")
     ]
@@ -153,6 +167,8 @@ def to_graphml(trace: Trace, *, include_raw: bool = False) -> str:
         }
         if include_raw:
             values["raw_text"] = trace.raw_text(n.id)
+        if trace.is_agent_run:
+            values |= zip(_AGENT_COLUMNS, _agent_values(n), strict=True)
         for k, v in values.items():
             if v is not None:
                 _data(el, f"n_{k}", v)

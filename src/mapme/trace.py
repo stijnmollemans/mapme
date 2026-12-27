@@ -1,10 +1,11 @@
 """Trace data model: schemas ``mapme.trace/1`` (spec §6), ``/2`` (spec-fase2 §5), ``/3`` (fase 5)
-and ``/4`` (fase 6).
+``/4`` (fase 6) and ``/5`` (agent runs).
 
 ``mapme.trace/2`` is ``mapme.trace/1`` plus an optional ``internals`` object. A trace
 without internals is still written as ``mapme.trace/1``, so v1 files stay unchanged.
 ``mapme.trace/3`` adds an optional ``review`` and is only written when there is one.
 ``mapme.trace/4`` adds ``internals.step_effects``, also only when filled.
+``mapme.trace/5`` adds ``turn``, ``role`` and ``tool`` per step, only for an agent run.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ SCHEMA_ID = "mapme.trace/1"
 SCHEMA_ID_V2 = "mapme.trace/2"
 SCHEMA_ID_V3 = "mapme.trace/3"
 SCHEMA_ID_V4 = "mapme.trace/4"
+SCHEMA_ID_V5 = "mapme.trace/5"
 
 DISCLAIMER = (
     "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne "
@@ -52,6 +54,13 @@ class NodeType(StrEnum):
     CORRECTION = "correction"
     TANGENT = "tangent"
     CONCLUSION = "conclusion"
+    # Only in agent runs (docs/sdlc/spec-agents.md A3)
+    MESSAGE = "message"
+    TOOL_CALL = "tool_call"
+    TOOL_RESULT = "tool_result"
+
+
+AGENT_TYPES = frozenset({NodeType.MESSAGE, NodeType.TOOL_CALL, NodeType.TOOL_RESULT})
 
 
 class EdgeType(StrEnum):
@@ -60,6 +69,7 @@ class EdgeType(StrEnum):
     REJECTS = "rejects"
     ALTERNATIVE_TO = "alternative_to"
     REFERS_TO = "refers_to"
+    RESULT_OF = "result_of"
 
 
 class _Strict(BaseModel):
@@ -71,6 +81,13 @@ class Annotation(_Strict):
     label: Literal["error", "crucial", "doubtful"] | None = None
 
 
+class ToolUse(_Strict):
+    """The tool of a call or a result in an agent run."""
+
+    name: str
+    error: bool = Field(False, description="True if the result says that the tool failed")
+
+
 class Node(_Strict):
     id: str
     type: NodeType
@@ -79,6 +96,25 @@ class Node(_Strict):
     summary_source: Literal["heuristic", "model"] = "heuristic"
     tokens: int | None = None
     annotations: list[Annotation] = Field(default_factory=list)
+    turn: int | None = Field(None, ge=1, description="Agent run: turn of the model, from 1")
+    role: Literal["user", "system", "assistant"] | None = Field(
+        None, description="Who wrote a step of type message"
+    )
+    tool: ToolUse | None = None
+
+    @property
+    def is_reasoning(self) -> bool:
+        """Prose by the model: not a tool, and not a message of the user or the system."""
+        return self.tool is None and self.role in (None, "assistant")
+
+    @model_serializer(mode="wrap")
+    def _leave_out_agent_fields(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Older versions refuse unknown fields, so empty ones are not written."""
+        data = handler(self)
+        for name in ("turn", "role", "tool"):
+            if data.get(name) is None:
+                data.pop(name, None)
+        return data
 
     @model_validator(mode="after")
     def _span_ordered(self) -> Node:
@@ -175,9 +211,9 @@ class Review(_Strict):
 
 
 class Trace(_Strict):
-    schema_: Literal["mapme.trace/1", "mapme.trace/2", "mapme.trace/3", "mapme.trace/4"] = Field(
-        SCHEMA_ID, alias="schema"
-    )
+    schema_: Literal[
+        "mapme.trace/1", "mapme.trace/2", "mapme.trace/3", "mapme.trace/4", "mapme.trace/5"
+    ] = Field(SCHEMA_ID, alias="schema")
     meta: TraceMeta
     prompt: str
     thinking: str
@@ -209,12 +245,18 @@ class Trace(_Strict):
 
     def update_schema(self) -> None:
         """The oldest schema that holds everything in this trace, so older versions can read it."""
-        if self.internals is not None and self.internals.step_effects:
+        if self.is_agent_run:
+            self.schema_ = SCHEMA_ID_V5
+        elif self.internals is not None and self.internals.step_effects:
             self.schema_ = SCHEMA_ID_V4
         elif self.review is not None:
             self.schema_ = SCHEMA_ID_V3
         else:
             self.schema_ = SCHEMA_ID if self.internals is None else SCHEMA_ID_V2
+
+    @property
+    def is_agent_run(self) -> bool:
+        return any(n.turn is not None for n in self.nodes)
 
     def steps_changed(self) -> None:
         """K3: a review counts for what was reviewed; a later change must stay visible."""

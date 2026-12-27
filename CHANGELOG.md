@@ -12,6 +12,11 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
   niet.
 - De graaf heeft een tweede weergave, **Verbanden**: elke stap staat onder de stappen waarop ze steunt. Bij een gekozen
   stap licht het hele spoor op.
+- **Gesprekken met een agent**: MapMe leest een gesprek met beurten, toolaanroepen en toolresultaten als één trace, in de
+  vorm van OpenAI, Ollama, Anthropic en gpt-oss. De app groepeert per beurt. Er zijn signalen voor een tool die een fout
+  gaf, een aanroep zonder resultaat en een herhaalde aanroep met hetzelfde resultaat. Bij een cijfer in het antwoord staat of het
+  uit een tool komt. Zie [docs/agents.md](docs/agents.md). Zo'n export heeft formaat `mapme.trace/5`; MapMe 0.2.0 kan die
+  niet inlezen.
 - `mapme analyse` en `mapme dataset` tonen elke redenering uit een reeks als `bestand#nummer`. JSON en CSV hebben ook het
   `id` uit het bestand; in de analyse-export staat het in `run.params.source_id`.
 - In de app opent u een reeks in één keer, tot 100 redeneringen. Een melding zegt hoeveel er gelezen zijn en hoeveel niet.
