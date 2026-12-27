@@ -58,6 +58,11 @@ SIGNAL_KINDS: dict[SignalKind, str] = {
     SignalKind.OPEN_DOUBT: "the reasoning ends on a correction or side path, without a conclusion",
     SignalKind.NO_ANSWER: "there is no answer; the output may have been cut off",
     SignalKind.UNSOURCED: "a figure in the answer has no source in the question or the reasoning",
+    SignalKind.COMPARISON: "a comparison of two numbers is wrong; expected holds the right one",
+    SignalKind.EQUATION: "the value of the unknown does not follow from the equation before it; "
+    "expected holds the value that does",
+    SignalKind.MISQUOTED: "a figure from the question comes back with its digits swapped; "
+    "expected holds the figure as given",
     SignalKind.TOOL_ERROR: "a tool gave back an error",
     SignalKind.NO_RESULT: "the conversation holds no result for this tool call",
 }
@@ -77,7 +82,9 @@ LIMITS = [
     "everything is right.",
     "A relation based on a figure or name is a strong hint, not proof that the model used it. "
     "Links in meaning alone are not found.",
-    "Only calculations written with an equals sign are checked, not those written out in words.",
+    "Only what fixed rules can work out is checked: calculations with numbers, also with brackets, "
+    "powers, fractions and simple words, comparisons, and equations in one unknown. Errors in "
+    "logic, code and facts are not found.",
     "A known origin does not mean that the right figure was used.",
     "Summaries are shortened first sentences, or written by a model when summary_source is model.",
     "The name of a reviewer is not verified and is personal data. A review is not a signature.",
@@ -161,9 +168,11 @@ class SignalItem(_Part):
     kind: SignalKind
     step: str | None = Field(description="Id of the step; null when it is about the answer")
     related_step: str | None
-    expression: str | None = Field(description="The calculation as stated by the model")
+    expression: str | None = Field(
+        description="The calculation, comparison, equation or figure as stated"
+    )
     expected: str | None = Field(
-        description="arithmetic: the right result; other kinds: the figure it is about"
+        description="What it should be, or for the other kinds: the figure it is about"
     )
     count: int | None = Field(description="Number of repeats")
     message: str
@@ -214,6 +223,14 @@ def message(s: Signal, number: dict[str, int]) -> str:
             return f"The result {s.expected} is revised later, in step {number[s.related]}"
         case SignalKind.REPEATED:
             return f"Repeats step {number[s.related]} (times: {s.count})"
+        case SignalKind.COMPARISON:
+            return f"Wrong comparison: {s.expression} (it is {s.expected})"
+        case SignalKind.EQUATION:
+            return (
+                f"Does not follow from the equation before: {s.expression} (expected {s.expected})"
+            )
+        case SignalKind.MISQUOTED:
+            return f"Figure copied wrongly: {s.expression} instead of {s.expected}"
         case SignalKind.UNSOURCED:
             return f"{s.expected} is in the answer, but not in the question or the reasoning"
         case _:

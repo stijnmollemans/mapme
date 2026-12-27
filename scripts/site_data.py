@@ -74,6 +74,20 @@ def write(name: str, data: dict) -> None:
     print(f"site/data/{name} written")
 
 
+def processbench() -> dict:
+    """The half of ProcessBench that was not used to write the rules (spec-fouten.md E9)."""
+    path = ROOT / "docs" / "sdlc" / "data" / "fouten-meting.json"
+    measured = json.loads(path.read_text(encoding="utf-8"))
+    test = measured["rules"]["test/all"]
+    return {
+        "method": "Solutions of maths questions in which people marked the first wrong step. This "
+        "is the half that was not used to write the rules. Found: a signal on or after that step.",
+        "dataset": measured["dataset"],
+        "measured": measured["date"],
+        **{k: test[k] for k in ("wrong_solutions", "found", "right_solutions", "false_alarms")},
+    }
+
+
 def main() -> None:
     paths = sorted(LIVE.glob("*.json"))
     traces = [read_trace(p) for p in paths]
@@ -113,8 +127,9 @@ def main() -> None:
             "machine": f"{platform.system()} {platform.machine()}, {os.cpu_count()} CPUs, "
             f"Python {platform.python_version()}",
         },
-        "limits": "Small sample: four runs of two small models on two kinds of question. Only "
-        "calculations written with an equals sign are checked, not those written out in words.",
+        "public_test_set": processbench(),
+        "limits": "Small sample of own runs: 4, by two small models, two sorts of question. Only "
+        "calculations, comparisons and simple equations are checked, not logic, code or facts.",
     }  # fmt: skip
     write("results.json", results)
     write("trace.schema.json", trace_schema())

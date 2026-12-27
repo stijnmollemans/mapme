@@ -78,7 +78,7 @@ A step for GitHub Actions, for a repository that has its traces in `traces/`:
 - run: uvx --from git+https://github.com/stijnmollemans/mapme mapme analyse traces/ --fail-on-signals
 ```
 
-**No signal does not mean that the reasoning is right.** MapMe mainly checks calculations written with an equals sign, and
+**No signal does not mean that the reasoning is right.** MapMe checks calculations, comparisons of numbers and simple equations, and
 whether the answer follows from the reasoning. A signal is a hint, not a verdict.
 
 ## Next

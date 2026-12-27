@@ -229,7 +229,7 @@ No training files: they hold raw reasoning. Add --include-raw to write them.</pr
   <p data-t="s2">Elke stap krijgt een kleur volgens zijn type:</p>
   <ul class="types" id="types"></ul>
   <div class="cols">
-    <p data-t="s3">Een signaal verschijnt bij een foute berekening, een antwoord dat afwijkt van de conclusie, een herziene conclusie, herhaling, een open twijfel, een cijfer zonder herkomst of een ontbrekend antwoord. Vaste regels bepalen dat. Zonder signaal kan er nog altijd iets fout zijn.</p>
+    <p data-t="s3">Een signaal verschijnt bij een foute berekening of vergelijking, een verkeerd opgeloste x, een cijfer met omgewisselde cijfertekens, een antwoord dat afwijkt van de conclusie, een herziene conclusie, herhaling, een open twijfel, een cijfer zonder herkomst of een ontbrekend antwoord. Vaste regels bepalen dat. Zonder signaal kan er nog altijd iets fout zijn.</p>
     <p data-t="s4">U kunt notities toevoegen, twee modellen vergelijken en dezelfde vraag tot vijf keer stellen. Bewaren kan als PDF, Markdown, CSV, GraphML of JSON.</p>
   </div>
 </div></section>
@@ -275,11 +275,11 @@ No training files: they hold raw reasoning. Add --include-raw to write them.</pr
   <h2 data-t="m0">Wat er vandaag werkt</h2>
   <p class="sub" data-t="m1">Gemeten op 27 december 2026 op vier echte runs van Qwen3 1.7B en DeepSeek-R1 1.5B. Dat is een kleine steekproef.</p>
   <dl class="rows">
-    <div><dt data-t="m2">70 van 74</dt><dd data-t="m3">fouten gevonden. We veranderden telkens één cijfer in een juiste uitkomst en keken of MapMe het merkte.</dd></div>
+    <div><dt data-t="m2">72 van 74</dt><dd data-t="m3">fouten gevonden. We veranderden telkens één cijfer in een juiste uitkomst en keken of MapMe het merkte.</dd></div>
     <div><dt data-t="m4">0 van 4</dt><dd data-t="m5">runs met een vals alarm. Alle berekeningen in deze runs zijn met de hand nagekeken en juist.</dd></div>
-    <div><dt data-n>5,8 ms</dt><dd data-t="m6">om één run in te lezen en na te kijken, zonder de tijd van het model zelf. Dit is de mediaan van 50 rondes op een server met 4 processorkernen.</dd></div>
+    <div><dt data-n>16,6 ms</dt><dd data-t="m6">om één run in te lezen en na te kijken, zonder de tijd van het model zelf. Dit is de mediaan van 50 rondes op een server met 4 processorkernen.</dd></div>
   </dl>
-  <p data-t="m7">MapMe rekent alleen na wat met een gelijkheidsteken geschreven is. Een berekening in woorden slaat het over. <a href="data/results.json">Alle metingen en de methode</a></p>
+  <p data-t="m7">Op ProcessBench, een openbare testset met wiskundevragen, vond MapMe 120 van 1124 foute oplossingen. Bij 5 van 606 juiste gaf het toch een signaal. MapMe rekent met getallen en vindt geen fouten in logica, code of feiten. <a href="data/results.json">Alle metingen en de methode</a></p>
 </div></section>
 
 <section id="inside"><div class="wrap split">

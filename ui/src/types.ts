@@ -25,7 +25,7 @@ export interface TraceNode {
 /** A step worth a second look (spec-fase3 H1-H3). */
 export interface Signal {
   kind: "arithmetic" | "answer_mismatch" | "revised" | "repeated" | "open_doubt" | "no_answer"
-    | "unsourced" | "tool_error" | "no_result";
+    | "unsourced" | "comparison" | "equation" | "misquoted" | "tool_error" | "no_result";
   /** null: the signal is about the answer, not about a step (H9). */
   node_id: string | null;
   related: string | null;
