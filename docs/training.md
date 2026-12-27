@@ -1,67 +1,69 @@
-# Een model testen en verbeteren
+# Test and improve a model
 
-MapMe test een model op uw computer en maakt bestanden waarmee u het kunt bijtrainen. Het trainen zelf doet u met een ander
-programma, zoals [TRL](https://huggingface.co/docs/trl).
+[Nederlands](training.nl.md)
 
-## Een ronde
+MapMe tests a model on your computer and writes files you can fine-tune it with. The training itself happens in another
+program, such as [TRL](https://huggingface.co/docs/trl).
 
-1. **Schrijf vragen op**, één JSON-object per regel. `expected` is het juiste antwoord en mag ontbreken. Zet een deel op
-   `"split": "test"`: die vragen dienen om te meten en komen nooit in de trainingsbestanden.
+## One round
+
+1. **Write down questions**, one JSON object per line. `expected` is the right answer and may be left out. Mark some with
+   `"split": "test"`: those are for measuring and never end up in the training files.
    ```json
-   {"question": "Hoeveel is 16 × 15?", "expected": 240}
-   {"question": "Hoeveel is 17 × 15?", "expected": 255, "split": "test"}
+   {"question": "How much is 16 × 15?", "expected": 240}
+   {"question": "How much is 17 × 15?", "expected": 255, "split": "test"}
    ```
-2. **Test het model**:
+2. **Test the model**:
    ```bash
-   uv run mapme test vragen.jsonl --model qwen3:1.7b --runs 5 --output ronde1 --include-raw
+   mapme test questions.jsonl --model qwen3:1.7b --runs 5 --output round1 --include-raw
    ```
-3. **Kijk na wat onduidelijk is.** Open een bestand uit `ronde1/traces/` in de app, keur het goed of af, en exporteer het als
-   JSON met ruwe tekst naar dezelfde map, in plaats van het oude bestand. Daarna:
+3. **Review what is unclear.** Open a file from `round1/traces/` in the app, approve or reject it, and export it as JSON with
+   raw text to the same folder, in place of the old file. Then:
    ```bash
-   uv run mapme dataset ronde1/traces --questions vragen.jsonl --output ronde1-nagekeken --include-raw
+   mapme dataset round1/traces --questions questions.jsonl --output round1-reviewed --include-raw
    ```
-4. **Train** met `sft.jsonl`, `kto.jsonl` of `dpo.jsonl`.
-5. **Test het nieuwe model** met dezelfde vragen naar `ronde2`, en vergelijk `summary.json` van beide rondes voor `test`.
+4. **Train** with `sft.jsonl`, `kto.jsonl` or `dpo.jsonl`.
+5. **Test the new model** with the same questions into `round2`, and compare `summary.json` of both rounds for `test`.
 
-Voor een model in vLLM of llama.cpp: `--adapter openai --base-url http://localhost:8000/v1`.
+For a model in vLLM or llama.cpp: `--adapter openai --base-url http://localhost:8000/v1`.
 
-In de app staat hetzelfde onder **Eerdere traces**, voor alle traces van de sessie. Daar zijn geen verwachte antwoorden, dus
-het oordeel komt van uw beoordeling of van een signaal.
+The app offers the same under **Earlier traces**, for all traces of the session. There are no expected answers there, so the
+verdict comes from your review or from a signal.
 
-## Bestanden
+## Files
 
-| Bestand | Inhoud | Voor |
+| File | Contents | For |
 |---|---|---|
-| `results.jsonl` | Elke run met `label` (juist, fout of `null`), `label_source`, signalen en antwoord | Meten |
-| `summary.json` | Tellingen per model en per `split` | Rondes vergelijken |
-| `sft.jsonl` | Juiste runs als `messages` | Supervised fine-tuning |
-| `kto.jsonl` | `prompt`, `completion` en `label` | KTO |
-| `dpo.jsonl` | `prompt`, een juiste (`chosen`) en een foute run (`rejected`) | DPO |
+| `results.jsonl` | Every run with `label` (right, wrong or `null`), `label_source`, signals and answer | Measuring |
+| `summary.json` | Counts per model and per `split` | Comparing rounds |
+| `sft.jsonl` | Right runs as `messages` | Supervised fine-tuning |
+| `kto.jsonl` | `prompt`, `completion` and `label` | KTO |
+| `dpo.jsonl` | `prompt`, a right run (`chosen`) and a wrong run (`rejected`) | DPO |
 
-De laatste drie zijn er alleen met `--include-raw`. DPO vraagt minstens één juiste en één foute run op dezelfde vraag; gebruik
-daarom `--runs`.
+The last three are only written with `--include-raw`. DPO needs at least one right and one wrong run on the same question, so
+use `--runs`.
 
 ```python
 from datasets import load_dataset
 from trl import DPOTrainer
 
-data = load_dataset("json", data_files="ronde1/dpo.jsonl", split="train")
+data = load_dataset("json", data_files="round1/dpo.jsonl", split="train")
 trainer = DPOTrainer(model="Qwen/Qwen3-1.7B", train_dataset=data)
 ```
 
-## Hoe MapMe oordeelt
+## How MapMe judges
 
-Uw beoordeling gaat voor, dan het verwachte antwoord, dan de signalen. Weet MapMe het niet, dan is het oordeel `null` en komt de
-run niet in de trainingsbestanden. **Geen signaal betekent niet dat een antwoord juist is.** De precieze regels staan in
-[spec-training.md](sdlc/spec-training.md).
+Your review comes first, then the expected answer, then the signals. When MapMe does not know, the verdict is `null` and the run
+stays out of the training files. **No signal does not mean that an answer is right.** The exact rules are in
+[spec-training.md](sdlc/spec-training.md) (in Dutch).
 
-## Let op
+## Watch out
 
-- **Controleer het chatsjabloon.** De redenering staat in de tekst tussen `<think>`-tags. Sommige sjablonen halen ze weg, zoals dat
-  van DeepSeek-R1, of verwachten ze in een apart veld, zoals gpt-oss. Zet één voorbeeld om met het sjabloon van uw model en
-  lees het na, anders traint u zonder redenering.
-- **Trainen op eigen uitvoer kan een model ook slechter maken**, zeker na meerdere rondes. Meet elke ronde op de testvragen,
-  en voeg ook vragen toe over iets anders dan wat u traint.
-- **Een oordeel op basis van signalen kan fout zijn.** Kijk een steekproef na. Met `label_source` ziet u waar het vandaan komt.
-- **Persoonsgegevens en licentie.** Een model kan trainingsdata onthouden. Haal persoonsgegevens eruit, en kijk na of de licentie van
-  het model trainen met zijn uitvoer toelaat.
+- **Check the chat template.** The reasoning is in the text between `<think>` tags. Some templates remove them, such as that of
+  DeepSeek-R1, or expect the reasoning in a separate field, such as gpt-oss. Convert one example with your model's template
+  and read it, or you will train without reasoning.
+- **Training on a model's own output can also make it worse**, certainly after several rounds. Measure every round on the test
+  questions, and add questions about something other than what you train.
+- **A verdict based on signals can be wrong.** Check a sample. `label_source` tells where a verdict comes from.
+- **Personal data and licence.** A model can remember training data. Remove personal data, and check whether the model's licence
+  allows training on its output.

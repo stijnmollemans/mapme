@@ -190,7 +190,8 @@ class Analysis(_Part):
     review: Review | None = Field(description="Judgement by a person; null when there is none")
 
 
-def _message(s: Signal, number: dict[str, int]) -> str:
+def message(s: Signal, number: dict[str, int]) -> str:
+    """One English sentence; ``signals.describe`` gives the Dutch one."""
     match s.kind:
         case SignalKind.ARITHMETIC:
             return f"Wrong calculation: {s.expression} (expected {s.expected})"
@@ -251,7 +252,7 @@ def analyse(trace: Trace, *, include_raw: bool = False) -> Analysis:
                 expression=s.expression,
                 expected=s.expected,
                 count=s.count,
-                message=_message(s, number),
+                message=message(s, number),
             )
             for s in find_signals(trace)
         ],

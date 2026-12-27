@@ -17,6 +17,7 @@ import { ModelSummaries } from "./components/ModelSummaries";
 import { ReviewPanel } from "./components/ReviewPanel";
 import { RunsPanel } from "./components/RunsPanel";
 import { SignalsPanel } from "./components/SignalsPanel";
+import { SeriesNotice } from "./components/SeriesNotice";
 import { ImportForm, RunForm, SampleButton } from "./components/Sources";
 import { inLanguage, type Lang, LANGUAGES, modelName, translator } from "./i18n";
 import { matchingSteps, NO_FILTER, type StepFilter } from "./signals";
@@ -32,6 +33,7 @@ export default function App({ initialLang = "nl" as Lang }) {
   const [view, setView] = useState<View>("graph");
   const [internal, setInternal] = useState<InternalGraphView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [series, setSeries] = useState<TraceView["series"] | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(true);
   const [history, setHistory] = useState<TraceView[]>([]);
   const [layout, setLayout] = useState<GraphLayout>("spider");
@@ -67,6 +69,7 @@ export default function App({ initialLang = "nl" as Lang }) {
       // A variant opens at the step where it leaves the original.
       setSelected((tv.nodes[(branchOf(tv)?.step ?? 1) - 1] ?? tv.nodes[0])?.id ?? null);
       setFilter(NO_FILTER);
+      setSeries(tv.series ?? null);
     }
     setTrace(tv);
     setHistory((h) => remember(h, tv));
@@ -139,6 +142,7 @@ export default function App({ initialLang = "nl" as Lang }) {
       )}
 
       <SavedNotice lang={lang} />
+      <SeriesNotice lang={lang} series={series} onClose={() => setSeries(null)} />
 
       {/* Hidden instead of removed, so that a run in progress goes on and keeps its stop button. */}
       <section className="start" id="sources" ref={sources} hidden={!showSources}>

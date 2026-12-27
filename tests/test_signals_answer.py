@@ -40,10 +40,10 @@ def test_reports_and_batch_name_the_answer(tmp_path, capsys):
     markdown = to_markdown(read_trace(REAL)).replace("\\", "")
     assert "Antwoord: Berekening klopt niet: 7,50 + 0,45 = 8,00 (verwacht 7,95)" in markdown
     assert to_pdf(read_trace(REAL)).startswith(b"%PDF")
-    assert main(["analyse", str(REAL)]) == 0
+    assert main(["analyse", str(REAL), "--lang", "nl"]) == 0
     assert "  antwoord: Berekening klopt niet: 7,50 + 0,45" in capsys.readouterr().out
     out = tmp_path / "s.csv"
-    main(["analyse", str(REAL), "--format", "csv", "--output", str(out)])
+    main(["analyse", str(REAL), "--format", "csv", "--lang", "nl", "--output", str(out)])
     rows = list(csv.DictReader(out.open(encoding="utf-8-sig")))
     assert [r["step"] for r in rows] == ["4", "antwoord"]
     main(["analyse", str(REAL), "--format", "json"])

@@ -57,6 +57,8 @@ export interface TraceView {
   /** Absent when the raw text is missing. ``unused``: figures of the question that never come back. */
   figures?: { answer: Figure[]; unused: string[] };
   review?: Review;
+  /** Only right after an import of a text with several runs: this trace is the first. */
+  series?: { opened: number; failed: number };
   /** mapme.trace/2 (spec-fase2 §5); token text is hidden by the server (N3). */
   internals?: {
     graphs: unknown[];
