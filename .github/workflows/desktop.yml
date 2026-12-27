@@ -233,7 +233,13 @@ jobs:
           # The release may already exist when it was created on github.com (which also makes the tag).
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" --clobber $(find dist -type f)
-            gh release edit "$TAG" --prerelease --notes "$notes"
+            # A description that somebody wrote on github.com stays; an empty one gets the changelog.
+            written=$(gh release view "$TAG" --json body --jq .body)
+            if [ -n "${written//[[:space:]]/}" ]; then
+              gh release edit "$TAG" --prerelease
+            else
+              gh release edit "$TAG" --prerelease --notes "$notes"
+            fi
           else
             gh release create "$TAG" --prerelease --title "MapMe $TAG" --notes "$notes" $(find dist -type f)
           fi
