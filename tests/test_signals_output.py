@@ -69,7 +69,7 @@ def test_reports_list_the_signals():
 def test_analyse_checks_a_folder_and_keeps_going(tmp_path, capsys):
     (tmp_path / "a.txt").write_text(WRONG)
     (tmp_path / "b.txt").write_text(RIGHT)
-    assert main(["analyse", str(tmp_path)]) == 0
+    assert main(["analyse", str(tmp_path), "--lang", "nl"]) == 0
     out = capsys.readouterr().out
     assert "a.txt: 2 stappen, 2 signalen" in out and "b.txt: 2 stappen, geen signalen" in out
     assert main(["analyse", str(tmp_path / "*.txt"), "--fail-on-signals"]) == 3

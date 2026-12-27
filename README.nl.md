@@ -18,7 +18,7 @@ Met [uv](https://docs.astral.sh/uv/getting-started/installation/) en Git. U hebt
 ```bash
 uv tool install git+https://github.com/stijnmollemans/mapme
 echo '<think>16 × 15 = 250 euro.</think>De uitvoer kost 250 euro.' > uitvoer.txt
-mapme analyse uitvoer.txt
+mapme analyse uitvoer.txt --lang nl
 ```
 MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 
@@ -50,7 +50,7 @@ Tests met gebruikers staan nog open (`docs/sdlc/acceptance-report.md`). Wat de v
 ## Traces in bulk controleren
 
 ```bash
-mapme analyse map-met-traces/ --format csv --output signalen.csv
+mapme analyse map-met-traces/ --format csv --lang nl --output signalen.csv
 ```
 Dit controleert elke trace in de map op rekenfouten, herhaling en een antwoord dat niet bij de redenering past.
 Alles gebeurt lokaal, zonder model. Met `--fail-on-signals` is de afsluitcode 3 als er signalen zijn, handig in scripts.

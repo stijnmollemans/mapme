@@ -32,12 +32,11 @@ mapme analyse output.txt
 ```
 
 ```
-output.txt: 1 stappen, 1 signalen
-  stap 1: Berekening klopt niet: 16 × 15 = 250 (verwacht 240)
+output.txt: 1 step, 1 signal
+  step 1: Wrong calculation: 16 × 15 = 250 (expected 240)
 ```
 
-The command line answers in Dutch for now. This says: step 1, wrong calculation, expected 240. The JSON export below has
-English messages.
+Add `--lang nl` for Dutch.
 
 MapMe reads `<think>` tags, Harmony (gpt-oss), and the JSON of Ollama and of servers with the OpenAI API.
 

@@ -20,6 +20,10 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 - Een antwoord zonder redenering en zonder tekst geeft nu een fout (afsluitcode 1) in plaats van "geen signalen".
 - `mapme serve` gaf een lege pagina als MapMe zonder webinterface geïnstalleerd was. Het zegt nu wat er ontbreekt.
 
+### Gewijzigd
+- `mapme analyse` antwoordt in het Engels, ook in csv en json. Met `--lang nl` krijgt u Nederlands. In een csv staat bij een
+  signaal over het antwoord nu `answer` in plaats van `antwoord`.
+
 ## [0.2.0] - 2026-12-27
 
 MapMe spreekt nu ook Frans en toont per redeneerstap of ze het antwoord helpt of tegenwerkt. Dit is een pre-release:
