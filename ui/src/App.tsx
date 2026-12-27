@@ -21,6 +21,7 @@ import { SeriesNotice } from "./components/SeriesNotice";
 import { ImportForm, RunForm, SampleButton } from "./components/Sources";
 import { inLanguage, type Lang, LANGUAGES, modelName, translator } from "./i18n";
 import { matchingSteps, NO_FILTER, type StepFilter } from "./signals";
+import type { GraphLayout } from "./graph";
 import type { InternalGraphView, TraceView } from "./types";
 
 type View = "graph" | "list" | "compare" | "internals";
@@ -35,6 +36,7 @@ export default function App({ initialLang = "nl" as Lang }) {
   const [series, setSeries] = useState<TraceView["series"] | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(true);
   const [history, setHistory] = useState<TraceView[]>([]);
+  const [layout, setLayout] = useState<GraphLayout>("spider");
   const [filter, setFilter] = useState<StepFilter>(NO_FILTER);
   const matches = useMemo(() => (trace ? matchingSteps(trace, filter) : null), [trace, filter]);
   const t = translator(lang);
@@ -230,7 +232,7 @@ export default function App({ initialLang = "nl" as Lang }) {
                   onType={(type) => setFilter({ ...filter, type })} />
                 {view === "graph" ? (
                   <GraphView trace={trace} lang={lang} selected={selected} onSelect={onSelect}
-                    label={t("graph")} matches={matches} />
+                    label={t("graph")} matches={matches} layout={layout} onLayout={setLayout} />
                 ) : (
                   <ListView trace={trace} lang={lang} selected={selected} onSelect={onSelect}
                     label={t("list")} matches={matches} />

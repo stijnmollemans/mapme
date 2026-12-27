@@ -42,7 +42,7 @@ for signal in analysis["signals"]:
 | `question`, `answer` | The question and the model's answer |
 | `raw_reasoning_included` | Whether the raw reasoning text is in the file |
 | `checked` | `reasoning`: the full reasoning was checked. `summaries`: only the summaries were, so mistakes can be missed |
-| `steps` | The steps, with type, summary, relations to other steps and your notes |
+| `steps` | The steps, with type, summary, relations to other steps and your notes. For each relation `basis` says why it is there: a figure, a name or a reference taken over from the other step, only the wording, or only the order when no link was found. `shared` lists the shared figures or names |
 | `steps[].turn`, `role`, `tool` | Only in an [agent run](agents.md): the turn, who wrote a message, and the name of the tool with `error` |
 | `signals` | What MapMe noticed: wrong calculations, an answer that differs from the conclusion, repetition |
 | `figures` | Where every figure in the answer comes from; `null` when that could not be determined |

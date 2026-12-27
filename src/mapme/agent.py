@@ -13,10 +13,11 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
+from mapme.links import reasoning_runs
 from mapme.parsers import ParseError, RawTrace, _join_surrogates, parse_think_tags
 from mapme.segment import _link, build_trace, classify, split
 from mapme.summarise import HeuristicSummariser, Summariser, shorten
-from mapme.trace import Edge, EdgeType, Node, NodeType, ToolUse, Trace, TraceMeta
+from mapme.trace import AGENT_TYPES, Edge, EdgeType, Node, NodeType, ToolUse, Trace, TraceMeta
 
 Role = Literal["user", "system", "assistant"]
 
@@ -401,7 +402,7 @@ def _to_trace(events: list[Event], *, prompt: str, model: str | None, source: st
     if all(e.kind == "reasoning" for e in steps):  # one question, one answer: a normal trace
         raw = RawTrace("\n\n".join(e.text for e in steps), answer, source, model)
         return build_trace(raw, prompt=prompt, adapter="import")
-    thinking, nodes, edges = _Builder().build(steps)
+    thinking, nodes, edges = _Builder(prompt).build(steps)
     meta = TraceMeta(model=model or "unknown", adapter="import", params={"source_format": source})
     return Trace(
         meta=meta, prompt=prompt, thinking=thinking, answer=answer, nodes=nodes, edges=edges
@@ -423,7 +424,8 @@ def _joined(events: Iterable[Event]) -> list[Event]:
 class _Builder:
     """Puts the events one after the other as steps, with their turns and relations."""
 
-    def __init__(self, summariser: Summariser | None = None) -> None:
+    def __init__(self, prompt: str, summariser: Summariser | None = None) -> None:
+        self.prompt = prompt
         self.summarise = summariser or HeuristicSummariser()
         self.text = ""
         self.nodes: list[Node] = []
@@ -449,6 +451,11 @@ class _Builder:
                 self._single(event, turn)  # what the user saw before asking on
             else:
                 self._reasoning(event, turn, last=after is None)
+        for run in reasoning_runs(self.nodes):
+            texts = [self.text[n.span[0] : n.span[1]] for n in run]
+            self.edges += _link(run, texts, self.prompt)
+        order = {n.id: i for i, n in enumerate(self.nodes)}
+        self.edges.sort(key=lambda e: order[e.source])
         return self.text, self.nodes, self.edges
 
     def _add(self, text: str, **fields: Any) -> str:
@@ -472,8 +479,9 @@ class _Builder:
             kind = classify(s.text, index=i, total=total)
             self._add(s.text, type=kind, summary=summary, summary_source=source, turn=turn)
         added = self.nodes[first:]
-        self._follow(added[0].id, self.tail)
-        self.edges += _link(added, [s.text for s in segments])
+        before = self.nodes[first - 1] if first else None
+        if before is None or before.type in AGENT_TYPES or before.turn != turn:
+            self._follow(added[0].id, self.tail)  # otherwise build() links it to the steps before
         self.tail, self.before_calls = [added[-1].id], None
 
     def _single(self, event: Event, turn: int) -> None:

@@ -178,6 +178,9 @@ summary { cursor: pointer; font-weight: 600; }
 .graph-stage .graph { position: absolute; inset: 0; height: auto; overflow: hidden; }
 .graph.layered { background: linear-gradient(to top, #e4ebfa, transparent 60%); }
 .zoom { position: absolute; right: .75rem; bottom: .75rem; display: flex; gap: .3rem; z-index: 5; }
+.layout-choice { position: absolute; left: .75rem; top: .75rem; display: flex; gap: .3rem; z-index: 5; }
+.layout-choice button { padding: .25rem .7rem; font-size: .87rem; box-shadow: var(--shadow); }
+.layout-choice button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 .zoom button { padding: .45rem; box-shadow: var(--shadow); }
 
 .steps { list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
@@ -205,6 +208,8 @@ summary { cursor: pointer; font-weight: 600; }
 .details dt.wide { margin-top: .4rem; }
 .details dd.wide { grid-column: 1 / -1; }
 .details dd ul, .details section > ul { padding-left: 1.1rem; }
+.details .basis { color: var(--muted); }
+.details .trail-steps { display: flex; flex-wrap: wrap; gap: .15rem .5rem; }
 .details section { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .85rem; }
 .details section h3 { margin-bottom: .5rem; }
 .details > .note { margin: 1rem 0 .5rem; }

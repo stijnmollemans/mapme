@@ -161,6 +161,7 @@
           "default": [
             "Reasoning text is model output, not a proven account of the model's internal process.",
             "Signals come from fixed rules. A signal is a hint, and no signal does not mean that everything is right.",
+            "A relation based on a figure or name is a strong hint, not proof that the model used it. Links in meaning alone are not found.",
             "Only calculations written with an equals sign are checked, not those written out in words.",
             "A known origin does not mean that the right figure was used.",
             "Summaries are shortened first sentences, or written by a model when summary_source is model.",
@@ -204,6 +205,20 @@
             "result_of": "this step is the result of the tool call in the other step"
           },
           "title": "Relation Types",
+          "type": "object"
+        },
+        "relation_bases": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {
+            "figure": "this step uses a figure of the other step",
+            "name": "this step uses a variable or a name from code of the other step",
+            "reference": "this step names the other step",
+            "wording": "only the wording points back, such as so or wait",
+            "order": "no link found; this step only comes after the other step"
+          },
+          "title": "Relation Bases",
           "type": "object"
         },
         "signal_kinds": {
@@ -271,6 +286,34 @@
           "description": "Id of the other step",
           "title": "Step",
           "type": "string"
+        },
+        "basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "figure",
+                "name",
+                "reference",
+                "wording",
+                "order"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the relation is there; null when it could not be determined",
+          "title": "Basis"
+        },
+        "shared": {
+          "description": "Figures or names in both steps, when safe to show",
+          "items": {
+            "type": "string"
+          },
+          "title": "Shared",
+          "type": "array"
         }
       },
       "required": [
