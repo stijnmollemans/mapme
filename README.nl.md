@@ -34,7 +34,7 @@ MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 
 ## Status
 
-**v0.2.0 (pre-release).** MapMe is automatisch getest, ook als geïnstalleerde app zonder internet op Windows en Linux.
+**v0.3.0 (pre-release).** MapMe is automatisch getest, ook als geïnstalleerde app zonder internet op Windows en Linux.
 Tests met gebruikers staan nog open (`docs/sdlc/acceptance-report.md`). Wat de versie kan, staat in [CHANGELOG.md](CHANGELOG.md).
 
 ## Installeren
