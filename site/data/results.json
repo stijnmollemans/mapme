@@ -1,7 +1,7 @@
 {
   "project": "MapMe",
-  "version": "0.2.0",
-  "measured": "2026-12-27",
+  "version": "0.3.0",
+  "measured": "2026-12-28",
   "script": "scripts/site_data.py",
   "false_alarms": {
     "method": "Real runs whose calculations and answers were all checked by hand and are right. Any signal is a false alarm.",
@@ -58,7 +58,7 @@
   },
   "speed": {
     "method": "Median time to read one of these runs and compute its signals, 50 rounds. Without the time the model itself needs.",
-    "milliseconds": 16.6,
+    "milliseconds": 13.0,
     "machine": "Linux x86_64, 4 CPUs, Python 3.13.18"
   },
   "public_test_set": {
