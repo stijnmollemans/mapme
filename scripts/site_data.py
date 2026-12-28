@@ -88,6 +88,21 @@ def processbench() -> dict:
     }
 
 
+def model_check() -> dict:
+    """What a local model finds in the same kind of solutions (spec-fouten.md E11)."""
+    path = ROOT / "docs" / "sdlc" / "data" / "model-meting.json"
+    measured = json.loads(path.read_text(encoding="utf-8"))
+    test = measured["with_reasoning"]["qwen3:4b"]["test"]
+    return {
+        "method": "On request a reasoning model on this computer looks for the first wrong step. A "
+        "small sample of the same half, as many wrong as right solutions, 4 CPUs without a GPU.",
+        "model": "qwen3:4b",
+        "dataset": measured["dataset"],
+        "measured": measured["date"],
+        **test,
+    }
+
+
 def main() -> None:
     paths = sorted(LIVE.glob("*.json"))
     traces = [read_trace(p) for p in paths]
@@ -128,8 +143,10 @@ def main() -> None:
             f"Python {platform.python_version()}",
         },
         "public_test_set": processbench(),
+        "check_by_a_model": model_check(),
         "limits": "Small sample of own runs: 4, by two small models, two sorts of question. Only "
-        "calculations, comparisons and simple equations are checked, not logic, code or facts.",
+        "calculations, comparisons and simple equations are checked by the rules, not logic, code "
+        "or facts.",
     }  # fmt: skip
     write("results.json", results)
     write("trace.schema.json", trace_schema())

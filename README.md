@@ -32,6 +32,8 @@ Next: [Getting started](https://github.com/stijnmollemans/mapme/blob/main/docs/g
 
 - **Trace a wrong answer**: see in which step it went wrong, and whether the answer follows the model's own conclusion.
 - **Check model output in a script or in CI**: `mapme analyse` reads a whole folder and returns an exit code.
+- **Look for mistakes in logic, code and facts**: let a reasoning model on your own computer read along. It is slow and can be
+  wrong ([how well it works](https://github.com/stijnmollemans/mapme/blob/main/docs/getting-started.md)).
 - **Debug an agent**: see each turn with its tool calls and results, failed tools, repeated calls, and which figures in the
   answer came from a tool ([example and formats](https://github.com/stijnmollemans/mapme/blob/main/docs/agents.md)).
 - **Compare models or prompts**: put two traces side by side, or ask the same question up to five times.

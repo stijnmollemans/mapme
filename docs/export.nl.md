@@ -47,6 +47,7 @@ for signal in analysis["signals"]:
 | `steps[].turn`, `role`, `tool` | Alleen bij een [gesprek met een agent](agents.md): de beurt, wie een bericht schreef, en de naam van de tool met `error` |
 | `signals` | Wat MapMe opviel: rekenfouten, foute vergelijkingen, een verkeerd opgeloste x, verkeerd overgenomen cijfers, een antwoord dat afwijkt van de conclusie, herhaling |
 | `figures` | Waar elk cijfer in het antwoord vandaan komt; `null` als dat niet te bepalen was |
+| `model_check` | Alleen als een lokaal model de eerste foute stap zocht: het model, de stap (`null`: geen gevonden), het soort fout en de reden in de woorden van dat model. Het kan zich vergissen. De stap krijgt ook een signaal `model_doubt` |
 | `review` | Oordeel van een persoon, of `null`. Is `outdated` waar, dan zijn stappen daarna gewijzigd |
 
 Het schema staat op https://stijnmollemans.github.io/mapme/data/analysis.schema.json. Zonder internet geeft

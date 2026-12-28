@@ -17,6 +17,8 @@ berekeningen in woorden werden overgeslagen. Logica, code en feiten controleert 
 | E7 | **Verkeerd overgenomen**: een cijfer uit de vraag dat terugkomt met omgewisselde cijfertekens (48 GB wordt 84 GB). |
 | E8 | **Omgedraaide keuze**: de conclusie kiest optie A of "ja", het antwoord optie B of "nee". |
 | E9 | **Meting**: `scripts/benchmark.py` meet trefkans en vals alarm op ProcessBench, in een helft voor ontwikkeling en een helft voor controle. |
+| E10 | **Nakijken door een model**: op verzoek zoekt een redeneermodel in Ollama op deze computer de eerste foute stap, ook in logica, code en feiten. Zonder oordeel volgt een foutmelding, nooit "geen fout gevonden". |
+| E11 | **Eerst meten**: E10 komt er alleen als het model op ProcessBench duidelijk beter doet dan raden. |
 
 E1, E2, E3 en E5 geven het signaal `arithmetic`, E8 `answer_mismatch`. Nieuw zijn `comparison`, `equation` en `misquoted`.
 
@@ -24,10 +26,16 @@ E1, E2, E3 en E5 geven het signaal `arithmetic`, E8 `answer_mismatch`. Nieuw zij
 - **Precisie boven volledigheid** blijft gelden (spec-fase3 §3). Een formule telt alleen als beide kanten volledig uit
   getallen bestaan. Een veronderstelling ("if 3 > 5") of een ontkenning ("is false") geeft geen signaal.
 - **N3**: een signaal bevat alleen getallen, operatoren, de letter van een onbekende of de naam van een optie.
+- **N3 bij E10**: de reden is een tekst van het nakijkende model, van hoogstens 200 tekens, zoals een samenvatting door een model.
+- **N1 bij E10**: alleen de lokale Ollama; een cloudmodel wordt geweigerd.
 - **N1**: offline, vaste regels, geen `eval`. Vijandige invoer van 200.000 tekens blijft binnen seconden.
 
 ## 4. Datamodel
-Het traceschema wijzigt niet. `mapme.analysis/1` krijgt drie soorten signalen bij.
+Voor E1 tot E9 wijzigt het traceschema niet. `mapme.analysis/1` krijgt drie soorten signalen bij.
+
+E10 bewaart het oordeel als `check` in de trace (`mapme.trace/6`, alleen als er een oordeel is) en als `model_check` in
+`mapme.analysis/1`. Het staat los van de notities en de beoordeling van de gebruiker. Een foute stap geeft ook het signaal
+`model_doubt`.
 
 ## 5. Acceptatiecriteria
 1. De testgevallen van de beoordeling die met vaste regels te vinden zijn, geven een signaal.
@@ -56,5 +64,23 @@ Het traceschema wijzigt niet. `mapme.analysis/1` krijgt drie soorten signalen bi
 - Niet gemeten: code, feiten, Nederlands en Frans. Alle cijfers: `docs/sdlc/data/fouten-meting.json`. Opnieuw meten doet de
   workflow **Benchmark**, op verzoek en bij een pull request over deze regels.
 
+### Resultaat van E10 en E11
+Gemeten op GitHub-runners met 4 processorkernen, met evenveel foute als juiste oplossingen van hoogstens 4000 tekens.
+
+| Model | Foute oplossingen gevonden | Precies de foute stap | Juiste met vals alarm | Geen oordeel |
+|---|---|---|---|---|
+| Qwen3 1.7B, zonder nadenken | 24 van 40 | 14 | 25 van 40 | 3 |
+| Qwen3 4B, zonder nadenken | 0 van 38 | 0 | 0 van 38 | 2 |
+| Qwen3 8B, zonder nadenken | 9 van 14 | 5 | 7 van 14 | 0 |
+| Qwen3 4B, met nadenken, ontwikkelhelft | 24 van 38 | 21 | 4 van 38 | 7 |
+| **Qwen3 4B, met nadenken, controlehelft** | **26 van 36** | **23** | **4 van 36** | **10** |
+
+- Zonder nadenken is het raden. MapMe laat het model daarom altijd eerst redeneren.
+- Met nadenken duurt het gemiddeld 12 minuten per oplossing zonder grafische kaart.
+- De steekproef is klein: het verschil met de vaste regels is duidelijk, het precieze percentage niet.
+- In het echt zijn er meestal meer juiste dan foute redeneringen. Dan is een groter deel van de signalen een vals alarm.
+- Alle cijfers: `docs/sdlc/data/model-meting.json`. Opnieuw meten: `scripts/benchmark.py --model`.
+
 ## 6. Open
-- Logica, code en feiten vragen een model dat meeleest. Dat is een aparte stap.
+- Niet gemeten met een model: logica buiten wiskunde, code, feiten, Nederlands en Frans, lange redeneringen en andere modellen.
+- Gesprekken met een agent kan het model nog niet nakijken.

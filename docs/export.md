@@ -46,6 +46,7 @@ for signal in analysis["signals"]:
 | `steps[].turn`, `role`, `tool` | Only in an [agent run](agents.md): the turn, who wrote a message, and the name of the tool with `error` |
 | `signals` | What MapMe noticed: wrong calculations and comparisons, a wrongly solved x, figures copied wrongly, an answer that differs from the conclusion, repetition |
 | `figures` | Where every figure in the answer comes from; `null` when that could not be determined |
+| `model_check` | Only when a local model looked for the first wrong step: the model, the step (`null`: none found), the kind of mistake and the reason in the words of that model. It can be wrong. The step also gets a signal `model_doubt` |
 | `review` | A person's verdict, or `null`. When `outdated` is true, steps were changed after it |
 
 The schema is at https://stijnmollemans.github.io/mapme/data/analysis.schema.json. Without internet, `mapme schema` prints the
