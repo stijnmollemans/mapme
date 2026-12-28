@@ -13,6 +13,7 @@ import { Icon, Logo } from "./components/Icon";
 import { Legend } from "./components/Legend";
 import { SavedNotice } from "./components/SavedNotice";
 import { SessionList } from "./components/SessionList";
+import { ModelCheck } from "./components/ModelCheck";
 import { ModelSummaries } from "./components/ModelSummaries";
 import { ReviewPanel } from "./components/ReviewPanel";
 import { RunsPanel } from "./components/RunsPanel";
@@ -222,6 +223,10 @@ export default function App({ initialLang = "nl" as Lang }) {
                 <FiguresPanel trace={trace} lang={lang} onSelect={onSelect} />
                 <ReviewPanel key={`review-${trace.id}`} trace={trace} lang={lang}
                   onTrace={onTrace} onError={setError} />
+                {trace.has_raw && !trace.nodes.some((n) => n.turn) && (
+                  <ModelCheck key={`check-${trace.id}`} trace={trace} lang={lang}
+                    onTrace={onTrace} onError={setError} />
+                )}
                 {trace.has_raw && <ModelSummaries key={trace.id} trace={trace} lang={lang}
                   onTrace={onTrace} onError={setError} />}
               </div>

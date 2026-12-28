@@ -266,6 +266,9 @@ def _signals_note(trace: Trace) -> str:
     note = "Automatische controle met vaste regels. Geen signaal betekent niet dat alles klopt."
     if not is_complete(trace):
         note += " Alleen de samenvattingen zijn gecontroleerd, want de ruwe tekst ontbreekt."
+    if trace.check is not None:
+        found = "" if trace.check.step else " en vond geen foute stap"
+        note += f" Op verzoek las {trace.check.model} mee{found}. Dat model kan zich vergissen."
     return note
 
 

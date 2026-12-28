@@ -1,11 +1,12 @@
 """Trace data model: schemas ``mapme.trace/1`` (spec §6), ``/2`` (spec-fase2 §5), ``/3`` (fase 5)
-``/4`` (fase 6) and ``/5`` (agent runs).
+``/4`` (fase 6), ``/5`` (agent runs) and ``/6`` (check by a model).
 
 ``mapme.trace/2`` is ``mapme.trace/1`` plus an optional ``internals`` object. A trace
 without internals is still written as ``mapme.trace/1``, so v1 files stay unchanged.
 ``mapme.trace/3`` adds an optional ``review`` and is only written when there is one.
 ``mapme.trace/4`` adds ``internals.step_effects``, also only when filled.
 ``mapme.trace/5`` adds ``turn``, ``role`` and ``tool`` per step, only for an agent run.
+``mapme.trace/6`` adds ``check``: what a local model said about the steps, only when there is one.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ SCHEMA_ID_V2 = "mapme.trace/2"
 SCHEMA_ID_V3 = "mapme.trace/3"
 SCHEMA_ID_V4 = "mapme.trace/4"
 SCHEMA_ID_V5 = "mapme.trace/5"
+SCHEMA_ID_V6 = "mapme.trace/6"
 
 DISCLAIMER = (
     "De redeneertekst is uitvoer van het model en geen bewezen verklaring van het interne "
@@ -210,9 +212,24 @@ class Review(_Strict):
     outdated: bool = Field(False, description="True if a step was changed after the review (K3)")
 
 
+class ModelCheck(_Strict):
+    """Opinion of a local model on the reasoning (spec-fouten E10). It can be wrong."""
+
+    model: str = Field(max_length=200)
+    step: str | None = Field(None, description="First wrong step; null: the model found none")
+    kind: Literal["calculation", "logic", "fact", "code", "other"] | None = None
+    reason: str = Field("", max_length=200, description="Written by the model")
+    date: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class Trace(_Strict):
     schema_: Literal[
-        "mapme.trace/1", "mapme.trace/2", "mapme.trace/3", "mapme.trace/4", "mapme.trace/5"
+        "mapme.trace/1",
+        "mapme.trace/2",
+        "mapme.trace/3",
+        "mapme.trace/4",
+        "mapme.trace/5",
+        "mapme.trace/6",
     ] = Field(SCHEMA_ID, alias="schema")
     meta: TraceMeta
     prompt: str
@@ -222,6 +239,7 @@ class Trace(_Strict):
     edges: list[Edge] = Field(default_factory=list)
     internals: Internals | None = None
     review: Review | None = None
+    check: ModelCheck | None = None
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -238,6 +256,8 @@ class Trace(_Strict):
         for n in self.nodes:
             if n.span[1] > limit:
                 raise ValueError(f"span of node {n.id} exceeds thinking length {limit}")
+        if self.check is not None and self.check.step not in {None, *known}:
+            raise ValueError(f"check references unknown step {self.check.step}")
         if self.internals is not None:
             self._check_internals(known)
         self.update_schema()
@@ -245,7 +265,9 @@ class Trace(_Strict):
 
     def update_schema(self) -> None:
         """The oldest schema that holds everything in this trace, so older versions can read it."""
-        if self.is_agent_run:
+        if self.check is not None:
+            self.schema_ = SCHEMA_ID_V6
+        elif self.is_agent_run:
             self.schema_ = SCHEMA_ID_V5
         elif self.internals is not None and self.internals.step_effects:
             self.schema_ = SCHEMA_ID_V4
@@ -302,6 +324,8 @@ class Trace(_Strict):
             data.pop("internals", None)
         if self.review is None:
             data.pop("review", None)
+        if self.check is None:
+            data.pop("check", None)
         return json.dumps(data, ensure_ascii=False, indent=2)
 
     @classmethod

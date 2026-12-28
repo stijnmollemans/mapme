@@ -37,6 +37,7 @@ from mapme.adapters import OllamaAdapter, OpenAICompatAdapter, Think
 from mapme.analysis import analysis_schema, to_analysis
 from mapme.branch import Branch
 from mapme.consistency import compare_answers
+from mapme.critic import CriticError, OllamaCritic
 from mapme.export import Format, to_csv_zip, to_graphml, to_json
 from mapme.figures import trace_figures
 from mapme.internals import attribute as attribution
@@ -194,6 +195,10 @@ class RunRequest(BaseModel):
     reasoning_effort: Literal["low", "medium", "high"] | None = None
     allow_remote: bool = False
     api_key: str | None = Field(default=None, repr=False)
+
+
+class CheckRequest(BaseModel):
+    model: str = Field(min_length=1, max_length=200)
 
 
 class SummariesRequest(BaseModel):
@@ -650,6 +655,49 @@ def create_app(
             yield _sse("trace", view(trace_id, trace))
 
         return ClosingStream(events())
+
+    @app.post("/api/traces/{trace_id}/check")
+    def check_with_model(trace_id: str, req: CheckRequest) -> StreamingResponse:
+        """E10: a model in the local Ollama looks for the first wrong step."""
+        trace = store.get(trace_id)
+        critic = OllamaCritic(req.model.strip(), transport=transport)
+        try:
+            critic.accepts(trace)
+            critic.check()
+        except CriticError as e:
+            raise HTTPException(422, str(e)) from None
+        except RemoteNotAllowedError as e:
+            raise HTTPException(403, str(e)) from None
+        except ModelUnavailableError as e:
+            raise HTTPException(502, str(e)) from None
+
+        def events() -> Generator[str]:
+            work = critic.examine(trace)
+            try:
+                yield _sse("progress", {"parts": 0})
+                while True:
+                    try:
+                        parts = next(work)
+                    except StopIteration as done:
+                        trace.check = done.value
+                        break
+                    if parts % 10 == 0:
+                        yield _sse("progress", {"parts": parts})
+                trace.update_schema()
+                yield _sse("trace", view(trace_id, trace))
+            except (CriticError, OSError, http.client.HTTPException) as e:
+                yield _sse("error", {"message": str(e)})
+            finally:
+                work.close()  # stops the model when the user presses Stop
+
+        return ClosingStream(events())
+
+    @app.delete("/api/traces/{trace_id}/check")
+    def forget_check(trace_id: str) -> dict[str, Any]:
+        trace = store.get(trace_id)
+        trace.check = None
+        trace.update_schema()
+        return view(trace_id, trace)
 
     @app.post("/api/traces/{trace_id}/branch")
     def branch_from_step(trace_id: str, req: BranchRequest) -> StreamingResponse:

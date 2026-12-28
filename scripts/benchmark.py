@@ -1,7 +1,7 @@
 """Measure the signals on ProcessBench: how many wrong steps are found, how many false alarms.
 
     uv run python scripts/benchmark.py FOLDER [--examples N] [--output result.json]
-    uv run python scripts/benchmark.py FOLDER --model qwen3:4b --sample 40 [--think] [--half test]
+    uv run python scripts/benchmark.py FOLDER --model qwen3:4b --sample 40 [--half test]
 
 The second form asks a local model in Ollama (mapme.critic) about a sample: as many wrong as right
 solutions, chosen by the hash of the id.
@@ -151,9 +151,7 @@ def sample(items: list[Item], half: str, size: int) -> list[Item]:
     ]
 
 
-def ask_model(
-    items: list[Item], critic: OllamaCritic, think: bool, seconds: float
-) -> dict[str, Any]:
+def ask_model(items: list[Item], critic: OllamaCritic, seconds: float) -> dict[str, Any]:
     """Stops after ``seconds``; the pairs of wrong and right keep the sample balanced."""
     score, failed, start = Score(), 0, time.monotonic()
     for item in items:
@@ -161,7 +159,7 @@ def ask_model(
             break
         steps = [item.step(i) for i in range(len(item.starts))]
         try:
-            finding = critic(item.trace.prompt, steps, think=think)
+            finding = critic(item.trace.prompt, steps)
         except (CriticError, OSError) as e:
             failed += 1
             print(json.dumps({"id": item.id, "failed": str(e)}), flush=True)
@@ -183,15 +181,14 @@ def main() -> None:
     parser.add_argument("--sample", type=int, default=40, help="wrong solutions, and as many right")
     parser.add_argument("--skip", type=int, default=0, help="pairs that another run measures")
     parser.add_argument("--half", choices=["dev", "test"], default="dev")
-    parser.add_argument("--think", action="store_true", help="let the model reason first")
     parser.add_argument("--minutes", type=float, default=40, help="stop after this time")
     args = parser.parse_args()
     items = read_items(args.folder)
     if args.model:
         chosen = sample(items, args.half, args.skip + args.sample)[2 * args.skip :]
         critic = OllamaCritic(args.model, timeout=1800)
-        result = ask_model(chosen, critic, args.think, args.minutes * 60)
-        print("RESULT " + json.dumps({"model": args.model, "think": args.think, **result}))
+        result = ask_model(chosen, critic, args.minutes * 60)
+        print("RESULT " + json.dumps({"model": args.model, **result}))
         return
     scores, examples = measure(items)
     text = json.dumps({name: score.to_dict() for name, score in scores.items()}, indent=2)

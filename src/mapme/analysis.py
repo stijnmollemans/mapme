@@ -17,7 +17,7 @@ from mapme import __version__
 from mapme.figures import Origin, trace_figures
 from mapme.links import Basis, reasons
 from mapme.signals import Signal, SignalKind, estimate_tokens, find_signals, is_complete
-from mapme.trace import Annotation, EdgeType, NodeType, Review, ToolUse, Trace
+from mapme.trace import Annotation, EdgeType, ModelCheck, NodeType, Review, ToolUse, Trace
 
 ANALYSIS_ID = "mapme.analysis/1"
 SCHEMA_URL = "https://stijnmollemans.github.io/mapme/data/analysis.schema.json"
@@ -65,6 +65,8 @@ SIGNAL_KINDS: dict[SignalKind, str] = {
     "expected holds the figure as given",
     SignalKind.TOOL_ERROR: "a tool gave back an error",
     SignalKind.NO_RESULT: "the conversation holds no result for this tool call",
+    SignalKind.MODEL_DOUBT: "another model, run on request, says that this step is wrong; "
+    "that model can be mistaken. See model_check",
 }
 ORIGINS: dict[Origin, str] = {
     "question": "given in the question",
@@ -78,13 +80,14 @@ ORIGINS: dict[Origin, str] = {
 }
 LIMITS = [
     "Reasoning text is model output, not a proven account of the model's internal process.",
-    "Signals come from fixed rules. A signal is a hint, and no signal does not mean that "
-    "everything is right.",
+    "Signals come from fixed rules, except model_doubt. A signal is a hint, and no signal "
+    "does not mean that everything is right.",
     "A relation based on a figure or name is a strong hint, not proof that the model used it. "
     "Links in meaning alone are not found.",
     "Only what fixed rules can work out is checked: calculations with numbers, also with brackets, "
     "powers, fractions and simple words, comparisons, and equations in one unknown. Errors in "
-    "logic, code and facts are not found.",
+    "logic, code and facts are only looked for when model_check is there, and that model misses "
+    "errors and sometimes doubts a step that is right.",
     "A known origin does not mean that the right figure was used.",
     "Summaries are shortened first sentences, or written by a model when summary_source is model.",
     "The name of a reviewer is not verified and is personal data. A review is not a signature.",
@@ -110,6 +113,7 @@ class Guide(_Part):
         "Compare the answer with the last step of type conclusion.",
         "Look up each signal: its step, and related_step when there is one.",
         "Use figures to see where each number in the answer comes from.",
+        "model_check, when there is one, is the opinion of another model, not a proof.",
         "review is the judgement of a person. When outdated is true, steps changed after it.",
     ]
     safety: str = SAFETY
@@ -210,6 +214,9 @@ class Analysis(_Part):
         description="null when the origin of figures could not be determined"
     )
     review: Review | None = Field(description="Judgement by a person; null when there is none")
+    model_check: ModelCheck | None = Field(
+        None, description="Only when a local model looked for the first wrong step"
+    )
 
 
 def message(s: Signal, number: dict[str, int]) -> str:
@@ -233,6 +240,8 @@ def message(s: Signal, number: dict[str, int]) -> str:
             return f"Figure copied wrongly: {s.expression} instead of {s.expected}"
         case SignalKind.UNSOURCED:
             return f"{s.expected} is in the answer, but not in the question or the reasoning"
+        case SignalKind.MODEL_DOUBT:
+            return f"According to {s.model} this step is wrong: {s.reason}"
         case _:
             text = SIGNAL_KINDS[s.kind]
             return text[0].upper() + text[1:]
@@ -297,12 +306,15 @@ def analyse(trace: Trace, *, include_raw: bool = False) -> Analysis:
             unused=figures.unused,
         ),
         review=trace.review,
+        model_check=trace.check,
     )
 
 
 def to_analysis(trace: Trace, *, include_raw: bool = False, indent: int | None = 2) -> str:
     """The analysis as JSON; ``indent=None`` gives one line, for JSON Lines."""
     data = analyse(trace, include_raw=include_raw).model_dump(mode="json", by_alias=True)
+    if trace.check is None:
+        del data["model_check"]
     for step in data["steps"]:
         if not data["raw_reasoning_included"]:
             del step["raw_text"]

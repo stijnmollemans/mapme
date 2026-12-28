@@ -118,6 +118,31 @@ export async function summariseSteps(
   const res = await fetch(`/api/traces/${encodeURIComponent(traceId)}/summaries`, {
     method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ model }), signal,
   });
+  await readEvents(res, (e) => onEvent(e as SummaryEvent));
+}
+
+export type CheckEvent =
+  | { event: "progress"; data: { parts: number } }
+  | { event: "trace"; data: TraceView }
+  | { event: "error"; data: { message: string } };
+
+const checkUrl = (traceId: string) => `/api/traces/${encodeURIComponent(traceId)}/check`;
+
+/** E10: a model in the local Ollama looks for the first wrong step. */
+export async function checkWithModel(
+  traceId: string, model: string, onEvent: (e: CheckEvent) => void, signal: AbortSignal,
+): Promise<void> {
+  const res = await fetch(checkUrl(traceId), {
+    method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ model }), signal,
+  });
+  await readEvents(res, (e) => onEvent(e as CheckEvent));
+}
+
+export async function forgetCheck(traceId: string): Promise<TraceView> {
+  return json(await fetch(checkUrl(traceId), { method: "DELETE", headers: JSON_HEADERS }));
+}
+
+async function readEvents(res: Response, onEvent: (e: unknown) => void): Promise<void> {
   if (!res.ok || !res.body) {
     await json(res);
     return;
@@ -129,7 +154,7 @@ export async function summariseSteps(
     if (done) break;
     const parsed = parseSSE(buffer + value);
     buffer = parsed.rest;
-    parsed.events.forEach((e) => onEvent(e as unknown as SummaryEvent));
+    parsed.events.forEach(onEvent);
   }
 }
 
@@ -162,19 +187,7 @@ async function streamTrace(
   const res = await fetch(url, {
     method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body), signal,
   });
-  if (!res.ok || !res.body) {
-    await json(res);
-    return;
-  }
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    const parsed = parseSSE(buffer + value);
-    buffer = parsed.rest;
-    parsed.events.forEach(onEvent);
-  }
+  await readEvents(res, (e) => onEvent(e as StreamEvent));
 }
 
 export const runModel = (
