@@ -4,6 +4,19 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+## [0.3.0] - 2026-12-28
+
+MapMe vindt meer soorten fouten, legt echte verbanden tussen stappen en leest gesprekken met een agent. Bestanden met
+meerdere antwoorden worden nu per antwoord nagekeken. Dit is een pre-release: MapMe is nog niet getest met gebruikers.
+
+### Installeren
+- **Windows**: `MapMe_0.3.0_x64-setup.exe`, of `arm64-setup.exe` voor een ARM-processor. Windows waarschuwt omdat de
+  installer geen certificaat van Microsoft heeft. Kies "Meer informatie" en dan "Toch uitvoeren".
+- **macOS** (Apple silicon): `MapMe_0.3.0_aarch64.dmg`. Weigert macOS de app te openen, ga dan naar Systeeminstellingen,
+  Privacy en beveiliging, en kies "Open toch".
+- **Linux** (x64): het `.deb`-bestand of de `.AppImage`.
+- Zelf nagaan dat een bestand hier gebouwd is: `gh attestation verify <bestand> --repo stijnmollemans/mapme`.
+
 ### Toegevoegd
 - MapMe vindt meer soorten fouten: berekeningen met haakjes, machten, breuken, wortels, `mod`, procenten, eenheden en
   woorden ("16 times 15 is 250"), een opsomming die verkeerd is opgeteld, foute vergelijkingen (9.11 > 9.9), een

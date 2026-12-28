@@ -3,4 +3,4 @@
 from mapme.trace import Edge, EdgeType, Node, NodeType, Trace, TraceMeta
 
 __all__ = ["Edge", "EdgeType", "Node", "NodeType", "Trace", "TraceMeta"]
-__version__ = "0.2.0"
+__version__ = "0.3.0"
