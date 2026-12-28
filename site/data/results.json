@@ -70,5 +70,19 @@
     "right_solutions": 606,
     "false_alarms": 5
   },
-  "limits": "Small sample of own runs: 4, by two small models, two sorts of question. Only calculations, comparisons and simple equations are checked, not logic, code or facts."
+  "check_by_a_model": {
+    "method": "On request a reasoning model on this computer looks for the first wrong step. A small sample of the same half, as many wrong as right solutions, 4 CPUs without a GPU.",
+    "model": "qwen3:4b",
+    "dataset": "https://huggingface.co/datasets/Qwen/ProcessBench",
+    "measured": "2026-12-28",
+    "wrong_solutions": 36,
+    "found": 26,
+    "located": 23,
+    "signal_before_the_error": 3,
+    "right_solutions": 36,
+    "false_alarms": 4,
+    "no_reply": 10,
+    "minutes_per_solution": 12.0
+  },
+  "limits": "Small sample of own runs: 4, by two small models, two sorts of question. Only calculations, comparisons and simple equations are checked by the rules, not logic, code or facts."
 }

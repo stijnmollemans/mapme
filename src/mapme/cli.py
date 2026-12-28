@@ -12,11 +12,13 @@ from pathlib import Path
 from mapme import __version__
 from mapme.adapters import OllamaAdapter, OpenAICompatAdapter
 from mapme.analysis import analysis_schema, message, to_analysis
+from mapme.critic import CriticError, OllamaCritic, finish
 from mapme.export import FORMATS, _csv, export
 from mapme.load import read_series, read_trace
 from mapme.net import LOCAL_HOSTS, RemoteNotAllowedError, Transport, http_transport
 from mapme.parsers import ParseError
 from mapme.signals import Signal, describe, find_signals, is_complete, place
+from mapme.summarise import ModelUnavailableError
 from mapme.trace import Trace
 from mapme.training import (
     Judged,
@@ -86,6 +88,13 @@ def main(argv: list[str] | None = None, transport: Transport = http_transport) -
         help="exit with code 3 when a trace has signals (for scripts and CI)",
     )
 
+    ana.add_argument(
+        "--check-model",
+        metavar="MODEL",
+        help="let this reasoning model in Ollama on this computer look for the first wrong step "
+        "in each trace; takes minutes per trace, and the model can be wrong",
+    )
+
     sub.add_parser("schema", help="print the JSON Schema of the analysis export")
 
     test = sub.add_parser(
@@ -116,7 +125,7 @@ def main(argv: list[str] | None = None, transport: Transport = http_transport) -
         print(json.dumps(analysis_schema(), ensure_ascii=False, indent=2))
         return 0
     if args.cmd == "analyse":
-        return _analyse(args)
+        return _analyse(args, transport)
     if args.cmd == "serve":
         if args.host not in LOCAL_HOSTS:
             print("MapMe only listens on localhost (spec N1).", file=sys.stderr)
@@ -267,12 +276,35 @@ def _read_all(inputs: list[Path], skip: Path | None = None) -> tuple[list[tuple[
     return results, failed
 
 
-def _analyse(args: argparse.Namespace) -> int:
+def _check(results: list[tuple[str, Trace]], model: str, transport: Transport) -> int:
+    """E10: how many traces the model gave no opinion on (each reported on stderr)."""
+    critic = OllamaCritic(model, transport=transport)
+    critic.check()
+    failed = 0
+    for number, (name, trace) in enumerate(results, start=1):
+        print(f"{model} reads {name} ({number}/{len(results)})", file=sys.stderr, flush=True)
+        try:
+            critic.accepts(trace)
+            trace.check = finish(critic.examine(trace))
+            trace.update_schema()
+        except CriticError as e:
+            failed += 1
+            print(f"{name}: not checked by {model}: {e}", file=sys.stderr)
+    return failed
+
+
+def _analyse(args: argparse.Namespace, transport: Transport) -> int:
     """H5: signals for a batch of traces. One unreadable file does not stop the rest."""
     results, failed = _read_all(args.inputs)
     if not results and not failed:
         print("No trace files found.", file=sys.stderr)
         return 1
+    if args.check_model:
+        try:
+            failed += _check(results, args.check_model, transport)
+        except (RemoteNotAllowedError, ModelUnavailableError) as e:
+            print(f"Cannot use this model: {e}", file=sys.stderr)
+            return 2
     text = _FORMATS[args.format](results, args.lang)
     if args.output:
         # The BOM makes Excel show accents correctly.

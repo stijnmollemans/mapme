@@ -144,6 +144,7 @@
             "Compare the answer with the last step of type conclusion.",
             "Look up each signal: its step, and related_step when there is one.",
             "Use figures to see where each number in the answer comes from.",
+            "model_check, when there is one, is the opinion of another model, not a proof.",
             "review is the judgement of a person. When outdated is true, steps changed after it."
           ],
           "items": {
@@ -160,9 +161,9 @@
         "limits": {
           "default": [
             "Reasoning text is model output, not a proven account of the model's internal process.",
-            "Signals come from fixed rules. A signal is a hint, and no signal does not mean that everything is right.",
+            "Signals come from fixed rules, except model_doubt. A signal is a hint, and no signal does not mean that everything is right.",
             "A relation based on a figure or name is a strong hint, not proof that the model used it. Links in meaning alone are not found.",
-            "Only what fixed rules can work out is checked: calculations with numbers, also with brackets, powers, fractions and simple words, comparisons, and equations in one unknown. Errors in logic, code and facts are not found.",
+            "Only what fixed rules can work out is checked: calculations with numbers, also with brackets, powers, fractions and simple words, comparisons, and equations in one unknown. Errors in logic, code and facts are only looked for when model_check is there, and that model misses errors and sometimes doubts a step that is right.",
             "A known origin does not mean that the right figure was used.",
             "Summaries are shortened first sentences, or written by a model when summary_source is model.",
             "The name of a reviewer is not verified and is personal data. A review is not a signature."
@@ -237,7 +238,8 @@
             "equation": "the value of the unknown does not follow from the equation before it; expected holds the value that does",
             "misquoted": "a figure from the question comes back with its digits swapped; expected holds the figure as given",
             "tool_error": "a tool gave back an error",
-            "no_result": "the conversation holds no result for this tool call"
+            "no_result": "the conversation holds no result for this tool call",
+            "model_doubt": "another model, run on request, says that this step is wrong; that model can be mistaken. See model_check"
           },
           "title": "Signal Kinds",
           "type": "object"
@@ -261,6 +263,66 @@
         }
       },
       "title": "Guide",
+      "type": "object"
+    },
+    "ModelCheck": {
+      "additionalProperties": false,
+      "description": "Opinion of a local model on the reasoning (spec-fouten E10). It can be wrong.",
+      "properties": {
+        "model": {
+          "maxLength": 200,
+          "title": "Model",
+          "type": "string"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "First wrong step; null: the model found none",
+          "title": "Step"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "calculation",
+                "logic",
+                "fact",
+                "code",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "reason": {
+          "default": "",
+          "description": "Written by the model",
+          "maxLength": 200,
+          "title": "Reason",
+          "type": "string"
+        },
+        "date": {
+          "format": "date-time",
+          "title": "Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "ModelCheck",
       "type": "object"
     },
     "NodeType": {
@@ -503,7 +565,8 @@
         "equation",
         "misquoted",
         "tool_error",
-        "no_result"
+        "no_result",
+        "model_doubt"
       ],
       "title": "SignalKind",
       "type": "string"
@@ -734,6 +797,18 @@
         }
       ],
       "description": "Judgement by a person; null when there is none"
+    },
+    "model_check": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ModelCheck"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Only when a local model looked for the first wrong step"
     }
   },
   "required": [

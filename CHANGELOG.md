@@ -4,6 +4,13 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
+### Toegevoegd
+- **Laten nakijken door een model**: een redeneermodel in Ollama op uw eigen computer zoekt de eerste foute stap, ook in
+  logica, code en feiten. In de app, en met `mapme analyse --check-model qwen3:4b`. Gemeten op 72 oplossingen uit
+  ProcessBench vond Qwen3 4B 26 van 36 foute oplossingen, met een vals alarm bij 4 van 36 juiste. Zonder grafische
+  kaart duurt het ongeveer 12 minuten per redenering. Een bewaarde trace met zo'n oordeel (`mapme.trace/6`) kan versie
+  0.3.0 niet lezen.
+
 ## [0.3.0] - 2026-12-28
 
 MapMe vindt meer soorten fouten, legt echte verbanden tussen stappen en leest gesprekken met een agent. Bestanden met

@@ -26,6 +26,8 @@ MapMe meldt dat de berekening niet klopt en dat 240 verwacht werd.
 
 - **Een fout antwoord uitzoeken**: zie in welke stap het misging, en of het antwoord de eigen conclusie volgt.
 - **Modeluitvoer controleren in een script of CI**: `mapme analyse` leest een hele map en geeft een afsluitcode.
+- **Fouten zoeken in logica, code en feiten**: laat een redeneermodel op uw eigen computer meelezen. Dat is traag en het kan
+  zich vergissen ([hoe goed het werkt, in het Engels](docs/getting-started.md)).
 - **Een agent nakijken**: zie elke beurt met de toolaanroepen en resultaten, mislukte tools, herhaalde aanroepen, en welke
   cijfers in het antwoord uit een tool komen ([voorbeeld en formaten, in het Engels](docs/agents.md)).
 - **Modellen of prompts vergelijken**: leg twee traces naast elkaar, of stel dezelfde vraag tot vijf keer.
@@ -55,7 +57,7 @@ Tests met gebruikers staan nog open (`docs/sdlc/acceptance-report.md`). Wat de v
 mapme analyse map-met-traces/ --format csv --lang nl --output signalen.csv
 ```
 Dit controleert elke trace in de map op rekenfouten, herhaling en een antwoord dat niet bij de redenering past.
-Alles gebeurt lokaal, zonder model. Met `--fail-on-signals` is de afsluitcode 3 als er signalen zijn, handig in scripts.
+Alles gebeurt lokaal, zonder model, tenzij u er met `--check-model` een kiest. Met `--fail-on-signals` is de afsluitcode 3 als er signalen zijn, handig in scripts.
 Geen signaal betekent niet dat alles klopt.
 
 Een bestand mag veel redeneringen bevatten: één antwoord per regel (JSON Lines), een JSON-lijst of de batchuitvoer van OpenAI

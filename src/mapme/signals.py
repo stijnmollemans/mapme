@@ -1,9 +1,11 @@
 """Signals: deterministic checks that point to steps worth a second look (spec-fase3 H1-H4,
 spec-fouten.md).
 
-Offline and rule based. A signal is a hint, not a verdict, and no signal does not mean that the
-reasoning is right. Signals are computed on demand and never stored in the trace. They hold step
-ids and calculations rebuilt from numbers and operators, never sentences of raw reasoning (N3).
+Offline and rule based, except ``model_doubt``: that repeats what a local model said on request.
+A signal is a hint, not a verdict, and no signal does not mean that the reasoning is right. Signals
+are computed on demand and never stored in the trace. They hold step ids and calculations rebuilt
+from numbers and operators, never sentences of raw reasoning (N3). The reason of ``model_doubt`` is
+written by that model, like a summary.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ class SignalKind(StrEnum):
     MISQUOTED = "misquoted"
     TOOL_ERROR = "tool_error"
     NO_RESULT = "no_result"
+    MODEL_DOUBT = "model_doubt"
 
 
 # These say that something is wrong; the other kinds only ask for a second look.
@@ -50,9 +53,14 @@ class Signal:
     expression: str | None = None  # arithmetic: the calculation as stated
     expected: str | None = None  # arithmetic: right value; otherwise the step's own result
     count: int | None = None  # repeated: number of repeats
+    reason: str | None = None  # model_doubt: what the model says is wrong
+    model: str | None = None  # model_doubt: the model that says so
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        if self.kind is not SignalKind.MODEL_DOUBT:
+            del data["reason"], data["model"]
+        return data
 
 
 def find_signals(trace: Trace) -> list[Signal]:
@@ -69,6 +77,7 @@ def find_signals(trace: Trace) -> list[Signal]:
         *_repeated(trace, texts),
         *_ending(trace, texts),
         *_tools(trace),
+        *_model_doubt(trace),
     ]
     order = {n.id: i for i, n in enumerate(trace.nodes)}
     unsourced = (Signal(SignalKind.UNSOURCED, None, expected=f) for f in unsourced_figures(trace))
@@ -289,6 +298,12 @@ def _tools(trace: Trace) -> Iterator[Signal]:
             yield Signal(SignalKind.REPEATED, again[0], related=first, count=len(again))
 
 
+def _model_doubt(trace: Trace) -> Iterator[Signal]:
+    c = trace.check
+    if c is not None and c.step is not None:
+        yield Signal(SignalKind.MODEL_DOUBT, c.step, reason=c.reason, model=c.model)
+
+
 # --- text for reports and the command line ---------------------------------------------------
 
 
@@ -330,3 +345,5 @@ def describe(signal: Signal, index: dict[str, int]) -> str:
             return "De tool gaf een fout terug"
         case SignalKind.NO_RESULT:
             return "Van deze toolaanroep staat geen resultaat in het gesprek"
+        case SignalKind.MODEL_DOUBT:
+            return f"Volgens {signal.model} klopt deze stap niet: {signal.reason}"

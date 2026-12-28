@@ -25,13 +25,17 @@ export interface TraceNode {
 /** A step worth a second look (spec-fase3 H1-H3). */
 export interface Signal {
   kind: "arithmetic" | "answer_mismatch" | "revised" | "repeated" | "open_doubt" | "no_answer"
-    | "unsourced" | "comparison" | "equation" | "misquoted" | "tool_error" | "no_result";
+    | "unsourced" | "comparison" | "equation" | "misquoted" | "tool_error" | "no_result"
+    | "model_doubt";
   /** null: the signal is about the answer, not about a step (H9). */
   node_id: string | null;
   related: string | null;
   expression: string | null;
   expected: string | null;
   count: number | null;
+  /** Only model_doubt: what the model says is wrong, and which model. */
+  reason?: string;
+  model?: string;
 }
 /** Where a figure in the answer comes from (spec-fase4 J1). */
 export type FigureOrigin =
@@ -44,6 +48,10 @@ export interface Review {
 }
 /** Why a relation is there (spec-verbanden V5). "order": no link found, it only comes after. */
 export type Basis = "figure" | "name" | "reference" | "wording" | "order";
+/** Opinion of a local model on the reasoning; step null: it found no wrong step (spec-fouten E10). */
+export interface ModelCheck {
+  model: string; step: string | null; kind: string | null; reason: string; date: string;
+}
 export interface TraceEdge {
   source: string; target: string; type: EdgeType;
   /** Absent when the raw text is missing or the relation comes from an older version. */
@@ -66,6 +74,7 @@ export interface TraceView {
   /** Absent when the raw text is missing. ``unused``: figures of the question that never come back. */
   figures?: { answer: Figure[]; unused: string[] };
   review?: Review;
+  check?: ModelCheck;
   /** Only right after an import of a text with several runs: this trace is the first. */
   series?: { opened: number; failed: number };
   /** mapme.trace/2 (spec-fase2 §5); token text is hidden by the server (N3). */

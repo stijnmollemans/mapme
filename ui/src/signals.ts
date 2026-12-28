@@ -16,6 +16,7 @@ const NL: Record<Signal["kind"], Describe> = {
   misquoted: (s) => `Cijfer verkeerd overgenomen: ${s.expression} in plaats van ${s.expected}`,
   tool_error: () => "De tool gaf een fout terug",
   no_result: () => "Van deze toolaanroep staat geen resultaat in het gesprek",
+  model_doubt: (s) => `Volgens ${s.model} klopt deze stap niet: ${s.reason}`,
 };
 
 const EN: Record<Signal["kind"], Describe> = {
@@ -31,6 +32,7 @@ const EN: Record<Signal["kind"], Describe> = {
   misquoted: (s) => `Figure copied wrongly: ${s.expression} instead of ${s.expected}`,
   tool_error: () => "The tool gave back an error",
   no_result: () => "The conversation holds no result for this tool call",
+  model_doubt: (s) => `According to ${s.model} this step is wrong: ${s.reason}`,
 };
 
 const FR: Record<Signal["kind"], Describe> = {
@@ -46,6 +48,7 @@ const FR: Record<Signal["kind"], Describe> = {
   misquoted: (s) => `Nombre mal recopié : ${s.expression} au lieu de ${s.expected}`,
   tool_error: () => "L'outil a renvoyé une erreur",
   no_result: () => "La conversation ne contient pas de résultat pour cet appel d'outil",
+  model_doubt: (s) => `Selon ${s.model}, cette étape est fausse : ${s.reason}`,
 };
 
 const DESCRIBE: Record<Lang, typeof NL> = { nl: NL, en: EN, fr: FR };

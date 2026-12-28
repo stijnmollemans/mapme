@@ -78,8 +78,26 @@ A step for GitHub Actions, for a repository that has its traces in `traces/`:
 - run: uvx --from git+https://github.com/stijnmollemans/mapme mapme analyse traces/ --fail-on-signals
 ```
 
+### Let a model look for mistakes in logic, code and facts
+
+Fixed rules only see numbers. With [Ollama](https://ollama.com) a reasoning model on your own computer can read along and name the
+first step that it thinks is wrong:
+
+```bash
+ollama pull qwen3:4b
+mapme analyse output.txt --check-model qwen3:4b
+```
+
+In the app, open **Have a model check it**. Good to know:
+
+- It is slow: about 12 minutes per trace on 4 CPU cores. A graphics card is usually faster, but we have not measured that.
+- The model can be wrong. On 72 maths solutions from ProcessBench, Qwen3 4B found a mistake in 26 of 36 wrong ones and
+  doubted 4 of 36 right ones. Logic outside maths, code and facts have not been measured.
+- When the model reaches no opinion, MapMe says so (10 of those 72). It never reports that as "no mistake found".
+- It does not work yet for agent runs, for files without the raw reasoning, or for more than about 40,000 characters.
+
 **No signal does not mean that the reasoning is right.** MapMe checks calculations, comparisons of numbers and simple equations, and
-whether the answer follows from the reasoning. A signal is a hint, not a verdict.
+whether the answer matches the conclusion. A signal is a hint, not a verdict.
 
 ## Next
 

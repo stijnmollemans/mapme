@@ -1,0 +1,57 @@
+{
+  "dataset": "https://huggingface.co/datasets/Qwen/ProcessBench",
+  "revision": "3bdcd5371ed567559a78f559c01c13a6deee7604",
+  "license": "apache-2.0",
+  "date": "2026-12-28",
+  "method": "scripts/benchmark.py --model on GitHub runners (4 CPUs, no GPU). As many wrong as right solutions, chosen by the hash of the id, at most 4000 characters each. dev: looked at while deciding to build this in. test: the other half, measured once with the same prompt. No reply counts as no mistake found.",
+  "with_reasoning": {
+    "qwen3:4b": {
+      "dev": {
+        "wrong_solutions": 38,
+        "found": 24,
+        "located": 21,
+        "signal_before_the_error": 4,
+        "right_solutions": 38,
+        "false_alarms": 4,
+        "no_reply": 7,
+        "minutes_per_solution": 11.9
+      },
+      "test": {
+        "wrong_solutions": 36,
+        "found": 26,
+        "located": 23,
+        "signal_before_the_error": 3,
+        "right_solutions": 36,
+        "false_alarms": 4,
+        "no_reply": 10,
+        "minutes_per_solution": 12.0
+      }
+    }
+  },
+  "without_reasoning_dev": {
+    "qwen3:1.7b": {
+      "wrong_solutions": 40,
+      "found": 24,
+      "located": 14,
+      "right_solutions": 40,
+      "false_alarms": 25,
+      "no_reply": 3
+    },
+    "qwen3:4b": {
+      "wrong_solutions": 38,
+      "found": 0,
+      "located": 0,
+      "right_solutions": 38,
+      "false_alarms": 0,
+      "no_reply": 2
+    },
+    "qwen3:8b": {
+      "wrong_solutions": 14,
+      "found": 9,
+      "located": 5,
+      "right_solutions": 14,
+      "false_alarms": 7,
+      "no_reply": 0
+    }
+  }
+}

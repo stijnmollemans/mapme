@@ -380,6 +380,66 @@
       "title": "Internals",
       "type": "object"
     },
+    "ModelCheck": {
+      "additionalProperties": false,
+      "description": "Opinion of a local model on the reasoning (spec-fouten E10). It can be wrong.",
+      "properties": {
+        "model": {
+          "maxLength": 200,
+          "title": "Model",
+          "type": "string"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "First wrong step; null: the model found none",
+          "title": "Step"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "calculation",
+                "logic",
+                "fact",
+                "code",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "reason": {
+          "default": "",
+          "description": "Written by the model",
+          "maxLength": 200,
+          "title": "Reason",
+          "type": "string"
+        },
+        "date": {
+          "format": "date-time",
+          "title": "Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "ModelCheck",
+      "type": "object"
+    },
     "Node": {
       "additionalProperties": false,
       "properties": {
@@ -706,7 +766,8 @@
         "mapme.trace/2",
         "mapme.trace/3",
         "mapme.trace/4",
-        "mapme.trace/5"
+        "mapme.trace/5",
+        "mapme.trace/6"
       ],
       "title": "Schema",
       "type": "string"
@@ -755,6 +816,17 @@
       "anyOf": [
         {
           "$ref": "#/$defs/Review"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "check": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ModelCheck"
         },
         {
           "type": "null"
