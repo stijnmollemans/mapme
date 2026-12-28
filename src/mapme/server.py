@@ -685,8 +685,8 @@ def create_app(
                         yield _sse("progress", {"parts": parts})
                 trace.update_schema()
                 yield _sse("trace", view(trace_id, trace))
-            except (CriticError, OSError, http.client.HTTPException) as e:
-                yield _sse("error", {"message": str(e)})
+            except CriticError as e:
+                yield _sse("error", {"message": e.message})
             finally:
                 work.close()  # stops the model when the user presses Stop
 

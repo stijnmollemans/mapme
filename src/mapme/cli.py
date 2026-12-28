@@ -287,7 +287,7 @@ def _check(results: list[tuple[str, Trace]], model: str, transport: Transport) -
             critic.accepts(trace)
             trace.check = finish(critic.examine(trace))
             trace.update_schema()
-        except (CriticError, OSError, http.client.HTTPException) as e:
+        except CriticError as e:
             failed += 1
             print(f"{name}: not checked by {model}: {e}", file=sys.stderr)
     return failed

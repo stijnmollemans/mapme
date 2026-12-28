@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from collections.abc import Generator, Sequence
 from dataclasses import dataclass
+from http.client import HTTPException
 from typing import Any
 from urllib.error import HTTPError
 
@@ -49,6 +50,10 @@ _FORMAT = {
 
 class CriticError(RuntimeError):
     """The model gave no opinion. Never to be read as: no mistake found."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message  # written for the user, without details of the exception behind it
 
 
 @dataclass(frozen=True)
@@ -138,6 +143,8 @@ class OllamaCritic:
             if e.code == 400:
                 raise CriticError(f"{self.model} is geen model dat eerst redeneert") from e
             raise CriticError(f"Ollama gaf een fout ({e.code})") from e
+        except (OSError, HTTPException) as e:
+            raise CriticError("Ollama antwoordt niet of verbrak de verbinding") from e
         finally:
             if close := getattr(lines, "close", None):
                 close()
