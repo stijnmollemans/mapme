@@ -4,17 +4,11 @@ Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volge
 
 ## [Niet uitgebracht]
 
-### Toegevoegd
-- **Laten nakijken door een model**: een redeneermodel in Ollama op uw eigen computer zoekt de eerste foute stap, ook in
-  logica, code en feiten. In de app, en met `mapme analyse --check-model qwen3:4b`. Gemeten op 72 oplossingen uit
-  ProcessBench vond Qwen3 4B 26 van 36 foute oplossingen, met een vals alarm bij 4 van 36 juiste. Zonder grafische
-  kaart duurt het ongeveer 12 minuten per redenering. Een bewaarde trace met zo'n oordeel (`mapme.trace/6`) kan versie
-  0.3.0 niet lezen.
-
 ## [0.3.0] - 2026-12-28
 
-MapMe vindt meer soorten fouten, legt echte verbanden tussen stappen en leest gesprekken met een agent. Bestanden met
-meerdere antwoorden worden nu per antwoord nagekeken. Dit is een pre-release: MapMe is nog niet getest met gebruikers.
+MapMe vindt meer soorten fouten, legt echte verbanden tussen stappen en leest gesprekken met een agent. U kunt ook
+een model op uw eigen computer laten meelezen. Bestanden met meerdere antwoorden worden nu per antwoord nagekeken. Dit is
+een pre-release: MapMe is nog niet getest met gebruikers.
 
 ### Installeren
 - **Windows**: `MapMe_0.3.0_x64-setup.exe`, of `arm64-setup.exe` voor een ARM-processor. Windows waarschuwt omdat de
@@ -25,6 +19,12 @@ meerdere antwoorden worden nu per antwoord nagekeken. Dit is een pre-release: Ma
 - Zelf nagaan dat een bestand hier gebouwd is: `gh attestation verify <bestand> --repo stijnmollemans/mapme`.
 
 ### Toegevoegd
+- **Laten nakijken door een model**: een redeneermodel in Ollama op uw eigen computer zoekt de eerste foute stap, ook in
+  logica, code en feiten. In de app, en met `mapme analyse --check-model qwen3:4b`. Gemeten op 72 oplossingen uit
+  ProcessBench vond Qwen3 4B 26 van 36 foute oplossingen, met een vals alarm bij 4 van 36 juiste. Zonder grafische
+  kaart duurt het ongeveer 12 minuten per redenering. Op code, feiten en logica buiten wiskunde is het nog niet gemeten,
+  en bij gesprekken met een agent werkt het nog niet. Een bewaarde trace met zo'n oordeel heeft formaat `mapme.trace/6`;
+  MapMe 0.2.0 kan die niet inlezen.
 - MapMe vindt meer soorten fouten: berekeningen met haakjes, machten, breuken, wortels, `mod`, procenten, eenheden en
   woorden ("16 times 15 is 250"), een opsomming die verkeerd is opgeteld, foute vergelijkingen (9.11 > 9.9), een
   verkeerd opgeloste x, omgewisselde cijfers uit de vraag en een antwoord dat een andere optie kiest dan de conclusie.
